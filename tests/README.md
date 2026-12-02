@@ -1,6 +1,6 @@
 # Tests
 
-Run both before sending a pull request.
+Run `python3 tools/build.py` after any change in `src/`, then run both before sending a pull request.
 
 ```
 node tests/merge.test.js     # three-way merge used by team sharing

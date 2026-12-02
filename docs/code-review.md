@@ -134,4 +134,4 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - Backups you downloaded earlier keep whatever was in them at the time.
 - Change history lines written under a team's earlier name aren't removed when the team is deleted.
 - Everyone who shares a file needs to run the same data format. A copy that's out of date stops syncing until it's updated.
-- After editing the script, run `python3 tools/csp.py`, or the page won't run.
+- Edit `src/`, then run `python3 tools/build.py`. It rebuilds `Headroom.html` and its CSP hash; the tests fail if the two don't match.

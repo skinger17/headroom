@@ -1,24 +1,35 @@
 /*
   Headroom: capacity, sprint health and Scrum KPIs for one or many teams, in one offline HTML file.
 
-  Map of this script (search for "---------- name"):
-    storage          state shape, validation of everything loaded (clean*), migrations (wrap), save/load
-    helpers          dates, formatting, escaping (esc), per-render caches (memo)
-    capacity         focus hours and points per person, reserve, leave
-    stories          states, commitment, say/do, scope change, spillover
-    import parsing   CSV/TSV parsing, column guessing, dates, name matching, the import itself
-    charts           inline SVG charts
-    colours          brand palette with WCAG contrast adjustment
-    shared file      File System Access sync with three-way merge; watched read-only files
-    leadership       cross-team stats, companies, the downloadable report
-    help             glossary and calculations
-    views            one function per tab and sub-tab; every value goes through esc()
-    suggested retro  data-driven suggestions and their measured effect
-    demo             sample data
-    events           one click handler and one change handler, dispatched on data-act
+  Source map: the source lives in src/ and tools/build.py joins it into this one file. Edit src/, not
+  Headroom.html. Every src/js file shares one scope, in file-name order:
+    01 core              version, release notes, constants, field presets, global state
+    02 storage           state shape, validation of everything loaded (clean*), migrations (wrap), save/load
+    03 helpers           dates, formatting, escaping (esc), per-render caches (memo)
+    04 capacity          focus hours and points per person, reserve, leave
+    05 stories           states, commitment, say/do, scope change, spillover
+    06 import            CSV/TSV parsing, column guessing, dates, name matching, the import itself
+    07 rebalance         suggestions to move work between people
+    08 charts            inline SVG charts
+    09 colours           brand palette with WCAG contrast adjustment
+    10 sharing           File System Access sync with three-way merge; watched read-only files
+    11 report            the downloadable leadership report
+    12 leadership        cross-team stats, companies, the Leadership tab
+    13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
+    14 help              glossary and calculations
+    15 views             navigation, banners, setup, Dashboard, My sprint
+    16 retro             suggested retro actions and their measured effect
+    17 sprint-helpers    trade-offs, sprint summary text, people helpers
+    18 dashboard-views   Retro, Plan, Scope, Stories, Team, Trends, Settings views
+    19 brand             logo and icons
+    20 features          feature switches and the setup guide
+    21 standup           daily stand-up
+    22 product-owner     the Product Owner view
+    23 demo              sample data
+    24 events            one click handler and one change handler, dispatched on data-act; start-up
 
   Security model: no network (the Content-Security-Policy blocks it, and only this script's hash may run;
-  run tools/csp.py after editing). Data from storage, backups and other people's files is untrusted:
+  tools/build.py stamps it on every build). Data from storage, backups and other people's files is untrusted:
   it is cleaned on load and escaped on output. Property names from the page (data-*) are whitelisted.
 */
 "use strict";

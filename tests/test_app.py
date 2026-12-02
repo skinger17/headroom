@@ -34,11 +34,14 @@ CSV = "\n".join([
 ])
 
 async def main():
+    import subprocess
+    built = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "tools" / "build.py"), "--check"], capture_output=True, text=True)
+    check("Headroom.html is built from src/", built.returncode == 0, built.stdout.strip())
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
         b = await p.chromium.launch(**kw); errors = []
         pg = await page(b, errors)
-        check("first open asks where data lives", await pg.locator("[data-act=setupLocal]").count() == 1)
+        check("first open asks where data lives", await until(pg, "!!document.querySelector('[data-act=setupLocal]')"))
         await pg.click("[data-act=setupJoin]")
         check("sharing asks for a name first", "Add your name first" in await pg.inner_text("#main"))
         await pg.evaluate("window.showOpenFilePicker=undefined;render()")

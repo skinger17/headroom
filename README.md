@@ -88,7 +88,7 @@ Settings → About has a Send feedback link. It opens a new issue on this reposi
 
 ## Contributing
 
-Issues and pull requests are welcome. Run the tests in `tests/` before sending one; see `tests/README.md`. After editing the script, run `python3 tools/csp.py` to update the hash in the security policy, or the page won't run; the tests check this. The app is plain HTML, CSS and JavaScript in one file with no build step and no dependencies, and it should stay that way so anyone can download and run it. Please don't include real team data in issues or screenshots.
+Issues and pull requests are welcome. Run the tests in `tests/` before sending one; see `tests/README.md`. The source is in `src/`: the page shell, CSS files and JavaScript files split by area. Edit those, then run `python3 tools/build.py`, which joins them into the single `Headroom.html` and updates the hash in its security policy. It uses only Python's standard library. `Headroom.html` stays in the repository, so anyone can still download one file and run it with no install; the tests fail if it doesn't match `src/`. Please don't include real team data in issues or screenshots.
 
 ## Licence
 
