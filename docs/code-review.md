@@ -35,6 +35,21 @@ Current to version 2.10.0. This document replaces the separate 2.5.0 review: eve
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
 
+## Pilot fixes (2.10.1, on dev)
+
+- **Points from drop-down labels.** `readPoints` accepts plain numbers, "Label (4)", "Label - 4" or "Label 4", and labels set under Settings → States → Point labels. IDs, dates, ranges, negatives and label values above 100 are not read. The preview names them so they can be mapped or fixed in Excel.
+- **Blocked stories.** They come from an optional Blocked or Flagged column or from Settings → States → Blocked. They show in Needs attention (with "Track as a blocker"), Today, the stand-up and the sprint summary. A blocked story doesn't also get a Stale flag.
+- **Export date.** An export dated the sprint's first day counts as day one, including the commitment.
+  - An export older than the last import only fills in that day's history. The newer stories stay as they are, and importedAt never moves back.
+  - The raw label text isn't stored.
+- **People.** They can be found by name, role or company. "Move to" plus a Move button archives a person in this team and adds them to another, or restores them there. Leave already marked doesn't move with them, and the confirmation says so.
+- **Older versions:** a 2.10.0 copy drops a story's `blocked` flag when it saves a shared file, and the next paste restores it. Settings survive through `keepExtra`.
+- **Independent review:** 3 important and 7 minor findings, all fixed or documented above.
+  - An older export would replace newer stories.
+  - The point parsing was too loose.
+  - The people filter could stay on with no box to clear it.
+  - Minor: raw text being stored, move-on-change, focus and live-region labels, print, and duplicate flags.
+
 ## Trade-off on approval and sprint summary (2.10.0)
 
 - **Trade-off:** approving a mid-sprint addition records what made room for it: `trade:{kind:"swap"|"risk",out}`.

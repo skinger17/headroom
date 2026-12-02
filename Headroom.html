@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ib+aQ6STlQFulS2DGeXgVM+oYVmOCsobySEZbPdVFgM='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-c9DXIsTO/yTuSuseaTEESysRq61u1y+qeH9SXoIzKzA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -220,11 +220,11 @@ const INDIA = [
  ["2027-06-16","Muharram"],["2027-08-15","Independence Day; Milad-un-Nabi"],["2027-08-25","Janmashtami"],["2027-10-02","Mahatma Gandhi's Birthday"],
  ["2027-10-09","Dussehra"],["2027-10-29","Diwali"],["2027-11-14","Guru Nanak's Birthday"],["2027-12-25","Christmas Day"]];
 const PRESETS = {
- servicenow:{id:["number"],title:["short description"],assignee:["assigned to"],points:["points","story points"],state:["state"],closed:["closed","closed at"],updated:["updated","sys_updated_on"],created:["created","sys_created_on"],sprint:["sprint"],openedBy:["opened by","created by","sys_created_by"],epic:["epic","feature","parent"]},
- jira:{id:["issue key","key"],title:["summary"],assignee:["assignee"],points:["story points","story point estimate","custom field (story points)","custom field (story point estimate)"],state:["status"],closed:["resolved","resolution date"],updated:["updated"],created:["created"],sprint:["sprint"],openedBy:["reporter","creator"],epic:["epic link","parent summary","parent","epic name"]},
- ado:{id:["id","work item id"],title:["title"],assignee:["assigned to"],points:["story points","effort","size"],state:["state"],closed:["closed date","resolved date"],updated:["changed date"],created:["created date"],sprint:["iteration path"],openedBy:["created by"],epic:["parent","feature"]}
+ servicenow:{id:["number"],title:["short description"],assignee:["assigned to"],points:["points","story points"],state:["state"],closed:["closed","closed at"],updated:["updated","sys_updated_on"],created:["created","sys_created_on"],sprint:["sprint"],openedBy:["opened by","created by","sys_created_by"],epic:["epic","feature","parent"],blocked:["blocked"]},
+ jira:{id:["issue key","key"],title:["summary"],assignee:["assignee"],blocked:["flagged","custom field (flagged)"],points:["story points","story point estimate","custom field (story points)","custom field (story point estimate)"],state:["status"],closed:["resolved","resolution date"],updated:["updated"],created:["created"],sprint:["sprint"],openedBy:["reporter","creator"],epic:["epic link","parent summary","parent","epic name"]},
+ ado:{blocked:["blocked"],id:["id","work item id"],title:["title"],assignee:["assigned to"],points:["story points","effort","size"],state:["state"],closed:["closed date","resolved date"],updated:["changed date"],created:["created date"],sprint:["iteration path"],openedBy:["created by"],epic:["parent","feature"]}
 };
-const FIELDS = [["id","Story ID",true],["title","Title",false],["assignee","Assigned to",true],["points","Points",true],["state","State",true],["closed","Closed date",false],["updated","Last updated",false],["created","Created",false],["sprint","Sprint",false],["openedBy","Opened by",false],["epic","Epic or feature",false]];
+const FIELDS = [["id","Story ID",true],["title","Title",false],["assignee","Assigned to",true],["points","Points",true],["state","State",true],["closed","Closed date",false],["updated","Last updated",false],["created","Created",false],["sprint","Sprint",false],["openedBy","Opened by",false],["epic","Epic or feature",false],["blocked","Blocked flag",false]];
 
 let S, tab = "dash", brush = "P", importDraft = null, msg = null;
 const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
@@ -235,7 +235,7 @@ const PALETTES = {
 const PSLOTS = [["primary","Primary","Buttons, links, main chart series"],["soft","Soft","Highlights and selected tabs"],["alert","Alert","Over capacity, unapproved, spillover"],["good","Good","Spare capacity, done work"],["secondary","Secondary","Extra chart series"]];
 
 /* ---------- storage ---------- */
-function defaults(){return {version:DATA_VERSION,deleted:{},settings:{palette:Object.assign({},PALETTES.brand),testStates:"Ready for testing, Testing, In test, QA, In QA, Ready for QA",estimation:"hours",privacy:{names:false},focusHours:6,hoursPerPoint:4,sprintDays:10,workWeek:[1,2,3,4,5],staleDays:3,ceremonyHours:0,dateOrder:"DMY",
+function defaults(){return {version:DATA_VERSION,deleted:{},settings:{palette:Object.assign({},PALETTES.brand),testStates:"Ready for testing, Testing, In test, QA, In QA, Ready for QA",blockedStates:"Blocked, On hold, Impeded",pointLabels:"",estimation:"hours",privacy:{names:false},focusHours:6,hoursPerPoint:4,sprintDays:10,workWeek:[1,2,3,4,5],staleDays:3,ceremonyHours:0,dateOrder:"DMY",
  doneStates:"Complete, Completed, Closed, Done, Resolved, Accepted",cancelStates:"Cancelled, Canceled, Removed, Won't do, Rejected",holidays:INDIA.map(h=>({date:h[0],name:h[1]}))},
  teams:[],active:null,log:[]};}
 /* an empty Scrum team with every list the views expect */
@@ -271,7 +271,7 @@ function deepClean(x,depth){if(depth>14)return null;if(Array.isArray(x))return x
  if(x&&typeof x==="object"){const o={};Object.keys(x).forEach(k=>{if(!BADK.has(k))o[k]=deepClean(x[k],depth+1);});return o;}return x;}
 /* one story from storage or a file, with every field typed and length-limited */
 function cleanStory(x){return {id:storyId(x.id),title:str(x.title,300),assignee:str(x.assignee,120),pid:typeof x.pid==="string"?x.pid:null,points:num(x.points,0,0,1000),unpointed:!!x.unpointed,
- state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null)};}
+ state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null),blocked:!!x.blocked};}
 /* one sprint, validated; returns null for impossible dates so a bad record can't break the views */
 function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if(!start||!end||end<start||(parseIso(end)-parseIso(start))/864e5>400)return null;
  const att={};if(isObj(x.att))Object.keys(x.att).filter(okKey).forEach(pid=>{const row=x.att[pid];if(!isObj(row))return;const r={};Object.keys(row).forEach(d=>{const c=Object.prototype.hasOwnProperty.call(OLDCODE,row[d])?OLDCODE[row[d]]:row[d];/* older files: sick becomes not available; office, home and remote become available */if(ISO.test(d)&&typeof c==="string"&&c&&Object.prototype.hasOwnProperty.call(CODES,c))r[d]=c;});att[pid]=r;});
@@ -310,8 +310,9 @@ function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(
   focusHours:num(s.focusHours,D.focusHours,0.5,24),hoursPerPoint:num(s.hoursPerPoint,D.hoursPerPoint,0.1,100),sprintDays:Math.round(num(s.sprintDays,D.sprintDays,1,60)),
   workWeek:ww.length?ww.sort():D.workWeek,staleDays:Math.round(num(s.staleDays,D.staleDays,1,60)),ceremonyHours:num(s.ceremonyHours,0,0,200),dateOrder:s.dateOrder==="MDY"?"MDY":"DMY",
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
+  blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
   holidays:Array.isArray(s.holidays)?s.holidays.filter(h=>isObj(h)&&isoOr(h.date,null)).map(h=>({date:h.date,name:str(h.name,100)})):D.holidays,
-  features:cleanFeatures(s.features),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","holidays","estimation","privacy","features"]),
+  features:cleanFeatures(s.features),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","estimation","privacy","features"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
@@ -605,14 +606,31 @@ function matchPerson(name){const n=norm(name);if(!n)return null;
  const firsts=S.team.filter(p=>norm(p.name).split(" ")[0]===n.split(" ")[0]&&norm(p.name).split(" ").length===1);if(firsts.length===1)return firsts[0].id;
  return null;}
 /* stories from the mapped export rows (only the chosen sprint's rows, if there's a Sprint column) */
+/* points from an export cell: a number ("5"), a label with a number ("Med (4)", "High - 8"), or a label set in Settings → States ("Large=13") */
+function readPoints(v){const t=String(v||"").trim();if(!t)return NaN;const n=parseFloat(t.replace(",","."));if(!isNaN(n)&&/^[\d.,\s]+$/.test(t))return n;
+ const lab=norm(t);for(const pair of String(S.settings.pointLabels||"").split(/[;\n]/)){const i=pair.indexOf("=");if(i<1)continue;if(norm(pair.slice(0,i))===lab){const x=parseFloat(pair.slice(i+1).replace(",","."));if(!isNaN(x))return x;}}
+ /* only "Label (4)" or "Label - 4" forms: an ID, a date or a range must not be read as points */
+ const m=t.match(/^[^()]*\(\s*(\d+(?:[.,]\d+)?)\s*\)\s*$/)||t.match(/^\s*[A-Za-z][A-Za-z .]*?(?:\s+|\s*[-:\u2013]\s*)(\d+(?:[.,]\d+)?)\s*$/);const x=m?parseFloat(m[1].replace(",",".")):NaN;return x>100?NaN:x;}
+/* a story the Scrum tool marks as blocked: a Blocked/Flagged column that's set, or a state listed under Settings → States → Blocked */
+function truthy(v){return /^(true|yes|y|1|x|blocked|impediment|flagged)$/i.test(String(v||"").trim());}
+function isBlocked(s){return stState(s)==="open"&&(!!s.blocked||listSet(S.settings.blockedStates).has(norm(s.state)));}
 function buildStories(d){const m=d.map,g=k=>m[k]>=0;const rows=d.table.rows.filter(r=>!g("sprint")||!d.sprintVal||(r[m.sprint]||"").trim()===d.sprintVal);
- return rows.map(r=>{const v=k=>g(k)?(r[m[k]]||"").trim():"";const pts=parseFloat(v("points").replace(",","."));
-  return {id:storyId(v("id")),title:v("title"),assignee:v("assignee"),pid:matchPerson(v("assignee")),points:isNaN(pts)?0:pts,unpointed:isNaN(pts)||pts===0,
+ return rows.map(r=>{const v=k=>g(k)?(r[m[k]]||"").trim():"";const raw=v("points"),pts=readPoints(raw);
+  return {id:storyId(v("id")),title:v("title"),assignee:v("assignee"),pid:matchPerson(v("assignee")),points:isNaN(pts)?0:Math.min(1000,Math.max(0,pts)),unpointed:isNaN(pts)||pts===0,rawPoints:isNaN(pts)&&raw?raw.slice(0,40):"",blocked:truthy(v("blocked")),
    state:v("state"),openedBy:v("openedBy"),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created"))};})
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);const t=today();
+function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+ /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
+ const now=today(),t=ISO.test(IMPORT_ASOF)&&IMPORT_ASOF<=now?IMPORT_ASOF:now;
+ /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
+ const lastDay=sp.importedAt?iso(new Date(sp.importedAt)):null;
+ if(lastDay&&t<lastDay&&(sp.stories||[]).length){const tmp=Object.assign({},sp,{stories:fresh});sp.snaps=sp.snaps||{};let snap=false;
+  if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t)){sp.snaps[t]=snapNow(tmp);snap=true;}
+  const day=t<sp.start?sp.start:t;fresh.forEach(f=>{const o=old(f.id);if(o&&(!o.firstSeen||day<o.firstSeen))o.firstSeen=day;});
+  IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
+  msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";render();return;}
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
  fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;});
  /* scope-change log: compare with the previous import of this sprint */
@@ -623,15 +641,15 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
    if(!f||stState(f)==="cancel")log({type:"removed",id:o.id,title:o.title,points:o.points,owner:o.pid,by:o.openedBy||"",date:seenDay});});
   fresh.forEach(f=>{const o=old(f.id);if(o&&!o.unpointed&&o.points!==f.points)log({type:"reestimated",id:f.id,title:f.title,from:o.points,to:f.points,owner:f.pid,date:seenDay});});}
  if(!overlap)sp.approvals={};
- sp.stories=fresh;
+ fresh.forEach(f=>{delete f.rawPoints;});sp.stories=fresh;
  /* first import fixes the commitment: everything, unless the sprint already started and Created dates show later additions */
  if(sp.committed&&!fresh.some(s=>sp.committed.includes(s.id)))sp.committed=null; /* a completely different export: start the commitment again */
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
- logChange("Pasted "+fresh.length+" stories into "+sp.name);
+ logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
- sp.importedAt=new Date().toISOString();S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
+ {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
  const un=fresh.filter(s=>s.assignee&&!s.pid).length;
- msg={ok:"Imported "+fresh.length+" stories into "+sp.name+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
+ msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
 
 /* ---------- rebalance ---------- */
 function suggestions(sp){const t=today(),from=sprintStatus(sp)==="active"?t:null;
@@ -1271,6 +1289,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  const wd=workingDays(sp),pd=pasteDays(sp),past=wd.filter(d=>d<=t);
  if(st==="active"){const missed=past.filter(d=>!pd[d]&&d<t);
   it(!!pd[t]||holidayMap()[t]||!wd.includes(t),pd[t]?"Today's export is pasted":"Paste today's export",`Day ${past.length} of ${wd.length}. ${missed.length?"Missed days: "+missed.map(d=>"day "+(wd.indexOf(d)+1)).join(", ")+".":"No days missed."}`,"stories","Paste export");}
+ {const bl=liveStories(sp).filter(isBlocked);if(bl.length||st==="active")it(!bl.length,bl.length?`${bl.length} stor${bl.length===1?"y is":"ies are"} blocked in your Scrum tool`:"No stories blocked in your Scrum tool",bl.length?bl.slice(0,5).map(x=>x.id+" "+x.title).join(" · ")+(bl.length>5?" · and "+(bl.length-5)+" more":"")+". Agree a next step and an owner for each.":"Checked against the last export.","flags","Needs attention");}
  const unc=team.filter(m=>!confirmed(sp,m));
  it(!unc.length,unc.length?`${unc.length} of ${team.length} haven't confirmed their leave for ${sp.name}`:`Everyone has confirmed their leave for ${sp.name}`,unc.length?"Waiting on: "+unc.map(m=>m.name).join(", ")+". They confirm under My sprint, or you can confirm for them on the calendar.":"Capacity is based on leave everyone has checked.","me","My sprint");
  const nx=nextSprintOf(sp);if(nx&&workDaysBetween(t,nx.start)<=5){const un2=team.filter(m=>!confirmed(nx,m));it(!un2.length,un2.length?`${un2.length} haven't confirmed leave for ${nx.name}`:`Leave confirmed for ${nx.name}`,un2.length?"Planning is close. Waiting on: "+un2.map(m=>m.name).join(", ")+".":"Ready for planning.","me","My sprint");}
@@ -1452,7 +1471,10 @@ function actionEffect(a){if(!a.metric)return "";const from=S.sprints.find(x=>x.i
  return `${MLABEL[a.metric]} ${metricFmt(a.metric,base)} → ${metricFmt(a.metric,v)} in ${later.name}${same?" (about the same)":better?" (better)":" (worse)"}`;}
 let SUGALL=false;
 /* the addition whose trade-off is being chosen in the Product Owner view, and whether the sprint summary is open */
-let PENDAPPR=null,SUMMARY=false;
+let PENDAPPR=null,SUMMARY=false,IMPORT_ASOF="",PPLFIND="";
+/* filters the people table as you type, without redrawing the page (so focus stays in the box) */
+function applyPplFind(){const q=$("#pplFind")?norm(PPLFIND):"",rows=[...document.querySelectorAll("#pplTable tbody tr")];let n=0;rows.forEach(r=>{const hit=!q||(r.dataset.find||"").includes(q);r.hidden=!hit;if(hit)n++;});const c=$("#pplCount");if(c)c.textContent=q?n+" of "+rows.length:"";}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="pplFind"){PPLFIND=e.target.value.slice(0,80);applyPplFind();}});
 /* open stories that could move out to make room for an addition: not done, not in test, not added late; closest in size first */
 function swapCandidates(sp,s){const tst=listSet(S.settings.testStates),late=new Set(added(sp).map(x=>x.id)),
   used=new Set(Object.entries(sp.approvals||{}).filter(([k,a])=>k!==s.id&&a&&a.status==="approved"&&a.trade&&a.trade.out).map(([,a])=>a.trade.out));
@@ -1472,6 +1494,7 @@ function sprintSummary(sp){const T=activeT(),r0=teamStats(T),r=r0.sp===sp?r0:nul
  if(sc&&sc.a.length){L.push("");L.push("Added mid-sprint: "+fmt(sc.aPts)+" pts ("+pctTxt(sc.pct)+" of the commitment)");sc.a.forEach(x=>{const ap=appr(sp,x.id);L.push("- "+x.id+" "+x.title+" ("+fmt(x.points)+" pts): "+(ap.status==="approved"?"approved"+(ap.trade?", "+tradeTxt(sp,ap):""):ap.status==="rejected"?"not approved":"waiting for a decision"));});}
  const bl=blockersFor(T).filter(b=>b.status==="open");
  if(bl.length){L.push("");L.push("Blockers: "+bl.length+" open"+(bl.filter(bLate).length?", "+bl.filter(bLate).length+" overdue":""));bl.slice(0,8).forEach(b=>{const w=bWho(b);L.push("- "+b.text+(w?" (waiting on "+w+")":"")+", "+bAge(b)+" working day"+(bAge(b)===1?"":"s")+(bLate(b)?", overdue":""));});if(bl.length>8)L.push("- and "+(bl.length-8)+" more");}
+ const bs=live.filter(isBlocked);if(bs.length){L.push("");L.push("Blocked in the Scrum tool: "+bs.length);bs.slice(0,8).forEach(x=>L.push("- "+x.id+" "+x.title+(x.state?" ("+x.state+")":"")));if(bs.length>8)L.push("- and "+(bs.length-8)+" more");}
  const open=live.filter(x=>!doneBy(x,sp));if(open.length&&st!=="finished"){L.push("");L.push("Open: "+open.length+" stor"+(open.length===1?"y":"ies")+", "+fmt(sum(open,x=>x.points))+" pts. Largest: "+open.slice().sort((a,b)=>b.points-a.points).slice(0,3).map(x=>x.id+" "+x.title+" ("+fmt(x.points)+" pts)"+(NM&&x.pid&&member(x.pid)?", "+member(x.pid).name:"")).join("; ")+".");}
  L.push("");L.push("From Headroom, "+niceDate(t)+".");
  return L.join("\n");}
@@ -1558,9 +1581,11 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
 /* stories that need attention (unpointed, too big, stuck, unassigned and so on) */
 function flagsOf(sp){const live=liveStories(sp),st=S.settings,t=today();const half=st.sprintDays*st.focusHours*pointsPerHour()/2;const flags=[];
  const open=live.filter(s=>stState(s)==="open");
+ const tracked=new Set(blockersFor(activeT()).filter(b=>b.status==="open"&&b.story).map(b=>b.story));
+ live.filter(isBlocked).forEach(s=>flags.push(["c-bad","Blocked",s,"Blocked in your Scrum tool"+(s.state?" ("+esc(s.state)+")":"")+". "+(tracked.has(s.id)?"Tracked as a blocker on Dashboard → Blockers.":`Agree the next step and who takes it. <button class="small noprint" data-act="trackBlk" data-id="${esc(s.id)}">Track as a blocker</button>`)]));
  live.filter(s=>s.unpointed&&stState(s)!=="done").forEach(s=>flags.push(["c-warn","No points",s,"Estimate it before it's counted."]));
  live.filter(s=>s.points>half).forEach(s=>flags.push(["c-warn","Too big",s,fmt(s.points)+" pts is more than half a person's sprint. Split it."]));
- if(sprintStatus(sp)!=="upcoming")open.filter(s=>s.updated&&workDaysBetween(s.updated,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"No update for "+workDaysBetween(s.updated,t)+" working days ("+esc(s.state||"no state")+")."]));
+ if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&s.updated&&workDaysBetween(s.updated,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"No update for "+workDaysBetween(s.updated,t)+" working days ("+esc(s.state||"no state")+")."]));
  const prev=S.sprints.filter(x=>x.start<sp.start);open.forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)flags.push(["c-bad","Carried over",s,"In "+n+" earlier sprint"+(n>1?"s":"")+"."]);});
  if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-acc":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
  live.filter(s=>!s.pid).forEach(s=>flags.push(["c-warn",s.assignee?"Not on team":"Unassigned",s,s.assignee?esc(s.assignee)+" isn't in your team list. Add them or a name alias.":"Nobody owns this yet."]));
@@ -1583,13 +1608,15 @@ function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT(
  h+=`<div class="card"><h2>Unplanned work reserve for ${esc(AT.name)}</h2><div class="row"><label>Set aside <input type="number" min="0" max="90" step="5" data-act="reserve" value="${esc(AT.reserve||0)}" style="width:80px"> % of focus hours for incidents and support work</label></div><p class="muted small-t" style="margin-bottom:0">For teams that also run support or operations. The reserve comes off capacity before planning. Log what actually came in under Dashboard → Unplanned work; Headroom suggests a better figure after a few sprints.</p></div>`;
  h+=`<div class="card"><h2>People in ${esc(AT.name)}</h2><div class="row" style="margin-bottom:10px"><label for="nm" class="sr">Name</label><input id="nm" placeholder="Full name, as in your Scrum tool" style="min-width:240px">
   <label for="rl" class="sr">Role</label><input id="rl" placeholder="Role, e.g. Developer or QA" list="roles" style="width:200px"><button class="primary" data-act="addPerson">Add person</button></div>`;
- if(S.team.length){h+=`<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th>${on("companies")?"<th>Company</th>":""}<th>Usual % on this team</th><th>Other names in exports</th><th></th></tr></thead><tbody>`;
-  S.team.forEach((m,ix)=>{h+=`<tr style="${m.archived?"opacity:.6":""}"><td><input aria-label="Name" value="${esc(m.name)}" data-act="pf" data-id="${esc(m.id)}" data-f="name"></td>
+ const others=S.teams.filter(x=>x.id!==AT.id&&!x.archived);
+ if(S.team.length>5)h+=`<div class="row" style="margin-bottom:8px"><label for="pplFind" class="sr">Find a person</label><input id="pplFind" type="search" placeholder="Find a person by name, role or company" style="min-width:280px" value="${esc(PPLFIND)}"><span class="muted small-t" id="pplCount" aria-live="polite"></span></div>`;
+ if(S.team.length){h+=`<div class="scroll"><table id="pplTable"><thead><tr><th>Name</th><th>Role</th>${on("companies")?"<th>Company</th>":""}<th>Usual % on this team</th><th>Other names in exports</th><th></th></tr></thead><tbody>`;
+  S.team.forEach((m,ix)=>{h+=`<tr data-find="${esc(norm([m.name,m.role,m.company].concat(m.aliases||[]).join(" ")))}" style="${m.archived?"opacity:.6":""}"><td><input aria-label="Name" value="${esc(m.name)}" data-act="pf" data-id="${esc(m.id)}" data-f="name"></td>
    <td><input aria-label="Role" value="${esc(m.role||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="role" list="roles" style="width:140px;${!m.role&&!m.archived?"border-color:var(--warn)":""}" placeholder="Add role">${!m.role&&!m.archived?' <span class="chip c-warn" style="margin:0">check</span>':""}</td>
    ${on("companies")?`<td><input aria-label="Company" value="${esc(m.company||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="company" list="companies" placeholder="${ix===0?"Optional":""}" style="width:120px"></td>`:""}
    <td><input aria-label="Percent on team" type="number" min="0" max="100" step="5" value="${esc(m.pct==null?100:m.pct)}" data-act="pf" data-id="${esc(m.id)}" data-f="pct"></td>
    <td><input aria-label="Aliases" value="${esc((m.aliases||[]).join("; "))}" placeholder="${ix===0?"Rao, Ananya; ananya.r":""}" data-act="pf" data-id="${esc(m.id)}" data-f="aliases"></td>
-   <td class="row"><button class="small" data-act="archive" data-id="${esc(m.id)}">${m.archived?"Restore":"Archive"}</button><button class="small danger" data-act="delPerson" data-id="${esc(m.id)}" title="Delete permanently">Delete…</button></td></tr>`;});
+   <td class="row">${others.length&&!m.archived?`<label class="sr" for="mv-${esc(m.id)}">Team to move ${esc(m.name)} to</label><select class="small" id="mv-${esc(m.id)}" style="width:auto"><option value="">Move to…</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select><button class="small" data-act="movePerson" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)}">Move</button>`:""}<button class="small" data-act="archive" data-id="${esc(m.id)}">${m.archived?"Restore":"Archive"}</button><button class="small danger" data-act="delPerson" data-id="${esc(m.id)}" title="Delete permanently">Delete…</button></td></tr>`;});
   h+=`</tbody></table></div><datalist id="roles">${["Developer","QA","Tester","Business analyst","Designer","Tech lead","Product Owner","Scrum Master"].map(r=>`<option value="${r}">`).join("")}</datalist><datalist id="companies">${[...new Set(allTeams().flatMap(t=>t.team.map(m=>(m.company||"").trim())).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join("")}</datalist><p class="muted small-t">Company is optional: fill it in when several companies supply people to the program, and Leadership → Companies compares them. Archive someone who left: past sprints keep their leave, stories and numbers, and Restore brings them back. Delete removes them and their leave everywhere, for good. Use "other names" when an export spells a name differently, separated by semicolons.</p>`;}
  h+=`</div>`;
  if(!sp)return h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
@@ -1641,7 +1668,9 @@ function viewStories(){const sp=sprint();let h=banner();
  if(!sp)return h+`<div class="card"><p>Create a sprint first.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
  h+=`<div class="card"><h2>Paste your stories export into ${esc(sp.name)}</h2>
   <p class="small-t muted">In ServiceNow, open the story list for this sprint, show these columns: Number, Short description, Assigned to, Points, State, Sprint, Closed, Updated. Then right-click a column header → Export → CSV, or select the rows in Excel and copy. Jira and Azure DevOps exports work too.</p>
+  <p class="small-t"><b>Custom fields:</b> if your tool uses a custom field or a drop-down for points, state or blocked, check the preview before importing. Labels with a number, such as <i>Med (4)</i>, are read as that number; other labels can be set under Settings → States. Anything Headroom still can't read is best fixed in Excel before you paste.</p>
   <label class="sr" for="paste">Export data</label><textarea id="paste" placeholder="Paste rows here, header row included"></textarea>
+  <div class="row" style="margin-top:8px"><label>This export was taken on <input type="date" id="asof" aria-describedby="asofHint" value="${esc(IMPORT_ASOF||today())}" max="${esc(today())}"></label><span class="muted small-t" id="asofHint">Change it when you load an older export, such as the one from the sprint's first day, so Headroom treats it as that day's data.</span></div>
   <div class="row" style="margin-top:8px"><label class="btn">Or choose a CSV file<input type="file" id="file" accept=".csv,.tsv,.txt" class="sr"></label>
   <label>Tool <select id="preset"><option value="">Detect</option><option value="servicenow">ServiceNow</option><option value="jira">Jira</option><option value="ado">Azure DevOps</option></select></label>
   <button class="primary" data-act="readPaste">Read data</button></div></div>`;
@@ -1653,7 +1682,8 @@ function viewStories(){const sp=sprint();let h=banner();
   const missing=FIELDS.filter(f=>f[2]&&d.map[f[0]]<0).map(f=>f[1]);
   if(missing.length)h+=`<div class="err">Choose a column for: ${esc(missing.join(", "))}.</div>`;
   else{const prev=buildStories(d);const un=[...new Set(prev.filter(s=>s.assignee&&!s.pid).map(s=>s.assignee))];
-   h+=`<p class="small-t">${prev.length} stories · ${fmt(sum(prev,s=>s.points))} points${d.map.closed<0?" · no Closed column, so the burndown builds up from each paste (paste daily)":""}.</p>`;
+   h+=`<p class="small-t">${prev.length} stories · ${fmt(sum(prev,s=>s.points))} points${d.map.closed<0?" · no Closed column, so the burndown builds up from each paste (paste daily)":""}${prev.some(s=>isBlocked(s))?" · "+prev.filter(s=>isBlocked(s)).length+" blocked":""}.</p>`;
+   {const bad=[...new Set(prev.filter(s=>s.rawPoints).map(s=>s.rawPoints))];if(bad.length)h+=`<div class="err">Couldn't read the points on ${prev.filter(s=>s.rawPoints).length} stor${prev.filter(s=>s.rawPoints).length===1?"y":"ies"}: ${bad.slice(0,6).map(x=>"“"+esc(x)+"”").join(", ")}. Add each label with its points under Settings → States → Point labels (for example <i>Large=13</i>), or fix the column in Excel before pasting. Until then they count as unpointed.</div>`;}
    const firstTeam=!S.team.length;
    if(un.length)h+=`<div class="note"><b>${firstTeam?"Your team, from this export":"New names in this export"}</b><br><span class="small-t">${firstTeam?"Everyone assigned a story is ticked and will be added when you import. Untick anyone who isn't on this team, such as someone from another team who picked up one story.":"Ticked people join the team when you import. Unticked names are remembered and stay unticked next time."}</span>
     <div class="row" style="margin-top:6px">${un.map(n=>`<label class="chip" style="margin:0;cursor:pointer"><input type="checkbox" data-act="pickNew" data-n="${esc(n)}" ${isSkipped(n)?"":"checked"}> ${esc(niceName(n))}</label>`).join("")}</div>
@@ -1762,6 +1792,8 @@ function viewSettings(){const st=S.settings;const wdN=["Sun","Mon","Tue","Wed","
   <h3>Working week</h3><div class="row">${wdN.map((n,i)=>`<label><input type="checkbox" data-act="ww" data-i="${i}" ${st.workWeek.includes(i)?"checked":""}> ${n}</label>`).join("")}</div>
   <h3>States</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><label>Count as done<br><input style="width:100%" data-act="set" data-k="doneStates" value="${esc(st.doneStates)}"></label>
   <label>Waiting for or in test<br><input style="width:100%" data-act="set" data-k="testStates" value="${esc(st.testStates)}"></label>
+  <label>Blocked<br><input style="width:100%" data-act="set" data-k="blockedStates" value="${esc(st.blockedStates)}"></label>
+  <label>Point labels, for a points field that's a drop-down<br><input style="width:100%" data-act="set" data-k="pointLabels" value="${esc(st.pointLabels)}" placeholder="Trivial=1; Low=2; Med=4; High=8"></label>
   <label>Don't count at all<br><input style="width:100%" data-act="set" data-k="cancelStates" value="${esc(st.cancelStates)}"></label></div><p class="muted small-t">Comma separated, matched to the State column. Anything else counts as open.</p></div>`;
  h+=`<div class="card"><h2>Public holidays</h2><p class="muted small-t">One per line: date (YYYY-MM-DD), a space, then the name. Loaded with India's 2027 central government gazetted list (DoPT). Add your state or office holidays and remove ones your office works through.</p>
   <label class="sr" for="hol">Holidays</label><textarea id="hol">${esc(st.holidays.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>x.date+" "+x.name).join("\n"))}</textarea>
@@ -1798,7 +1830,7 @@ function render(){if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAP
  if(viewing&&priv&&!meOk&&tab!=="me")html=`<div class="card"><h2>${esc(activeT().name)} keeps names and leave for its own members</h2><p>If you're on this team, open My sprint and pick your name to see the team's Dashboard, calendar, Stories and Trends. Leaders see this team, as its file allows, on the Leadership tab.</p><div class="row"><button class="primary" data-act="go" data-tab="me">Open My sprint</button><button data-act="go" data-tab="lead">Leadership</button></div></div>`;
  if(viewing)html=`<div class="note" role="status"><b>View only:</b> ${esc(activeT().name)}, from ${esc(ve?ve.name:"a watched file")}${ve&&ve.at?", read "+esc(new Date(ve.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})):""}. ${esc(ownerAsk())} to change anything, including your leave.</div>`+html;
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
- if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;
+ if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();}
 /* shows the end date while a new sprint's start and length are typed */
 function updEnd(){const s=$("#ss"),l=$("#sl"),o=$("#sEnd");if(!s||!o||!s.value)return;o.textContent="Ends "+niceDate(endFromLength(s.value,Math.max(1,+l.value||1)))+", skipping weekends and holidays.";}
@@ -1901,7 +1933,7 @@ function suBoard(sp){const rank=s=>inTest(s)?0:startedLike(s)?1:2;return liveSto
 function suToTest(sp){const r=todaysStandup(sp);if(!r)return [];const ids=new Set(r.entries.filter(e=>(e.tag==="test"||e.next==="Moving to test")&&e.story).map(e=>e.story));return liveStories(sp).filter(s=>ids.has(s.id)&&!inTest(s)&&!doneBy(s,sp));}
 function suKey(pid,story){return "su"+hashId(pid+"|"+story);}
 function suForm(sp,rec,s,pid,showOwner){const story=s?s.id:"",k=suKey(pid,story),e=suEntry(rec,story,pid),last=suLast(sp,story,pid,today()),m=member(pid);
- const head=s?`<b>${esc(s.id)}</b> ${esc(s.title)} <span class="muted small-t">· ${fmt(s.points)} pts · ${esc(s.state||"–")}</span>${showOwner?` <span class="chip">${esc(m?m.name:"Unassigned")}</span>`:""}`:`<b>Other work</b> <span class="muted small-t">· not on a story</span>`;
+ const head=s?`<b>${esc(s.id)}</b> ${esc(s.title)}${isBlocked(s)?' <span class="chip c-bad">blocked in the Scrum tool</span>':""} <span class="muted small-t">· ${fmt(s.points)} pts · ${esc(s.state||"–")}</span>${showOwner?` <span class="chip">${esc(m?m.name:"Unassigned")}</span>`:""}`:`<b>Other work</b> <span class="muted small-t">· not on a story</span>`;
  const prev=last?`<div class="muted small-t">Last time (${esc(niceDate(last.date))}): ${esc(SU_TAG[last.e.tag]||SU_STATUS[last.e.status])}${last.e.did&&last.e.did!=="Done"?" · "+esc(last.e.did):""}${last.e.status==="blocker"&&last.e.blk?" · blocked: "+esc(last.e.blk):""}</div>`:"";
  /* one tap records the update; the note is optional, except that Blocked needs to say what's in the way */
  const chips=Object.entries(SU_TAG).map(([q,l])=>`<button class="small${q==="blocked"?" danger":""}" aria-pressed="${!!(e&&e.tag===q)}" data-act="suQuick" data-k="${q}" data-p="${esc(pid)}" data-s="${esc(story)}" ${q==="same"&&!last?"disabled":""}>${l}</button>`).join("");
@@ -2045,7 +2077,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "go":if(!TABS.some(([k])=>k===b.dataset.tab)&&b.dataset.tab!=="sprint")return;tab=b.dataset.tab;render();$("#main").focus();break;
  case "sub":if(!Object.prototype.hasOwnProperty.call(sub,b.dataset.g))return;sub[b.dataset.g]=b.dataset.k;tab=b.dataset.g;render();{const nb=document.querySelector(`[data-act="sub"][data-g="${CSS.escape(b.dataset.g)}"][data-k="${CSS.escape(b.dataset.k)}"]`);if(nb)nb.focus();}break;
  case "openTeam":if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;tab="dash";render();$("#main").focus();break;}S.active=b.dataset.id;importDraft=null;save();tab="dash";render();$("#main").focus();break;
- case "pickTeam":S.active=b.dataset.id;importDraft=null;save();render();break;
+ case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
    const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);save();msg={ok:n+" added. Now add its people."};render();$("#nm")&&$("#nm").focus();break;}
@@ -2093,6 +2125,18 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "addInterrupt":{const d=$("#ivD").value,hh=parseFloat($("#ivH").value);if(!d||!(hh>0)||d<sp.start||d>sp.end){msg={err:"Enter a date inside the sprint and the hours."};render();return;}
    sp.interrupts=sp.interrupts||[];const it={id:uid(),date:d,hours:hh,type:$("#ivT").value,note:$("#ivN").value.trim(),by:me()};sp.interrupts.push(it);logChange("Logged "+fmt(hh)+" h unplanned work ("+ITYPE[it.type]+")");save();render();break;}
  case "delInterrupt":{if(!confirm("Delete this entry?"))return;tomb(b.dataset.id);sp.interrupts=(sp.interrupts||[]).filter(x=>x.id!==b.dataset.id);logChange("Deleted an unplanned work entry");save();render();break;}
+ case "movePerson":{const from=activeT(),m=from&&from.team.find(x=>x.id===b.dataset.id),sel=document.getElementById("mv-"+b.dataset.id),to=sel&&S.teams.find(x=>x.id===sel.value&&x.id!==from.id&&!x.archived);
+   if(!m||m.archived)return;if(!to){msg={err:"Pick the team to move "+m.name+" to first."};render();return;}
+   if(!confirm("Move "+m.name+" to "+to.name+"? They're archived in "+from.name+", so its past sprints keep their stories and leave. Leave already marked in "+from.name+" doesn't move with them."))return;
+   const ex=to.team.find(x=>norm(x.name)===norm(m.name));
+   if(ex){ex.archived=false;ex.aliases=[...new Set((ex.aliases||[]).concat(m.aliases||[]))];if(!ex.role)ex.role=m.role||"";if(!ex.company)ex.company=m.company||"";ex.pct=m.pct==null?100:m.pct;}
+   else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false});
+   m.archived=true;PPLFIND="";logChange("Moved "+m.name+" from "+from.name+" to "+to.name);save();
+   msg={ok:m.name+" moved to "+to.name+". Stories assigned to them in "+from.name+"'s current sprint stay there; paste "+to.name+"'s own export into its sprint to pick them up."};render();break;}
+ case "trackBlk":{const s0=sp&&liveStories(sp).find(x=>x.id===b.dataset.id);if(!s0)return;const T=activeT();T.blockers=T.blockers||[];
+   if(T.blockers.some(x=>x.status==="open"&&x.story===s0.id)){msg={ok:s0.id+" is already tracked as a blocker."};render();return;}
+   T.blockers.push({id:uid(),kind:"impediment",text:("Blocked in the Scrum tool: "+s0.title).slice(0,400),story:s0.id,onTeam:"",onText:"",owner:s0.pid||"",raised:today(),due:"",status:"open",resolvedAt:"",by:me()});
+   logChange("Tracked "+s0.id+" as a blocker");save();msg={ok:s0.id+" is now a blocker with "+(member(s0.pid)?member(s0.pid).name:"no owner yet")+" as owner. Set a due date under Dashboard → Blockers."};render();break;}
  case "addBlocker":{const tx=$("#bkX").value.trim(),k=$("#bkK").value;if(!tx){msg={err:"Describe what's blocked first."};render();$("#bkX")&&$("#bkX").focus();return;}
    if(k==="team"&&!$("#bkTeam").value){msg={err:"Pick the team you're waiting on."};render();return;}
    const T=activeT();T.blockers=T.blockers||[];T.blockers.push({id:uid(),kind:k,text:tx,story:$("#bkS").value.trim(),onTeam:k==="team"?$("#bkTeam").value:"",onText:k==="outside"?$("#bkOut").value.trim():k==="team"?((allTeams().find(x=>x.id===$("#bkTeam").value)||{}).name||""):"",owner:$("#bkO").value,raised:today(),due:$("#bkD").value||"",status:"open",resolvedAt:"",by:me()});
@@ -2236,7 +2280,7 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
  if(a==="pickNew"&&importDraft){importDraft.skip=importDraft.skip||Object.create(null);importDraft.skip[el.dataset.n]=!el.checked;render();return;}
- if(el.id==="teamSel"){S.active=el.value;importDraft=null;if(!ro())save();render();return;}
+ if(el.id==="teamSel"){S.active=el.value;importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
  if(a==="setMe"){const T=activeT();try{localStorage.setItem(KEY+".who."+T.id,el.value);}catch(e){}rerender();return;}
  if(a==="depNote"){const T=S.teams.find(x=>x.id===el.dataset.team),x=T&&blockersFor(T).find(y=>y.id===el.dataset.id);if(x){x.notes=el.value.trim().slice(0,500);logChange("Notes on a dependency: "+x.text);save();rerender();}return;}
  if(a==="myName"){try{localStorage.setItem(KEY+".me",el.value.trim().slice(0,80));}catch(e){}rerender();return;}
@@ -2247,7 +2291,8 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="goalStatus"||a==="goalNote"){const sp=sprint();if(sp){if(a==="goalStatus"){sp.goalStatus=Object.prototype.hasOwnProperty.call(GOAL,el.value)?el.value:"";logChange(sp.name+" goal: "+GOAL[sp.goalStatus].toLowerCase());}else sp.goalNote=el.value.trim();save();rerender();}return;}
  if(a==="tname"){const T=activeT(),v=el.value.trim();if(T&&v){logChange("Renamed team "+T.name+" to "+v);T.name=v;save();rerender();}return;}
  if(a==="pal"||a==="palHex"){if(!PSLOTS.some(([k])=>k===el.dataset.k))return;let v=el.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-fA-F]{6}$/.test(v)){msg={err:"Use a 6-digit hex colour, like #6367FF."};render();return;}S.settings.palette[el.dataset.k]=v.toUpperCase();logChange("Changed the "+el.dataset.k+" colour");save();rerender();return;}
- if(el.id==="sprintSel"){S.current=el.value;importDraft=null;save();render();return;}
+ if(el.id==="asof"){IMPORT_ASOF=ISO.test(el.value)?el.value:"";return;}
+ if(el.id==="sprintSel"){S.current=el.value;importDraft=null;IMPORT_ASOF="";save();render();return;}
  if((el.id==="file"||el.id==="restore")&&el.files[0]&&el.files[0].size>MAXFILE){el.value="";msg={err:"That file is over "+(MAXFILE>>20)+" MB, which is far bigger than a Headroom backup or a stories export. Check you picked the right file."};render();return;}
  if(el.id==="file"&&el.files[0]){const r=new FileReader();r.onload=()=>{$("#paste").value=r.result;startDraft(r.result);};r.readAsText(el.files[0]);return;}
  if(el.id==="restore"&&el.files[0]){if(SYNC.fh||SYNC.saved){el.value="";msg={err:"This computer is connected to the team's shared file, so restoring would replace everyone's data. Stop sharing first under Settings → Share with your team."};render();return;}const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!(Array.isArray(d.teams)||Array.isArray(d.team)))throw new Error("not a Headroom backup");
@@ -2258,7 +2303,7 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
    else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else return;
    relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f));save();rerender();}
  if(a==="spct"){sp.pct=sp.pct||{};const v=parseFloat(el.value);if(el.value===""||isNaN(v))delete sp.pct[el.dataset.id];else sp.pct[el.dataset.id]=Math.max(0,Math.min(100,v));logChange(((member(el.dataset.id)||{}).name||"Someone")+"'s % for "+sp.name+" set to "+(el.value===""?"usual":el.value+"%"));save();rerender();}
- if(a==="set"){const k=el.dataset.k;if(["doneStates","cancelStates","testStates"].includes(k))S.settings[k]=el.value.slice(0,1000);else if(k==="dateOrder")S.settings[k]=el.value==="MDY"?"MDY":"DMY";else if(!["focusHours","hoursPerPoint","sprintDays","staleDays","ceremonyHours"].includes(k))return;else{const v=parseFloat(el.value);if(!(v>=0)){msg={err:"Enter a number."};render();return;}
+ if(a==="set"){const k=el.dataset.k;if(["doneStates","cancelStates","testStates","blockedStates","pointLabels"].includes(k))S.settings[k]=el.value.slice(0,1000);else if(k==="dateOrder")S.settings[k]=el.value==="MDY"?"MDY":"DMY";else if(!["focusHours","hoursPerPoint","sprintDays","staleDays","ceremonyHours"].includes(k))return;else{const v=parseFloat(el.value);if(!(v>=0)){msg={err:"Enter a number."};render();return;}
    if((k==="focusHours"||k==="hoursPerPoint"||k==="sprintDays"||k==="staleDays")&&v<=0){msg={err:"That value must be above zero."};render();return;}S.settings[k]=v;}logChange("Changed setting: "+k);save();rerender();}
  if(a==="ww"){const i=+el.dataset.i;const w=new Set(S.settings.workWeek);el.checked?w.add(i):w.delete(i);if(!w.size){msg={err:"Keep at least one working day."};render();return;}S.settings.workWeek=[...w].sort();logChange("Changed the working week");save();rerender();}
  if(a==="apprTrade"){const id=el.dataset.id,cur=(sp.approvals||{})[id];if(!cur||cur.status!=="approved")return;const v=el.value,s0=liveStories(sp).find(x=>x.id===id);if(v&&v!=="risk"&&!(s0&&swapCandidates(sp,s0).some(x=>x.id===v))&&!(cur.trade&&cur.trade.out===v))return;cur.trade=v==="risk"?{kind:"risk",out:""}:v?{kind:"swap",out:v}:null;logChange("Trade-off for "+id+": "+(cur.trade?tradeTxt(sp,cur):"cleared"));save();rerender();return;}
