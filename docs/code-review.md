@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.9.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.9.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.10.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.10.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
 
 ## Security
 
@@ -35,7 +35,7 @@ Current to version 2.9.0. This document replaces the separate 2.5.0 review: ever
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
 
-## Trade-off on approval and sprint summary (2.10.0, on dev)
+## Trade-off on approval and sprint summary (2.10.0)
 
 - **Trade-off:** approving a mid-sprint addition records what made room for it: `trade:{kind:"swap"|"risk",out}`.
   - `cleanSprint` keeps `trade` only on approved records with a known kind, so a merged or edited file can't carry a trade-off on a rejected story.
