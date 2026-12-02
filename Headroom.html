@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eH/+FGxvan4tDmYJD0iIpRhWXrK14ROZbBcbQJbjT2w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qSrL/Amzz5STDShLZopKh9NfPjqJJ3TzV09385mOzfQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -46,7 +46,7 @@ main{max-width:1200px;margin:0 auto;padding:16px}
 .card h2{font-size:16px;margin:0 0 12px}
 .card h3{font-size:14px;margin:16px 0 8px}
 .grid{display:grid;gap:12px}
-.metrics{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}
 .metric{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .metric .l{font-size:13px;color:var(--muted)}
 .metric .v{font-size:24px;font-weight:600}
@@ -63,6 +63,15 @@ button.primary{background:var(--pri-btn,var(--pri));color:var(--on-pri);border-c
 .tcard{border-top:4px solid var(--pri)}
 .tcard.off{border-top-color:var(--bad-fill)}.tcard.risk{border-top-color:var(--warn)}.tcard.on{border-top-color:var(--ok-fill)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:10px 0}
+.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
+.prog{margin-top:12px}.prog .bar{height:12px}.prog .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
+.prog .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+.gauge{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.gauge .v{font-size:22px;font-weight:650;line-height:1.1}.gauge .l{font-size:12px;color:var(--muted)}.gauge .bar{height:5px;margin-top:6px}
+.gauge.bad .v{color:var(--bad)}.gauge.warn .v{color:var(--warn)}.gauge.ok .v{color:var(--ok)}
+.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.sig{border-radius:8px;padding:6px 8px;background:var(--hol);font-size:12px;color:var(--muted);line-height:1.25}.sig b{display:block;font-size:17px;color:var(--ink)}
+.sig.bad{background:var(--bad-bg);color:var(--bad)}.sig.bad b{color:var(--bad)}.sig.warn{background:var(--warn-bg);color:var(--warn)}.sig.warn b{color:var(--warn)}
 .kv b{font-weight:600}
 #syncChip:empty{display:none}
 #syncChip .chip{margin:0;font-size:12px}
@@ -899,11 +908,22 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
   const pct=r.planned?Math.min(100,r.done/r.planned*100):0,ideal=r.wd.length>1?Math.min(100,(r.day-1)/(r.wd.length-1)*100):0;
   h+=`<div class="card tcard ${L?L[1]:""}"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(r.T.name)}</h2>${isExt(r.T)?((extOf(r.T)||{}).err?`<span class="chip c-bad" title="${esc((extOf(r.T)||{}).err)}">file not readable, showing last copy</span>`:`<span class="chip" title="${esc((extOf(r.T)||{}).name||"")}">read-only</span>`):""}${L?`<span class="chip ${L[2]}">${L[0]}</span>`:r.status==="finished"?`<span class="chip c-acc">Sprint ended</span>`:""}</div>
    <div class="muted small-t">${esc(r.sp.name)} · ${r.status==="active"?"day "+r.day+" of "+r.wd.length:r.status} · ${r.people} people${r.age!=null&&r.age>=0?" · "+(r.age===0?"stories pasted today":"stories pasted "+r.age+" working day"+(r.age===1?"":"s")+" ago"):""}</div>
-   <div class="bar" style="height:10px;margin-top:10px" title="Done ${Math.round(pct)}% of planned"><b style="width:${pct}%"></b></div>
-   <div class="muted small-t" style="margin-top:3px">${Math.round(pct)}% done${r.status==="active"?" · "+Math.round(ideal)+"% of the sprint gone":""}</div>
-   <div class="kv"><span>Planned</span><b>${fmt(r.planned)} / ${fmt(r.cap)} pts</b><span>Added mid-sprint</span><b>${fmt(r.sc.aPts)} pts${r.sc.unPts?` <span style="color:var(--bad)">(${fmt(r.sc.unPts)} unapproved)</span>`:""}</b>
-    <span>Over capacity</span><b ${r.over.length?'style="color:var(--bad)"':""}>${r.over.length} ${r.over.length===1?"person":"people"}</b><span>Say/do, last 3</span><b>${pctTxt(r.sayDo)}</b><span>Spillover, last 3</span><b>${pctTxt(r.spill)}</b><span>Needs attention</span><b>${r.flags}</b><span>Blockers open</span><b ${r.lateBlockers.length?'style="color:var(--bad)"':""}>${r.blockers}${r.lateBlockers.length?" ("+r.lateBlockers.length+" overdue)":""}</b><span>Unplanned work</span><b>${fmt(r.unplanned)} h${r.reserved?" of "+fmt(r.reserved)+" h reserved":""}</b><span>Goals met, last 6</span><b>${goalTxt(r.goals)}</b><span>Retro actions open</span><b ${r.oldAct>=2?'style="color:var(--bad)"':""}>${r.acts}${r.acts?" (oldest "+r.oldAct+" sprint"+(r.oldAct===1?"":"s")+")":""}</b></div>
-   ${r.why.length?`<p class="small-t" style="margin:0 0 10px">${r.why.map(esc).join(" · ")}</p>`:""}${isExt(r.T)?`<span class="muted small-t">From ${esc((extOf(r.T)||{}).name||"a watched file")}, read ${esc(new Date((extOf(r.T)||{}).at||0).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}</span>`:`<button class="small" data-act="openTeam" data-id="${esc(r.T.id)}">Open ${esc(r.T.name)}</button>`}</div>`;});
+   ${r.why.length?`<div class="why"><b>${L?L[0]:"Note"}:</b> ${r.why.map(esc).join(" · ")}</div>`:""}
+   <div class="prog" role="img" aria-label="${Math.round(pct)}% of planned work done${r.status==="active"?", "+Math.round(ideal)+"% of the sprint gone":""}"><div class="bar"><b style="width:${pct}%${r.status==="active"&&pct+10<ideal?";background:var(--bad-fill)":""}"></b>${r.status==="active"?`<span class="mark" style="left:calc(${ideal}% - 1px)" title="Sprint time gone"></span>`:""}</div>
+    <div class="lg"><span><b style="color:var(--ink)">${Math.round(pct)}%</b> of planned work done</span>${r.status==="active"?`<span>| ${Math.round(ideal)}% of the sprint gone</span>`:""}</div></div>
+   <div class="gauges">${(()=>{const load=r.cap?Math.round(r.planned/r.cap*100):0,sd=r.sayDo==null?null:Math.round(r.sayDo*100);
+    const g=(v,l,tone,w)=>`<div class="gauge ${tone}"><div class="v">${v}</div><div class="l">${l}</div>${w==null?"":`<div class="bar"><b style="width:${Math.min(100,w)}%;background:${tone==="bad"?"var(--bad-fill)":tone==="warn"?"var(--warn)":"var(--ok-fill)"}"></b></div>`}</div>`;
+    return g(load+"%","Load · "+fmt(r.planned)+"/"+fmt(r.cap)+" pts",load>105?"bad":load>95?"warn":"ok",load)
+     +g(sd==null?"–":sd+"%","Say/do, last 3",sd==null?"":sd<70?"bad":sd<85?"warn":"ok",sd)
+     +(r.goals&&r.goals.n?g(r.goals.met+" of "+r.goals.n,"Goals met, last 6"+(r.goals.partly?" · "+r.goals.partly+" partly":""),r.goals.met/r.goals.n<0.5?"bad":r.goals.met/r.goals.n<0.8?"warn":"ok",r.goals.met/r.goals.n*100):g("–","Goals met, last 6","",null));})()}</div>
+   <div class="sigs">${(()=>{const sg=(n,l,bad,t)=>`<div class="sig ${bad?"bad":t?"warn":""}"><b>${n}</b>${l}</div>`;
+    return sg(r.over.length,r.over.length===1?"person over capacity":"people over capacity",r.over.length>0)
+     +sg(fmt(r.sc.aPts)+" pts",r.sc.unPts?"added, "+fmt(r.sc.unPts)+" unapproved":"added mid-sprint",r.sc.unPts>0,r.sc.aPts>0)
+     +sg(r.blockers,r.lateBlockers.length?"blockers, "+r.lateBlockers.length+" overdue":"blockers open",r.lateBlockers.length>0,r.blockers>0)
+     +sg(pctTxt(r.spill),"spillover, last 3",r.spill!=null&&r.spill>0.25,r.spill!=null&&r.spill>0.1)
+     +sg(fmt(r.unplanned)+" h",r.reserved?"unplanned of "+fmt(r.reserved)+" h reserved":"unplanned work",r.reserved&&r.unplanned>r.reserved*1.2,!r.reserved&&r.unplanned>0)
+     +sg(r.acts,r.acts?"retro actions, oldest "+r.oldAct+" sprint"+(r.oldAct===1?"":"s"):"retro actions open",r.oldAct>=2,r.acts>0);})()}</div>
+   ${isExt(r.T)?`<span class="muted small-t">From ${esc((extOf(r.T)||{}).name||"a watched file")}, read ${esc(new Date((extOf(r.T)||{}).at||0).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}</span>`:`<button class="small" data-act="openTeam" data-id="${esc(r.T.id)}">Open ${esc(r.T.name)}</button>`}</div>`;});
   h+=`</div><p class="muted small-t">Health compares open work with the people-time left at the team's usual delivery rate. Off track when more than 25% of planned work may not finish; at risk above 10%, or when anyone is over capacity, work was added without approval, the plan is above capacity, recent say/do is under 70%, stories are 2+ working days old, a blocker is overdue, or unplanned work is well above the reserve. The first 30% of a sprint is judged on the plan only. Details in Help → Calculations.</p>`;}
  return h;}
 
