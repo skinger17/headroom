@@ -1,0 +1,72 @@
+# Code review
+
+Current to version 2.6.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 138 browser tests and 12 merge tests, and all of them pass.
+
+## Security
+
+| Area | What was found | What changed |
+|---|---|---|
+| Script injection | Every value from storage, backups, exports and other teams' files was already escaped before display. There were no inline event handlers, `eval` or `javascript:` links. In 2.6.0 the stand-up, setup guide and feature switches were checked by putting markup into every field: nothing ran. | A Content-Security-Policy now lets only the page's own script run (identified by its SHA-256 hash) and blocks all network access. `tools/csp.py` updates the hash after edits, and the tests fail if it's out of date. The downloaded report has its own policy with no script at all. |
+| Prototype pollution | Ids such as `__proto__` or `constructor` in a crafted shared, watched or backup file survived loading. One click on that person's leave cell could mark everyone as sick until reload, and a watched file could change global object defaults. | Ids that are built-in property names, or contain unusual characters, are replaced on load. Story ids are prefixed instead, so later pastes still match. Keys in leave, %, confirmations, approvals, answers and stand-up entries are filtered the same way, and lookups during import use a `Map`. |
+| Values from the page | Settings, colours, privacy, approvals, goal status and feature switches used `data-*` attribute values as property names. | Each one is checked against a fixed list before use. |
+| Large files | Picking the wrong file could freeze the page. | Exports, backups, the shared file and watched files are capped at 25 MB. |
+| Ids | Ids came from `Math.random`. | `crypto.getRandomValues`. |
+| Newer data | An older copy of Headroom syncing a shared file dropped fields it didn't know, which erased them for everyone. | The data format number goes up whenever a field is added, so older copies stop syncing and ask to be updated. Unknown fields on the top level, settings, teams, people and sprints are now kept rather than dropped. |
+
+## Deleting data
+
+| Area | What was found | What changed |
+|---|---|---|
+| Permanent delete | People and teams could only be archived. | A person or team can be deleted after typing the name. Blockers, retro actions, sprints, stand-up updates, the change history and the pre-update copy can be deleted too. |
+| Deletes undone by sharing | If another copy edited a deleted person, team or sprint before it synced, the item came back. | Deletes are recorded in `deleted`, merged as a union and applied after every merge. |
+| Erase everything | It left the pre-update copy, the sync base and the saved file links behind. Run from a second tab, it could empty a shared file for everyone. | It now removes every Headroom key and file link, and it refuses to run while the browser is linked to a shared file. A tab that is sharing ignores an erased state from another tab, and an empty copy never overwrites a full shared file. |
+| Leftover names | A deleted person's name stayed in story assignee and "opened by", approvals, answers, notes, logged work, stand-up notes and the ignore list. Removing the name from the history also cut it out of the middle of other words ("Ed" in "Edited"). | All of these are cleared. History matching uses whole words only, and the ignore list keeps a one-way hash instead of the name. |
+| Sync base | Stopping sharing left a full copy of the last synced data in the browser. | That copy is removed when sharing stops. |
+
+## Stand-up, setup guide and feature switches (2.6.0)
+
+| Area | What was found | What changed |
+|---|---|---|
+| Two people starting the stand-up | Each press of Start made its own record. On a shared file, one person's updates disappeared from view and their record never ended. | Each day's stand-up has a fixed id, so everyone who presses Start joins the same record, and Finish closes it. Entries also have a fixed id per person and story, so two people saving at once merge into one entry. |
+| Saving without Start | An update saved without pressing Start created a stand-up that showed as running all day and never counted later. | Such a record is created already finished. A stand-up left open on an earlier day counts as ended at its last update. |
+| Repeated blockers | "Same as yesterday" on a blocked story raised a new copy of the blocker every day. | The existing blocker is reused, matched by its id or by the same story and text. |
+| Focus after saving | Saving a story's update jumped focus and scroll back to the first story. | Focus returns to the same story. |
+| Hidden features | Parts of switched-off features still showed or still counted: requests from other teams with dependencies off, the QA item with testers off, the unplanned-work reserve with that feature off, and the Leadership tab reached from another route. | Each is now checked against its switch. A tab or sub-tab that's switched off is never shown. |
+| Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
+| Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
+
+## Correctness
+
+- Change history lines written in view-only mode named the watched team. Fixed.
+- A person added by hand didn't pick up their stories from earlier pastes. Fixed (`relink()`).
+- New data started at an old format number. Fixed.
+
+## Accessibility
+
+- On narrower screens the main tabs show only their icons, and those buttons had no names. Each one now has a label and a tooltip.
+- The hours-per-point box in the setup guide had no label. Fixed.
+- Selected buttons (stand-up order, the current person) now look selected as well as being marked selected for screen readers.
+
+## Speed
+
+Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sprint. Working days, holidays and state lists are now worked out once per render instead of thousands of times, and lookups during import are linear. Timings vary by a few milliseconds between runs.
+
+| View | 2.4.0 (ms) | 2.5.0 (ms) | 2.6.0 (ms) |
+|---|---|---|---|
+| Leadership overview | 52 | 21 | 26 |
+| Leadership companies | 72 | 19 | 26 |
+| Leadership risks | 62 | 27 | 29 |
+| Dashboard today | 21 | 12 | 13 |
+| Dashboard retro | 26 | 16 | 25 |
+| Trends | 29 | 10 | 15 |
+
+2.5.0 brought the big drop. In 2.6.0 most views are a few milliseconds slower, partly from run-to-run variation and partly from the new stand-up data. The retro view rose most because it now reads every stand-up in the sprint.
+
+## Known limits
+
+- Anyone who can open the browser profile or the shared folder can read the data, sick leave and stand-up notes included. Headroom can't encrypt it without a password, and a forgotten password would mean lost data.
+- `frame-ancestors` can't be set from inside a page, so the GitHub Pages copy could be shown inside another site. It holds no sign-in, so the risk is low.
+- Backups you downloaded earlier keep whatever was in them at the time.
+- Change history lines written under a team's earlier name aren't removed when the team is deleted.
+- Everyone who shares a file needs to run the same data format. A copy that's out of date stops syncing until it's updated.
+- After editing the script, run `python3 tools/csp.py`, or the page won't run.

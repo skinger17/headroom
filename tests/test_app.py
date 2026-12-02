@@ -1,0 +1,460 @@
+"""Browser tests for Headroom. Needs Python 3, Playwright and Chrome or Chromium.
+
+    pip install playwright && python -m playwright install chromium
+    python tests/test_app.py            # or set CHROME=/path/to/chrome
+"""
+import asyncio, json, os, pathlib, sys, time
+from playwright.async_api import async_playwright
+
+APP = (pathlib.Path(__file__).resolve().parent.parent / "Headroom.html").as_uri()
+RESULTS = []
+def check(name, ok, detail=""):
+    RESULTS.append((name, bool(ok)))
+    print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail and not ok else ""))
+
+async def page(browser, errors):
+    pg = await browser.new_page(viewport={"width": 1280, "height": 900})
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    await pg.goto(APP); await pg.evaluate("localStorage.clear()"); await pg.reload()
+    return pg
+
+CSV = "\n".join([
+ '"Number","Short description","Assigned to","Points","State","Sprint","Closed","Updated","Created","Opened by","Epic"',
+ '"S1","Pay by UPI","Ananya Rao","5","Complete","Sprint 24","2026-11-25 14:02:11","2026-11-25","2026-11-20","PO","Payments"',
+ '"S2","<img src=x onerror=window.__xss=1> title","Karan Mehta","8","Work in progress","Sprint 24","","2026-11-24","2026-11-20","PO","Payments"',
+ '"S3","Refund flow","Kumar, Ravi","3","Ready","Sprint 24","","2026-12-01","2026-11-20","PO","Refunds"',
+ '"","Total row from Excel","","16","","","","","","",""',
+])
+
+async def main():
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+        b = await p.chromium.launch(**kw); errors = []
+        pg = await page(b, errors)
+        check("first open asks where data lives", await pg.locator("[data-act=setupLocal]").count() == 1)
+        await pg.click("[data-act=setupJoin]")
+        check("sharing asks for a name first", "Add your name first" in await pg.inner_text("#main"))
+        await pg.evaluate("window.showOpenFilePicker=undefined;render()")
+        check("sharing options are disabled where the browser can't share", await pg.locator("[data-act=setupCreate][disabled]").count() == 1)
+        await pg.reload(); await pg.click("[data-act=setupLocal]")
+        check("'just me' opens the setup guide", await pg.locator("#wz-team").count() == 1)
+        await pg.reload()
+        check("the setup screen doesn't come back after a choice", await pg.locator("[data-act=setupLocal]").count() == 0)
+        await pg.evaluate("localStorage.clear()"); await pg.reload()
+        await pg.click("[data-act=setupDemo]")
+        check("sample data has three teams", await pg.evaluate("S.teams.length") == 3)
+        for tab in ["Leadership","Dashboard","Team and leave","Stories","Trends","Settings","Help"]:
+            await pg.click(f"nav >> text={tab}")
+        check("every tab renders without errors", not errors, "; ".join(errors))
+
+        # import, matching names, skipping blank IDs, escaping
+        await pg.click("nav >> text=Stories"); await pg.fill("#paste", CSV); await pg.click("text=Read data")
+        await pg.click("button[data-act=doImport]")
+        n = await pg.evaluate("sprint().stories.length")
+        check("import skips rows without an ID", n == 3, n)
+        check("'Kumar, Ravi' matches Ravi Kumar", await pg.evaluate("sprint().stories.find(s=>s.id==='S3').pid===S.team.find(m=>m.name==='Ravi Kumar').id"))
+        await pg.click("nav >> text=Dashboard"); await pg.click("[data-act=sub][data-g=dash][data-k=flags]")
+        check("story titles can't run script", not await pg.evaluate("!!window.__xss"))
+
+        # tampered backup can't inject markup
+        evil = await pg.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const t=d.teams[0],sp=t.sprints[t.sprints.length-1];
+          sp.att[t.team[0].id][sp.start]='<img src=x onerror=window.__xss2=1>';d.settings.focusHours='6"><img src=x onerror=window.__xss2=1>';
+          d.settings.palette.soft='#fff}</style><script>window.__xss2=1</script>';sp.goalStatus='bogus';sp.start='x';return JSON.stringify(d);})()""")
+        path = pathlib.Path("evil-backup.json"); path.write_text(evil)
+        await pg.click("nav >> text=Settings"); await pg.set_input_files("#restore", str(path)); path.unlink()
+        for tab in ["Team and leave","Dashboard","Leadership","Settings"]:
+            await pg.click(f"nav >> text={tab}")
+        check("tampered backup can't run script", not await pg.evaluate("!!window.__xss2"))
+        check("tampered backup doesn't break pages", not errors, "; ".join(errors))
+
+        # upgrade keeps data and a copy
+        pg2 = await page(b, errors); await pg2.click("[data-act=setupDemo]")
+        await pg2.evaluate("localStorage.setItem('headroom.v1.app','1.0.0')"); await pg2.reload()
+        check("update keeps all teams", await pg2.evaluate("S.teams.length") == 3)
+        check("update keeps a pre-update copy", await pg2.evaluate("!!localStorage.getItem('headroom.v1.before-update')"))
+        await pg2.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('headroom.v1'));d.version=99;localStorage.setItem('headroom.v1',JSON.stringify(d));})()")
+        await pg2.reload(); await pg2.click("nav >> text=Team and leave"); await pg2.locator("[data-act=sickToday] >> nth=0").click()
+        check("newer data stays untouched", await pg2.evaluate("JSON.parse(localStorage.getItem('headroom.v1')).version") == 99)
+
+        # two browsers sharing one file
+        FILE = {"text": "", "mod": 0}
+        async def sharer():
+            ctx = await b.new_context(); s = await ctx.new_page(); s.on("pageerror", lambda e: errors.append(str(e)))
+            s.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+            await s.expose_function("pyRead", lambda: {"text": FILE["text"], "mod": FILE["mod"]})
+            def w(t): FILE["text"] = t; FILE["mod"] = time.time() * 1000
+            await s.expose_function("pyWrite", w)
+            await s.goto(APP)
+            await s.evaluate("""window.__fh={name:'team.json',getFile:async()=>{const r=await window.pyRead();return {lastModified:r.mod,text:async()=>r.text};},
+              createWritable:async()=>{let buf='';return {write:async t=>{buf=t;},close:async()=>{await window.pyWrite(buf);}};}};""")
+            return s
+        A = await sharer(); B = await sharer()
+        await A.click("[data-act=setupDemo]"); await A.evaluate("__headroomTest.shareCreate(__fh)")
+        await B.evaluate("__headroomTest.shareOpen(__fh)")
+        await A.click("nav >> text=Team and leave"); await A.locator("[data-act=sickToday] >> nth=0").click()
+        await B.click("nav >> text=Dashboard"); await B.click("[data-act=sub][data-g=dash][data-k=scope]")
+        await B.select_option('select[data-act="appr"] >> nth=0', "approved")
+        await A.wait_for_timeout(1200)
+        for x in (A, B, A): await x.evaluate("__headroomTest.syncNow()")
+        await B.wait_for_timeout(300)
+        q = "(()=>{const sp=sprint();const n=Object.values(sp.approvals).filter(a=>a.status==='approved').length;const sick=Object.values(sp.att).some(r=>Object.values(r).includes('S'));return n+'/'+sick})()"
+        a, bb = await A.evaluate(q), await B.evaluate(q)
+        check("both browsers see both changes", a == bb and a.endswith("true"), f"{a} vs {bb}")
+        await A.click("nav >> text=Settings"); await A.click("text=Erase everything")
+        check("erase is blocked while sharing", json.loads(FILE["text"])["teams"].__len__() == 3)
+
+        # privacy, odd epic names, ended sprints, deleted teams, log grouping
+        pg3 = await page(b, errors); await pg3.click("[data-act=setupDemo]")
+        names = await pg3.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name)).concat(S.teams.flatMap(t=>t.sprints.flatMap(s=>s.stories.map(x=>x.openedBy))).filter(Boolean))")
+        for sub in ["overview","compare","deps","epics","risks"]:
+            await pg3.click(f"[data-act=sub][data-g=lead][data-k={sub}]")
+            txt = await pg3.inner_text("#main")
+            leak = [n for n in set(names) if n in txt]
+            check(f"leadership {sub}: no names when names are off", not leak, leak)
+            check(f"leadership {sub}: no sick wording", "sick" not in txt.lower())
+        await pg3.evaluate("S.teams[0].sprints.forEach(s=>s.stories.forEach(x=>{x.epic='constructor'}));save()")
+        await pg3.click("[data-act=sub][data-g=lead][data-k=epics]")
+        check("an epic named 'constructor' doesn't break the Epics tab", "constructor" in await pg3.inner_text("#main"))
+        await pg3.evaluate("S.teams[0].sprints[3].end=addDays(today(),-1);S.teams[0].sprints[3].start=addDays(today(),-14);save()")
+        await pg3.click("[data-act=sub][data-g=lead][data-k=overview]")
+        check("an ended sprint shows Sprint ended, not off track", "Sprint ended" in await pg3.inner_text("#main"))
+        await pg3.evaluate("S.active=S.teams[2].id")
+        await pg3.click("nav >> text=Team and leave"); await pg3.click("[data-act=archiveTeam]")
+        check("waits on an archived team still name it", await pg3.evaluate("S.teams[0].blockers.some(b=>b.kind==='team'&&allTeams().find(x=>x.id===b.onTeam).name.startsWith('Platform'))"))
+        await pg3.evaluate("S.active=S.teams[0].id"); await pg3.click("nav >> text=Team and leave")
+        for i in range(5): await pg3.locator("[data-act=cell] >> nth=0").click()
+        check("repeated leave edits become one log line", await pg3.evaluate("S.log.filter(l=>l.text.startsWith('Updated the leave grid')).length") == 1)
+
+        # suggested retro actions: shown, adoptable, no individual names, effect measured
+        pg4 = await page(b, errors); await pg4.click("[data-act=setupDemo]"); await pg4.click("text=Open Platform")
+        await pg4.evaluate("S.current=S.sprints.find(x=>x.name==='Sprint 22').id"); await pg4.click("nav >> text=Dashboard")
+        await pg4.click("[data-act=sub][data-g=dash][data-k=retro]")
+        ids = await pg4.evaluate("suggestRetro(sprint()).map(x=>x.id)")
+        check("retro suggestions come from the data", "spill" in ids, ids)
+        await pg4.locator("[data-act=adoptSug][data-k=spill]").click()
+        eff = await pg4.evaluate("actionEffect(activeT().actions.find(a=>a.rule==='spill'))")
+        check("an adopted suggestion is measured in the next sprint", "→" in eff and "Sprint 23" in eff, eff)
+        allnames = await pg4.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
+        texts = await pg4.evaluate("S.teams.flatMap(t=>{S.active=t.id;return S.sprints.flatMap(sp=>suggestRetro(sp).map(x=>x.evidence+' '+x.action));})")
+        check("suggestions never name team members", not [n for n in allnames if any(n in t for t in texts)])
+        check("no more than 5 suggestions shown at once", await pg4.locator("[data-act=adoptSug], .flag .chip.c-ok:text('Action open')").count() <= 5)
+
+        # daily rhythm, My sprint, two-way dependencies, Today
+        pg5 = await page(b, errors); await pg5.click("[data-act=setupDemo]"); await pg5.click("text=Open Platform")
+        txt = await pg5.inner_text("#main")
+        check("Today is the first Dashboard view", "What needs you today" in txt)
+        check("Today lists unconfirmed leave", "haven't confirmed their leave" in txt)
+        await pg5.click("nav >> text=Stories"); await pg5.fill("#paste", CSV); await pg5.click("text=Read data"); await pg5.click("button[data-act=doImport]")
+        check("each paste is recorded for its day", await pg5.evaluate("!!sprint().snaps[today()]"))
+        await pg5.click("nav >> text=My sprint"); await pg5.select_option("[data-act=setMe]", index=2)
+        before = await pg5.evaluate("Object.keys(sprint().att[myId()]||{}).length")
+        await pg5.click("[data-act=brush][data-k=P]"); await pg5.locator("[data-act=myCell] >> nth=-1").click()
+        after = await pg5.evaluate("Object.keys(sprint().att[myId()]||{}).length")
+        check("a person can mark their own leave", after != before)
+        if await pg5.locator("[data-act=confirmMe]").count(): await pg5.locator("[data-act=confirmMe] >> nth=0").click()
+        check("a person can confirm their leave", await pg5.evaluate("!!sprint().confirm[myId()]"))
+        await pg5.click("nav >> text=Dashboard"); await pg5.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        await pg5.fill("input[id^=prom-]", "2027-01-15"); await pg5.click("[data-act=acceptDep]")
+        check("the other team can accept with a promised date", await pg5.evaluate("S.teams[0].blockers.some(b=>b.accept==='accepted'&&b.promised==='2027-01-15')"))
+        await pg5.evaluate("S.teams[0].team[1].role='QA';render()")
+        check("QA people get their own capacity", await pg5.evaluate("activeTeam().filter(isQA).length>0"))
+
+        # review 3 regressions
+        pg6 = await page(b, errors); await pg6.click("[data-act=setupDemo]"); await pg6.click("text=Open Payments")
+        await pg6.evaluate("(()=>{const sp=sprint();sp.stories.filter(x=>!sp.committed.includes(x.id)).forEach(x=>x.openedBy='Ananya');sp.stories.filter(x=>!sp.committed.includes(x.id)).forEach(x=>{x.openedBy='ananya.rao@example.com'})})()")
+        t6 = await pg6.evaluate("suggestRetro(sprint()).map(x=>x.evidence).join(' ')")
+        check("a team member's first name or email is never named", "ananya" not in t6.lower())
+        await pg6.click("[data-act=sub][data-g=dash][data-k=retro]")
+        ids6 = await pg6.evaluate("suggestRetro(sprint()).filter(x=>x.metric).map(x=>x.id)")
+        if ids6:
+            await pg6.locator(f"[data-act=adoptSug][data-k={ids6[0]}]").click()
+            check("a running sprint doesn't set a baseline", await pg6.evaluate(f"activeT().actions.find(a=>a.rule==='{ids6[0]}').baseline===null"))
+            check("its effect waits for the sprint to end", "measured once" in await pg6.evaluate(f"actionEffect(activeT().actions.find(a=>a.rule==='{ids6[0]}'))"))
+        await pg6.click("nav >> text=My sprint")
+        check("My sprint starts on planned leave, not sick", await pg6.evaluate("brush") == "P")
+        await pg6.click("nav >> text=Dashboard"); await pg6.click("[data-act=sub][data-g=dash][data-k=cap]")
+        pid = await pg6.evaluate("(()=>{const sp=sprint();const m=activeTeam().find(m=>sp.confirm[m.id]);return m&&m.id})()")
+        await pg6.click("[data-act=brush][data-k=P]")
+        await pg6.locator(f"[data-act=cell][data-id='{pid}'] >> nth=-1").click()
+        check("the Scrum Master changing someone's planned leave reopens their confirmation", await pg6.evaluate(f"!sprint().confirm['{pid}']"))
+        snaps = await pg6.evaluate("Object.keys(sprint().snaps).every(d=>workingDays(sprint()).includes(d))")
+        check("daily records only use sprint working days", snaps)
+
+        # one file per team: a leader watches all, one team answers another across files
+        FILES2 = {}
+        HANDLE = """window.__fh=(n)=>({name:n,getFile:async()=>{const r=await window.pyRead2(n);return {lastModified:r.mod,text:async()=>r.text};},
+          createWritable:async()=>{let buf='';return {write:async t=>{buf=t;},close:async()=>{await window.pyWrite2(n,buf);}};},
+          isSameEntry:async(o)=>o&&o.name===n,queryPermission:async()=>'granted',requestPermission:async()=>'granted'});"""
+        ANSWERS = []  # text for the next prompt() calls; confirm() is always accepted
+        async def mk():
+            ctx = await b.new_context(); x = await ctx.new_page(); x.on("pageerror", lambda e: errors.append(str(e)))
+            x.on("dialog", lambda d: asyncio.ensure_future(d.accept(ANSWERS.pop(0)) if d.type == "prompt" and ANSWERS else d.accept()))
+            await x.expose_function("pyRead2", lambda n: {"text": FILES2.get(n, {"text": ""})["text"], "mod": FILES2.get(n, {"mod": 0})["mod"]})
+            def w(n, t): FILES2[n] = {"text": t, "mod": time.time() * 1000}
+            await x.expose_function("pyWrite2", w)
+            await x.goto(APP); await x.evaluate(HANDLE); return x
+        src = await mk(); await src.click("[data-act=setupDemo]")
+        for part in json.loads(await src.evaluate("JSON.stringify(S.teams.map(t=>({n:t.name,d:{version:2,settings:S.settings,teams:[t],log:[]}})))")):
+            FILES2[part["n"] + ".json"] = {"text": json.dumps(part["d"]), "mod": 1}
+        L = await mk(); await L.evaluate("__headroomTest.watchAdd([__fh('Payments.json'),__fh('Mobile.json'),__fh('Platform.json'),__fh('Payments.json')])")
+        await L.click("nav >> text=Leadership")
+        check("a leader sees every watched team", await L.evaluate("allTeams().length") == 3)
+        check("the same file added twice counts once", await L.evaluate("EXT.length") == 3)
+        check("watched teams are read-only", await L.evaluate("S.teams.length") == 0)
+        I = await mk(); await I.click("[data-act=setupLocal]"); await I.evaluate("localStorage.setItem('headroom.v1.me','Tara')")
+        await I.evaluate("__headroomTest.shareOpen(__fh('Platform.json'))"); await I.evaluate("__headroomTest.watchAdd([__fh('Payments.json')])")
+        before = FILES2["Payments.json"]["text"]
+        await I.click("nav >> text=Dashboard"); await I.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        await I.fill("input[id^=prom-]", "2027-01-20"); await I.click("[data-act=acceptDep]"); await I.wait_for_timeout(1200)
+        await I.evaluate("__headroomTest.syncNow()")
+        check("a watched file is never written", FILES2["Payments.json"]["text"] == before)
+        check("the answer is saved in the answering team's file", "2027-01-20" in FILES2["Platform.json"]["text"])
+        T2 = await mk(); await T2.click("[data-act=setupLocal]"); await T2.evaluate("__headroomTest.shareOpen(__fh('Payments.json'))")
+        await T2.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])")
+        check("the waiting team sees the answer through its watch", "Accepted" in await T2.evaluate("depStatus(activeT().blockers.find(b=>b.kind==='team'))"))
+        await I.click("[data-act=sub][data-g=dash][data-k=today]")
+        check("an answered request leaves the Today list", "requests from other teams to answer" not in (await I.inner_text("#main")).lower() or "no requests" in (await I.inner_text("#main")).lower())
+        await I.click("[data-act=sub][data-g=dash][data-k=blockers]"); await I.click("[data-act=resetDep]")
+        await I.evaluate("__headroomTest.syncNow()"); await T2.evaluate("__headroomTest.watchPoll()")
+        check("changing an answer works across files", "Not answered" in await T2.evaluate("depStatus(activeT().blockers.find(b=>b.kind==='team'))"))
+        # a request whose id matches one of our own blockers must not touch ours
+        own_id = await I.evaluate("activeT().blockers.find(b=>b.kind!=='team').id")
+        itsm = json.loads(FILES2["Payments.json"]["text"]); req = [x for x in itsm["teams"][0]["blockers"] if x["kind"]=="team"][0]; req["id"] = own_id
+        FILES2["Payments.json"] = {"text": json.dumps(itsm), "mod": time.time()*1000}
+        await I.evaluate("__headroomTest.watchPoll()"); await I.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        await I.fill("input[id^=prom-]", "2027-02-02"); await I.click("[data-act=acceptDep]")
+        check("answering a request never changes our own blocker with the same id", await I.evaluate(f"!activeT().blockers.find(b=>b.id==='{own_id}').accept"))
+        # privacy: a team that hides names stays hidden even if the viewer shows names
+        itsm = json.loads(FILES2["Payments.json"]["text"]); itsm["settings"]["privacy"]={"names":False,"absenceDetail":False}
+        FILES2["Payments.json"] = {"text": json.dumps(itsm), "mod": time.time()*1000}
+        await L.evaluate("S.settings.privacy.names=true;S.settings.privacy.absenceDetail=true"); await L.evaluate("__headroomTest.watchPoll()")
+        await L.click("[data-act=sub][data-g=lead][data-k=deps]")
+        names_itsm = [m["name"] for m in itsm["teams"][0]["team"]]
+        txt = await L.inner_text("#main")
+        check("a team's own privacy choice wins on the Dependencies board", not [n for n in names_itsm if n in txt])
+        await L.click("[data-act=sub][data-g=lead][data-k=compare]")
+        check("sick hours stay hidden when any team hides them", "Sick hours" not in await L.inner_text("#main"))
+        # a file that isn't Headroom data is reported, not silently emptied
+        FILES2["other.json"] = {"text": '{"hello":"world"}', "mod": 5}
+        await L.evaluate("__headroomTest.watchAdd([__fh('other.json')])")
+        check("a non-Headroom file shows an error", await L.evaluate("EXT.find(e=>e.name==='other.json').err.includes('not a Headroom file')"))
+
+        # one owner keeps the team's data; a team member opens the file view-only
+        await I.context.close(); await T2.context.close()  # stop the other syncing copies so only the viewer can touch the file
+        itom = json.loads(FILES2["Platform.json"]["text"]); itom["log"] = [{"at": "2026-12-01T09:00:00Z", "who": "Priya", "what": "x"}] * 3 + [{"at": "2026-12-01T09:00:00Z", "who": "<b>Ravi</b>", "what": "y"}]
+        FILES2["Platform.json"] = {"text": json.dumps(itom), "mod": time.time()*1000}
+        before = FILES2["Platform.json"]["text"]
+        V = await mk()
+        await V.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])"); await V.wait_for_timeout(300)
+        check("a member watching one file lands on its Dashboard", await V.evaluate("tab==='dash'&&ro()"))
+        priv = await V.evaluate("(()=>{const p=extOf(activeT()).settings.privacy;return p.names===false||p.absenceDetail===false})()")
+        if priv:
+            check("a private file shows team views to members only", "keeps names and leave for its own members" in await V.inner_text("#main"))
+            check("the owner's name stays hidden until the viewer picks themselves", "Priya" not in await V.inner_text("#main"))
+        await V.evaluate("localStorage.setItem('headroom.v1.who.'+activeT().id,activeTeam()[0].id);render()")
+        txt = await V.inner_text("#main")
+        check("the view banner names the owner", "View only" in txt and "Ask Priya" in txt)
+        check("the header lists the watched team as view only", "(view only)" in await V.inner_text("#teamSel"))
+        vis = await V.evaluate("[...document.querySelectorAll('#main button[data-act]')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.dataset.act).filter(a=>!RO_SAFE.has(a)||a==='brush')")
+        check("no edit buttons show while viewing", not vis, str(vis))
+        await V.click("[data-act=sub][data-g=dash][data-k=cap]")
+        check("the team calendar shows while viewing", await V.evaluate("!!document.querySelector('#main table')"))
+        en = await V.evaluate("[...document.querySelectorAll('#main input,#main select,#main textarea')].filter(x=>!x.disabled&&x.id!=='helpQ').length")
+        check("inputs are disabled while viewing", en == 0, str(en))
+        await V.evaluate("(()=>{const x=document.createElement('button');x.dataset.act='addAction';onClick(x);})()")
+        check("an edit action is refused with a message", "View only" in await V.inner_text("#main"))
+        await V.click("nav >> text=My sprint")
+        txt = await V.inner_text("#main")
+        check("My sprint works for a viewer and says who to ask", "to change your leave" in txt and not await V.evaluate("!!document.querySelector('[data-act=confirmMe]:not([hidden])')"))
+        await V.click("nav >> text=Trends")
+        check("Trends render while viewing", len(await V.inner_text("#main")) > 100)
+        await V.evaluate("__headroomTest.watchPoll()")
+        check("viewing never writes the owner's file", FILES2["Platform.json"]["text"] == before)
+        check("viewing stores no team data in the browser", await V.evaluate("JSON.parse(localStorage.getItem('headroom.v1')||'{\"teams\":[]}').teams.length") == 0)
+        # removing the watched file never leaves a dangling team or creates a stray one
+        await V.evaluate("EXT=[];EXTC=null;render()")
+        check("removing the only watched file leaves no team selected", await V.evaluate("S.active===null&&S.teams.length===0"))
+        await V.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])")
+        await V.click("nav >> text=Settings")
+        check("Settings stay usable while viewing", await V.evaluate("!document.querySelector('#main input[data-act=myName]').disabled"))
+
+        # archive, never delete: people and teams keep their history
+        A = await mk(); await A.click("[data-act=setupDemo]"); await A.click("nav >> text=Team and leave")
+        check("people and teams offer Archive alongside a permanent Delete", await A.evaluate("!!document.querySelector('[data-act=archive]')&&!!document.querySelector('[data-act=archiveTeam]')&&!!document.querySelector('[data-act=delPerson]')"))
+        name = await A.evaluate("activeT().name"); sprints = await A.evaluate("activeT().sprints.length"); n = await A.evaluate("S.teams.length")
+        await A.click("[data-act=archiveTeam]")
+        check("archiving a team keeps it and all its sprints", await A.evaluate(f"S.teams.length==={n}&&S.teams.find(t=>t.name==={json.dumps(name)}).sprints.length==={sprints}"))
+        check("an archived team leaves Leadership and dependencies", await A.evaluate(f"!liveTeams().some(t=>t.name==={json.dumps(name)})"))
+        await A.click("nav >> text=Leadership"); await A.click("nav >> text=Team and leave")
+        check("another team is selected after archiving", await A.evaluate(f"activeT().name!=={json.dumps(name)}"))
+        check("an archived team leaves the header", name not in await A.inner_text("#teamSel"))
+        await A.click(f"[data-act=pickTeam]:has-text({json.dumps(name)})"); await A.click("[data-act=archiveTeam]")
+        check("an archived team can be restored", await A.evaluate(f"!S.teams.find(t=>t.name==={json.dumps(name)}).archived"))
+        await A.click("[data-act=archive] >> nth=0")
+        check("archiving a person keeps them", await A.evaluate("S.team.some(m=>m.archived)"))
+
+        # first paste fills an empty team from "Assigned to"
+        F = await mk(); await F.click("[data-act=setupLocal]"); await F.fill("#wz-team", "Payments"); await F.click("[data-act=wizNext]"); await F.click("[data-act=wizNext]"); await F.click("[data-act=wizDone]")
+        await F.evaluate("tab='sprint';render()"); await F.click("[data-act=createSprint]")
+        CSV2 = "Number,Short description,Assigned to,Points,State\nS1,One,\"Rao, Ananya\",3,Work in progress\nS2,Two,Dev Shah,5,Ready\nS3,Three,Visiting Person,1,Ready\nS4,Four,,2,Ready"
+        await F.click("nav >> text=Stories"); await F.fill("#paste", CSV2); await F.click("text=Read data")
+        check("the first paste lists everyone as the new team, ticked", await F.locator("[data-act=pickNew]:checked").count() == 3)
+        await F.uncheck("[data-act=pickNew][data-n='Visiting Person']")
+        check("the import button says how many people join", "add 2 people" in await F.inner_text("[data-act=doImport]"))
+        await F.click("[data-act=doImport]")
+        check("ticked people join the team with clean names", await F.evaluate("S.team.map(m=>m.name).sort().join('|')") == "Ananya Rao|Dev Shah")
+        check("their stories are matched to them", await F.evaluate("sprint().stories.filter(s=>s.pid).length") == 2)
+        check("the export spelling is kept as an alias", await F.evaluate("S.team.find(m=>m.name==='Ananya Rao').aliases.includes('Rao, Ananya')"))
+        check("roles are left for the Scrum Master to fill in", await F.evaluate("S.team.every(m=>!m.role)"))
+        await F.click("nav >> text=Team and leave")
+        check("people without a role are flagged to check", await F.locator("#main .chip:has-text('check')").count() == 2)
+        await F.click("nav >> text=Stories"); await F.fill("#paste", CSV2); await F.click("text=Read data")
+        check("an unticked name stays unticked next time", await F.locator("[data-act=pickNew]").count() == 1 and await F.locator("[data-act=pickNew]:checked").count() == 0)
+
+        # companies across the program
+        Cp = await mk(); await Cp.click("[data-act=setupDemo]"); await Cp.click("nav >> text=Leadership"); await Cp.click("[data-act=sub][data-g=lead][data-k=companies]")
+        txt = await Cp.inner_text("#main")
+        check("Leadership compares companies", all(c in txt for c in ["Northwind","Contoso","Fabrikam"]) and "not a scorecard" in txt)
+        names_all = await Cp.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
+        check("the company view never shows individuals", not [n for n in names_all if n in txt])
+        check("company numbers count each person once", await Cp.evaluate("companyStats().reduce((a,x)=>a+x.people,0)===new Set(S.teams.flatMap(t=>t.team.filter(m=>!m.archived).map(m=>m.company+'|'+norm(m.name)))).size"))
+        check("velocity is not used to compare companies", "velocity" not in txt.lower().replace("aren't compared on velocity","").replace("not compared on velocity",""))
+        await Cp.click("nav >> text=Team and leave")
+        await Cp.fill("input[data-f=company] >> nth=0", "Acme"); await Cp.press("input[data-f=company] >> nth=0", "Tab")
+        check("a company can be typed per person", await Cp.evaluate("S.team[0].company") == "Acme")
+        await Cp.click("nav >> text=Leadership"); await Cp.click("[data-act=sub][data-g=lead][data-k=companies]")
+        txt = await Cp.inner_text("#main")
+        check("a company with one person is grouped, not shown", "Acme" not in txt and "Other companies" in txt and "Fewer than 3 people" in txt)
+        check("spare capacity is shown in hours, not points", "Spare now (hours)" in txt)
+        check("fields from a newer version survive loading", await Cp.evaluate("(()=>{const d=JSON.parse(JSON.stringify(S));d.teams[0].team[0].future='x';d.teams[0].later=1;const w=wrap(d);return w.teams[0].team[0].future==='x'&&w.teams[0].later===1})()"))
+        check("the data format is 5", await Cp.evaluate("S.version") == 5)
+
+        # security policy: only the page's own script may run, and it can't reach the network
+        import subprocess
+        check("the page's script hash matches its security policy", subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "tools" / "csp.py"), "--check"], capture_output=True).returncode == 0)
+        X = await mk()
+        blocked = await X.evaluate("""(async()=>{let net='open';try{await fetch('https://example.com');}catch(e){net='blocked';}
+          const d=document.createElement('div');document.body.appendChild(d);d.innerHTML='<img src=x onerror="window.__inj=1">';
+          const sc=document.createElement('script');sc.textContent='window.__inj2=1';document.body.appendChild(sc);
+          await new Promise(r=>setTimeout(r,300));return [net,!!window.__inj,!!window.__inj2];})()""")
+        check("the page can't make network requests", blocked[0] == "blocked", str(blocked))
+        check("injected markup can't run script", blocked[1] is False and blocked[2] is False, str(blocked))
+        await X.click("[data-act=setupDemo]"); await X.click("nav >> text=Settings")
+        async with X.expect_download() as dl: await X.click("[data-act=backup]")
+        check("backups still download under the policy", (await dl.value).suggested_filename.startswith("headroom-backup"))
+
+        # delete anything: people, teams, blockers, history, pre-update copy, everything
+        D = await mk(); await D.click("[data-act=setupDemo]"); await D.click("nav >> text=Team and leave")
+        victim = await D.evaluate("S.team[0].name"); vid = await D.evaluate("S.team[0].id")
+        ANSWERS.append("wrong name")
+        await D.click(f"[data-act=delPerson][data-id='{vid}']")
+        check("a wrong name deletes nothing", await D.evaluate(f"!!member('{vid}')"))
+        ANSWERS.append(victim)
+        await D.click(f"[data-act=delPerson][data-id='{vid}']"); await D.wait_for_timeout(200)
+        gone = await D.evaluate(f"!member('{vid}')&&S.sprints.every(x=>!x.att['{vid}']&&!(x.stories||[]).some(s=>s.pid==='{vid}'))")
+        check("deleting a person removes them and their leave everywhere", gone)
+        check("a deleted person's name leaves the change history", await D.evaluate(f"!S.log.some(l=>l.text.toLowerCase().includes({json.dumps(victim.lower())}))"))
+        tname = await D.evaluate("activeT().name"); n = await D.evaluate("S.teams.length")
+        ANSWERS.append(tname)
+        await D.click("[data-act=delTeam]"); await D.wait_for_timeout(200)
+        check("a team can be deleted permanently", await D.evaluate(f"S.teams.length==={n}-1&&!S.teams.some(t=>t.name==={json.dumps(tname)})"))
+        await D.click("nav >> text=Dashboard"); await D.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        nb = await D.evaluate("blockersFor(activeT()).length")
+        await D.click("[data-act=delBlocker] >> nth=0"); await D.wait_for_timeout(200)
+        check("a blocker can be deleted", await D.evaluate("blockersFor(activeT()).length") == nb - 1)
+        await D.click("nav >> text=Settings"); await D.click("[data-act=clearLog]"); await D.wait_for_timeout(200)
+        check("the change history can be cleared", await D.evaluate("S.log.length") == 1)
+        await D.evaluate("localStorage.setItem('headroom.v1.before-update','{}');localStorage.setItem('headroom.v1.me','Sam')")
+        await D.click("[data-act=reset]"); await D.wait_for_timeout(400)
+        left = await D.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('headroom.v1.')&&k!=='headroom.v1.setup'&&k!=='headroom.v1.app')")
+        check("Erase everything leaves nothing behind", await D.evaluate("S.teams.length===0") and not left, str(left))
+
+        # crafted ids can't reach Object.prototype
+        P = await mk(); await P.click("[data-act=setupDemo]")
+        res = await P.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const t=d.teams[0];t.team[0].id='__proto__';t.team[1].id='constructor';t.blockers.push({id:'__proto__',kind:'impediment',text:'x'});
+          t.sprints[0].stories.push({id:'__proto__',title:'p',points:1,state:'Done'});const w=wrap(d);const T=w.teams[0];
+          return [T.team[0].id!=='__proto__',T.team[1].id!=='constructor',!T.blockers.some(b=>b.id==='__proto__'),T.sprints[0].stories.some(s=>s.id==='id:__proto__'),({}).accept===undefined];})()""")
+        check("ids that are built-in property names are replaced on load", all(res), str(res))
+        # deletes survive a merge with a copy that still had the item
+        res = await P.evaluate("""(()=>{const base=plain();const local=plain(),remote=plain();const t=local.teams[0],bob=t.team[1];
+          local.deleted={[bob.id]:new Date().toISOString()};local.teams[0].team=t.team.filter(m=>m.id!==bob.id);
+          remote.teams[0].team[1].role='Changed';remote.teams[0].sprints[0].att[bob.id]={[remote.teams[0].sprints[0].start]:'S'};
+          const m=purgeDeleted(merge3(base,local,remote));return [!m.teams[0].team.some(x=>x.id===bob.id),!m.teams[0].sprints[0].att[bob.id],!!m.deleted[bob.id]];})()""")
+        check("a deleted person isn't brought back by another copy's edit", all(res), str(res))
+        res = await P.evaluate("""(()=>{const base=plain();const local=plain(),remote=plain();const id=local.teams[1].id;local.deleted={[id]:new Date().toISOString()};local.teams.splice(1,1);
+          const sp=remote.teams[1].sprints[0];sp.att[remote.teams[1].team[0].id]={[sp.start]:'P'};const m=purgeDeleted(merge3(base,local,remote));return !m.teams.some(t=>t.id===id);})()""")
+        check("a deleted team isn't brought back by another copy's edit", res)
+        res = await P.evaluate("""(()=>{S.log.push({id:uid(),at:new Date().toISOString(),who:'x',team:'',text:'Edited Sprint 23 and updated settings; Ed joined'});const n=S.team[0].name;S.team[0].name='Ed';
+          scrubLog('Ed');const l=S.log[S.log.length-1].text;return l;})()""")
+        check("removing a name from history matches whole words only", res == "Edited Sprint 23 and updated settings; (removed person) joined", res)
+        await P.evaluate("kvSet('fh',{name:'fake'})")
+        await P.click("nav >> text=Settings"); await P.click("[data-act=reset]"); await P.wait_for_timeout(300)
+        check("Erase everything is refused while this browser is linked to a shared file", await P.evaluate("S.teams.length") > 0 and "Stop sharing first" in await P.inner_text("#main"))
+        await P.evaluate("kvDel('fh')")
+
+        # setup guide and feature switches
+        W = await mk(); await W.click("[data-act=setupLocal]")
+        await W.fill("#wz-team", "Payments"); await W.fill("#wz-days", "15"); await W.click("input[name=wz-est][value=relative]"); await W.click("[data-act=wizNext]")
+        check("step 2 starts with the recommended features", await W.evaluate("[...document.querySelectorAll('input[data-wz-f]:checked')].map(c=>c.dataset.wzF).sort().join()") == "qa,retro,standup")
+        await W.check("input[data-wz-f=companies]"); await W.uncheck("input[data-wz-f=retro]"); await W.click("[data-act=wizNext]")
+        res = await W.evaluate("[activeT().name,S.settings.sprintDays,S.settings.estimation,on('companies'),on('retro'),on('multiTeam')]")
+        check("the guide creates the team and applies the answers", res == ["Payments", 15, "relative", True, False, False], str(res))
+        check("step 3 lists next steps", "Paste a stories export" in await W.inner_text("#main"))
+        await W.click("[data-act=wizDone]")
+        check("Leadership is hidden when switched off", await W.locator("nav [data-tab=lead]").count() == 0)
+        check("the header shows the logo and tab icons", await W.locator("#brand svg.logo").count() == 1 and await W.locator("nav button svg.ico").count() >= 6)
+        check("the page has a favicon", await W.evaluate("!!document.querySelector('link[rel=icon]')"))
+        await W.click("nav >> text=Settings"); await W.check("input[data-act=feature][data-k=multiTeam]"); await W.wait_for_timeout(100)
+        check("switching a feature on shows it straight away", await W.locator("nav [data-tab=lead]").count() == 1)
+        await W.uncheck("input[data-act=feature][data-k=companies]"); await W.wait_for_timeout(100)
+        check("a switched-off feature keeps its data", await W.evaluate("(()=>{S.team.push({id:'q1',name:'Q',role:'',pct:100,aliases:[],company:'Acme',archived:false});save();return wrap(JSON.parse(localStorage.getItem('headroom.v1'))).teams[0].team.some(m=>m.company==='Acme')})()"))
+        check("older data keeps every feature on", await W.evaluate("wrap({teams:[],settings:{}}).settings.features.deps===true"))
+
+        # stand-up: timer, story by story, blockers raised on the spot
+        U = await mk(); await U.click("[data-act=setupDemo]"); await U.click("nav >> text=Dashboard"); await U.click("[data-act=sub][data-g=dash][data-k=standup]")
+        check("the stand-up shows a 15-minute timer", "of 15:00" in await U.inner_text("#main"))
+        await U.click("[data-act=suStart]")
+        who = await U.evaluate("SU.who"); k = await U.evaluate("(()=>{const s=personStories(sprint(),SU.who).filter(x=>stState(x)!=='done')[0];return s?suKey(SU.who,s.id):suKey(SU.who,'')})()")
+        await U.fill(f"#{k}-did", "Finished the API"); await U.fill(f"#{k}-next", "Write tests"); await U.fill(f"#{k}-blk", "Waiting for test data")
+        nb = await U.evaluate("blockersFor(activeT()).length")
+        await U.click(f"#{k} [data-act=suSave]")
+        res = await U.evaluate("(()=>{const r=todaysStandup(sprint());const e=r.entries[0];return [r.entries.length,e.did,e.status,!!blockersFor(activeT()).find(b=>b.id===e.blocker&&b.text==='Waiting for test data')]})()")
+        check("a stand-up update is recorded", res[0] == 1 and res[1] == "Finished the API" and res[2] == "blocker", str(res))
+        check("a blocker at stand-up becomes a real blocker", res[3] and await U.evaluate("blockersFor(activeT()).length") == nb + 1)
+        await U.click(f"#{k} [data-act=suSave]")
+        check("saving again doesn't raise the blocker twice", await U.evaluate("blockersFor(activeT()).length") == nb + 1)
+        await U.click("[data-act=suNext]")
+        check("Next person moves on", await U.evaluate("SU.who") != who)
+        await U.evaluate("(()=>{const r=todaysStandup(sprint());r.start=new Date(Date.now()-16*60000).toISOString();})()"); await U.wait_for_timeout(1200)
+        check("the clock turns red after 15 minutes", await U.evaluate("document.querySelector('.suclock').classList.contains('over')"))
+        await U.click("[data-act=suEnd]")
+        txt = await U.inner_text("#main")
+        check("finishing shows a summary", "Today's stand-up" in txt and "over 15 minutes" in txt)
+        await U.click("[data-act=sub][data-g=dash][data-k=today]")
+        check("Today shows the stand-up as done", "Stand-up done" in await U.inner_text("#main"))
+        await U.click("[data-act=sub][data-g=dash][data-k=standup]"); await U.click("[data-act=suMode][data-k=story]")
+        check("walking the board lists stories closest to done first", await U.evaluate("(()=>{const b=suBoard(sprint());return b.length>0&&b.findIndex(s=>!inTest(s))>=b.filter(inTest).length-0})()"))
+        res = await U.evaluate("""(()=>{const sp=sprint(),s=liveStories(sp).find(x=>stState(x)!=='done');for(let i=1;i<=3;i++)sp.standups.push({id:uid(),date:addDays(today(),-i),start:new Date(Date.now()-864e5*i).toISOString(),end:new Date(Date.now()-864e5*i+20*60000).toISOString(),mode:'person',entries:[{id:uid(),pid:s.pid||'',story:s.id,did:'x',next:'y',status:'ok',blocker:'',blk:'',same:true,at:'',by:''}]});
+          return suggestRetro(sp).map(x=>x.id);})()""")
+        check("stand-ups feed retro suggestions", "standup-long" in res and "standup-stuck" in res, str(res))
+        # review fixes: one record per day, implicit saves don't run all day, "same" keeps the same blocker
+        res = await U.evaluate("""(()=>{const sp=sprint();const n0=blockersFor(activeT()).length;sp.standups=[];const s=liveStories(sp).find(x=>stState(x)!=='done'&&x.pid);
+          const y={id:'su-'+addDays(today(),-1),date:addDays(today(),-1),start:new Date(Date.now()-864e5).toISOString(),end:new Date(Date.now()-864e5+6e5).toISOString(),mode:'person',entries:[]};sp.standups.push(y);
+          SU.mode='person';suSave(sp,s.pid,s.id,{did:'a',next:'b',blk:'Need data',status:'blocker',same:false});
+          const n1=blockersFor(activeT()).length;const rec=todaysStandup(sp);const implicitEnded=!!rec.end&&!suRunning(sp);
+          y.entries=rec.entries.map(e=>Object.assign({},e));rec.entries=[];sp.standups=[y];
+          const last=suLast(sp,s.id,s.pid,today());suSave(sp,s.pid,s.id,{did:last.e.did,next:last.e.next,blk:last.e.blk,status:'blocker',blocker:last.e.blocker,same:true});
+          return [n1===n0+1,implicitEnded,blockersFor(activeT()).length===n1,todaysStandup(sp).id==='su-'+today()];})()""")
+        check("stand-up fixes: one blocker, implicit record ended, same blocker reused, one record per day", all(res), str(res))
+        a_id = await U.evaluate("suNewId(sprint())")
+        check("everyone starting today's stand-up joins the same record", a_id.startswith("su-"))
+        await U.evaluate("S.settings.features.standup=false;save();render()")
+        check("switching stand-up off hides it", await U.locator("[data-act=sub][data-k=standup]").count() == 0 and "Daily stand-up" not in await U.inner_text("#main"))
+
+        check("no page errors overall", not errors, "; ".join(errors))
+        await b.close()
+    failed = [n for n, ok in RESULTS if not ok]
+    print(f"\n{len(RESULTS)-len(failed)} passed, {len(failed)} failed"); sys.exit(1 if failed else 0)
+
+asyncio.run(main())
