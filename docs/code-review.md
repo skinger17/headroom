@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.10.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.10.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.10.1. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.10.1 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
 
 ## Security
 
@@ -35,7 +35,7 @@ Current to version 2.10.0. This document replaces the separate 2.5.0 review: eve
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
 
-## Pilot fixes (2.10.1, on dev)
+## Pilot fixes (2.10.1)
 
 - **Points from drop-down labels.** `readPoints` accepts plain numbers, "Label (4)", "Label - 4" or "Label 4", and labels set under Settings → States → Point labels. IDs, dates, ranges, negatives and label values above 100 are not read. The preview names them so they can be mapped or fixed in Excel.
 - **Blocked stories.** They come from an optional Blocked or Flagged column or from Settings → States → Blocked. They show in Needs attention (with "Track as a blocker"), Today, the stand-up and the sprint summary. A blocked story doesn't also get a Stale flag.
