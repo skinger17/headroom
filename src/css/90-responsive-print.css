@@ -1,0 +1,5 @@
+@media (max-width:1400px){header h1 .tag{display:none}}
+@media (max-width:1100px){nav button span{display:none}nav button{padding:8px}}
+@media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

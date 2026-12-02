@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kwkxOIZS/+DyhJ/3Lfb9EZXCyNsj53bm4g8etR2m0Ik='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
+<title>Headroom · sprint capacity at a glance</title>
+<style>
+@@CSS@@</style>
+</head>
+<body>
+<header>
+  <h1 id="brand">Headroom</h1>
+  <span id="syncChip" role="status" aria-live="polite"></span>
+  <nav aria-label="Sections" id="nav"></nav>
+  <div class="spacer"></div>
+  <label class="sr" for="teamSel">Scrum team</label>
+  <select id="teamSel" aria-label="Scrum team"></select>
+  <label class="sr" for="sprintSel">Sprint</label>
+  <select id="sprintSel" aria-label="Sprint"></select>
+  <button id="newSprintBtn" data-act="go" data-tab="sprint">New sprint</button>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer>Headroom has no server and sends nothing anywhere. Your data stays in this browser, or in your team's shared file if you use one. Settings → Download backup saves a copy. <span id="ver"></span></footer>
+<script>
+@@JS@@</script>
+</body>
+</html>
