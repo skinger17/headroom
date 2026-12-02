@@ -131,6 +131,12 @@ Include the closed date and "Opened by" if you can. With it, one paste rebuilds 
 
 If an export spells a name differently from your team list ("Rao, Ananya" or a user ID), add that spelling under "Other names in exports" on the Team page.
 
+**Add an Export date column.** After you pull the report, add a column called *Export date* and put the day you pulled it on every row. Headroom reads it and treats the stories as that day's data, so an export pulled on the sprint's first day counts as day one, even if you paste it later. Without the column, set "This export was taken on" before importing. An export older than the last one you pasted only fills in that day on the burndown. It never replaces the newer stories.
+
+**Custom fields.** If points come from a drop-down, labels with a number in them, such as "Med (4)" or "High - 8", are read as that number. For labels without one, add them under Settings → States → Point labels, for example `Large=13; XL=21`. Headroom lists any value it still can't read before you import. It's often easiest to fix those in Excel before pasting. A story counts as blocked when its state is listed under Settings → States → Blocked, or when a "Blocked" (ServiceNow, Azure DevOps) or "Flagged" (Jira) column is set.
+
+**One export for several teams.** If the export covers several modules or teams (for example ITSM and ITOM), include a column for it, such as *Module* or *Assignment group*. Paste the same export into each team's sprint and pick that team's module. Headroom remembers the choice for next time.
+
 ## How capacity is counted
 
 ```
@@ -175,6 +181,10 @@ Dependencies work across files. A team raises a wait on a team it watches; that 
 One shared file for several teams still works and is simpler, but then everyone with the file sees every team's data.
 
 ## Several companies on one program
+
+**People who work in more than one team.** On Team and leave, pick the other team under "Move to…" and choose **Also add**. The person stays in this team and joins the other, with their usual % split between the two. Adjust the split so it adds up to what they really give each team. Headroom shows the total across teams and warns above 100%, so capacity isn't counted twice. **Move** does the same but archives them here, keeping their history. Sprints that have already finished keep the % the person had at the time.
+
+**Starting with one big group.** If teams aren't decided yet, you can start with one team for the whole program and fill in each person's company. Leadership → Companies works straight away. When the modules become teams, create them, use Also add or Move for each person, and paste each team's module from the export.
 
 When people from different companies (vendors or partners) work on the same program, add each person's company under Team and leave. Leadership → Companies then shows, per company and across all teams: promised hours against hours available after leave, spare capacity now, say/do and spillover over the last three ended sprints, the share of finished work closed in the last 20% of the sprint, and open blockers. It shows company totals only (companies with fewer than 3 people are grouped so no row describes individuals), and it doesn't compare velocity: ratios are worked out inside each team in its own points, then averaged, and spare capacity is in hours. Treat the numbers as prompts for a conversation, not a scorecard.
 

@@ -43,6 +43,9 @@ Current to version 2.10.0. This document replaces the separate 2.5.0 review: eve
   - An export older than the last import only fills in that day's history. The newer stories stay as they are, and importedAt never moves back.
   - The raw label text isn't stored.
 - **People.** They can be found by name, role or company. "Move to" plus a Move button archives a person in this team and adds them to another, or restores them there. Leave already marked doesn't move with them, and the confirmation says so.
+- **Modules and export date.** One export can feed several teams through an optional Team or module column. A team picks its module (remembered as `T.moduleVal`), and when the export has several modules and none matches the team exactly, import waits for a choice. An optional Export date column sets the "taken on" day, and a date the user picks overrides it.
+- **People in several teams.** "Also add" splits the usual %, and copies are linked (`link`) so the Team page can total a person's % across teams and warn above 100. Before a usual % changes, finished sprints get the old % pinned in `sp.pct`, so past capacity never moves.
+- **Second independent review:** 3 important and 3 minor findings, all fixed. Halving % changed past sprints, the module filter defaulted to all rows, and the file date overrode the user's date. Minor: matching by name, option values, merge on restore.
 - **Older versions:** a 2.10.0 copy drops a story's `blocked` flag when it saves a shared file, and the next paste restores it. Settings survive through `keepExtra`.
 - **Independent review:** 3 important and 7 minor findings, all fixed or documented above.
   - An older export would replace newer stories.
