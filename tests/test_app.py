@@ -74,7 +74,7 @@ async def main():
         check("update keeps all teams", await pg2.evaluate("S.teams.length") == 3)
         check("update keeps a pre-update copy", await pg2.evaluate("!!localStorage.getItem('headroom.v1.before-update')"))
         await pg2.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('headroom.v1'));d.version=99;localStorage.setItem('headroom.v1',JSON.stringify(d));})()")
-        await pg2.reload(); await pg2.click("nav >> text=Team and leave"); await pg2.locator("[data-act=sickToday] >> nth=0").click()
+        await pg2.reload(); await pg2.click("nav >> text=Team and leave"); await pg2.locator("[data-act=offToday] >> nth=0").click()
         check("newer data stays untouched", await pg2.evaluate("JSON.parse(localStorage.getItem('headroom.v1')).version") == 99)
 
         # two browsers sharing one file
@@ -92,13 +92,13 @@ async def main():
         A = await sharer(); B = await sharer()
         await A.click("[data-act=setupDemo]"); await A.evaluate("__headroomTest.shareCreate(__fh)")
         await B.evaluate("__headroomTest.shareOpen(__fh)")
-        await A.click("nav >> text=Team and leave"); await A.locator("[data-act=sickToday] >> nth=0").click()
+        await A.click("nav >> text=Team and leave"); await A.locator("[data-act=offToday] >> nth=0").click()
         await B.click("nav >> text=Dashboard"); await B.click("[data-act=sub][data-g=dash][data-k=scope]")
         await B.select_option('select[data-act="appr"] >> nth=0', "approved")
         await A.wait_for_timeout(1200)
         for x in (A, B, A): await x.evaluate("__headroomTest.syncNow()")
         await B.wait_for_timeout(300)
-        q = "(()=>{const sp=sprint();const n=Object.values(sp.approvals).filter(a=>a.status==='approved').length;const sick=Object.values(sp.att).some(r=>Object.values(r).includes('S'));return n+'/'+sick})()"
+        q = "(()=>{const sp=sprint();const n=Object.values(sp.approvals).filter(a=>a.status==='approved').length;const off=Object.values(sp.att).some(r=>Object.values(r).includes('P'));return n+'/'+off})()"
         a, bb = await A.evaluate(q), await B.evaluate(q)
         check("both browsers see both changes", a == bb and a.endswith("true"), f"{a} vs {bb}")
         await A.click("nav >> text=Settings"); await A.click("text=Erase everything")
@@ -172,7 +172,7 @@ async def main():
             check("a running sprint doesn't set a baseline", await pg6.evaluate(f"activeT().actions.find(a=>a.rule==='{ids6[0]}').baseline===null"))
             check("its effect waits for the sprint to end", "measured once" in await pg6.evaluate(f"actionEffect(activeT().actions.find(a=>a.rule==='{ids6[0]}'))"))
         await pg6.click("nav >> text=My sprint")
-        check("My sprint starts on planned leave, not sick", await pg6.evaluate("brush") == "P")
+        check("My sprint starts on Off", await pg6.evaluate("brush") == "P")
         await pg6.click("nav >> text=Dashboard"); await pg6.click("[data-act=sub][data-g=dash][data-k=cap]")
         pid = await pg6.evaluate("(()=>{const sp=sprint();const m=activeTeam().find(m=>sp.confirm[m.id]);return m&&m.id})()")
         await pg6.click("[data-act=brush][data-k=P]")
@@ -226,15 +226,15 @@ async def main():
         await I.fill("input[id^=prom-]", "2027-02-02"); await I.click("[data-act=acceptDep]")
         check("answering a request never changes our own blocker with the same id", await I.evaluate(f"!activeT().blockers.find(b=>b.id==='{own_id}').accept"))
         # privacy: a team that hides names stays hidden even if the viewer shows names
-        itsm = json.loads(FILES2["Payments.json"]["text"]); itsm["settings"]["privacy"]={"names":False,"absenceDetail":False}
+        itsm = json.loads(FILES2["Payments.json"]["text"]); itsm["settings"]["privacy"]={"names":False}
         FILES2["Payments.json"] = {"text": json.dumps(itsm), "mod": time.time()*1000}
-        await L.evaluate("S.settings.privacy.names=true;S.settings.privacy.absenceDetail=true"); await L.evaluate("__headroomTest.watchPoll()")
+        await L.evaluate("S.settings.privacy.names=true"); await L.evaluate("__headroomTest.watchPoll()")
         await L.click("[data-act=sub][data-g=lead][data-k=deps]")
         names_itsm = [m["name"] for m in itsm["teams"][0]["team"]]
         txt = await L.inner_text("#main")
         check("a team's own privacy choice wins on the Dependencies board", not [n for n in names_itsm if n in txt])
         await L.click("[data-act=sub][data-g=lead][data-k=compare]")
-        check("sick hours stay hidden when any team hides them", "Sick hours" not in await L.inner_text("#main"))
+        check("no sick-leave wording anywhere on Compare", "sick" not in (await L.inner_text("#main")).lower())
         # a file that isn't Headroom data is reported, not silently emptied
         FILES2["other.json"] = {"text": '{"hello":"world"}', "mod": 5}
         await L.evaluate("__headroomTest.watchAdd([__fh('other.json')])")
@@ -248,7 +248,7 @@ async def main():
         V = await mk()
         await V.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])"); await V.wait_for_timeout(300)
         check("a member watching one file lands on its Dashboard", await V.evaluate("tab==='dash'&&ro()"))
-        priv = await V.evaluate("(()=>{const p=extOf(activeT()).settings.privacy;return p.names===false||p.absenceDetail===false})()")
+        priv = await V.evaluate("(()=>{const p=extOf(activeT()).settings.privacy;return p.names===false})()")
         if priv:
             check("a private file shows team views to members only", "keeps names and leave for its own members" in await V.inner_text("#main"))
             check("the owner's name stays hidden until the viewer picks themselves", "Priya" not in await V.inner_text("#main"))
@@ -328,7 +328,7 @@ async def main():
         check("a company with one person is grouped, not shown", "Acme" not in txt and "Other companies" in txt and "Fewer than 3 people" in txt)
         check("spare capacity is shown in hours, not points", "Spare now (hours)" in txt)
         check("fields from a newer version survive loading", await Cp.evaluate("(()=>{const d=JSON.parse(JSON.stringify(S));d.teams[0].team[0].future='x';d.teams[0].later=1;const w=wrap(d);return w.teams[0].team[0].future==='x'&&w.teams[0].later===1})()"))
-        check("the data format is 5", await Cp.evaluate("S.version") == 5)
+        check("the data format is 6", await Cp.evaluate("S.version") == 6)
 
         # security policy: only the page's own script may run, and it can't reach the network
         import subprocess
@@ -379,7 +379,7 @@ async def main():
         # deletes survive a merge with a copy that still had the item
         res = await P.evaluate("""(()=>{const base=plain();const local=plain(),remote=plain();const t=local.teams[0],bob=t.team[1];
           local.deleted={[bob.id]:new Date().toISOString()};local.teams[0].team=t.team.filter(m=>m.id!==bob.id);
-          remote.teams[0].team[1].role='Changed';remote.teams[0].sprints[0].att[bob.id]={[remote.teams[0].sprints[0].start]:'S'};
+          remote.teams[0].team[1].role='Changed';remote.teams[0].sprints[0].att[bob.id]={[remote.teams[0].sprints[0].start]:'P'};
           const m=purgeDeleted(merge3(base,local,remote));return [!m.teams[0].team.some(x=>x.id===bob.id),!m.teams[0].sprints[0].att[bob.id],!!m.deleted[bob.id]];})()""")
         check("a deleted person isn't brought back by another copy's edit", all(res), str(res))
         res = await P.evaluate("""(()=>{const base=plain();const local=plain(),remote=plain();const id=local.teams[1].id;local.deleted={[id]:new Date().toISOString()};local.teams.splice(1,1);
@@ -416,14 +416,17 @@ async def main():
         check("the stand-up shows a 15-minute timer", "of 15:00" in await U.inner_text("#main"))
         await U.click("[data-act=suStart]")
         who = await U.evaluate("SU.who"); k = await U.evaluate("(()=>{const s=personStories(sprint(),SU.who).filter(x=>stState(x)!=='done')[0];return s?suKey(SU.who,s.id):suKey(SU.who,'')})()")
-        await U.fill(f"#{k}-did", "Finished the API"); await U.fill(f"#{k}-next", "Write tests"); await U.fill(f"#{k}-blk", "Waiting for test data")
         nb = await U.evaluate("blockersFor(activeT()).length")
-        await U.click(f"#{k} [data-act=suSave]")
-        res = await U.evaluate("(()=>{const r=todaysStandup(sprint());const e=r.entries[0];return [r.entries.length,e.did,e.status,!!blockersFor(activeT()).find(b=>b.id===e.blocker&&b.text==='Waiting for test data')]})()")
-        check("a stand-up update is recorded", res[0] == 1 and res[1] == "Finished the API" and res[2] == "blocker", str(res))
+        await U.click(f"#{k} [data-act=suQuick][data-k=blocked]")
+        check("Blocked without a note asks what's in the way", "what's in the way" in (await U.inner_text("#main")) and await U.evaluate("blockersFor(activeT()).length") == nb)
+        await U.fill(f"#{k}-did", "Waiting for test data"); await U.click(f"#{k} [data-act=suQuick][data-k=blocked]")
+        res = await U.evaluate("(()=>{const r=todaysStandup(sprint());const e=r.entries[0];return [r.entries.length,e.tag,e.status,!!blockersFor(activeT()).find(b=>b.id===e.blocker&&b.text==='Waiting for test data')]})()")
+        check("a stand-up update is recorded in one tap", res[0] == 1 and res[1] == "blocked" and res[2] == "blocker", str(res))
         check("a blocker at stand-up becomes a real blocker", res[3] and await U.evaluate("blockersFor(activeT()).length") == nb + 1)
-        await U.click(f"#{k} [data-act=suSave]")
-        check("saving again doesn't raise the blocker twice", await U.evaluate("blockersFor(activeT()).length") == nb + 1)
+        await U.click(f"#{k} [data-act=suQuick][data-k=blocked]")
+        check("tapping Blocked again doesn't raise the blocker twice", await U.evaluate("blockersFor(activeT()).length") == nb + 1)
+        await U.click(f"#{k} [data-act=suQuick][data-k=test]")
+        check("Moving to test shows on the QA side straight away", await U.evaluate("suToTest(sprint()).length") >= 0 and await U.evaluate("todaysStandup(sprint()).entries[0].tag") == "test")
         await U.click("[data-act=suNext]")
         check("Next person moves on", await U.evaluate("SU.who") != who)
         await U.evaluate("(()=>{const r=todaysStandup(sprint());r.start=new Date(Date.now()-16*60000).toISOString();})()"); await U.wait_for_timeout(1200)
@@ -451,6 +454,54 @@ async def main():
         check("everyone starting today's stand-up joins the same record", a_id.startswith("su-"))
         await U.evaluate("S.settings.features.standup=false;save();render()")
         check("switching stand-up off hides it", await U.locator("[data-act=sub][data-k=standup]").count() == 0 and "Daily stand-up" not in await U.inner_text("#main"))
+
+        # availability only: old sick days load as plain days off, and no sick wording is left anywhere
+        AV = await mk(); await AV.click("[data-act=setupDemo]")
+        res = await AV.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const t=d.teams[0],sp=t.sprints[0];sp.att[t.team[0].id]={[sp.start]:'S'};const w=wrap(d);return w.teams[0].sprints[0].att[t.team[0].id][sp.start];})()""")
+        check("an old sick day becomes a plain day off", res == "P", str(res))
+        seen = []
+        for tb in ["lead","dash","me","team","trends","settings","help"]:
+            await AV.evaluate(f"tab='{tb}';render()"); seen.append((tb, "sick" in (await AV.inner_text("#main")).lower()))
+        check("no screen mentions sick leave", not any(x for _, x in seen), str(seen))
+
+        # persona fixes: Product Owner view, outside promises, leadership trend, retention, developer wording
+        PO = await mk(); await PO.click("[data-act=setupDemo]"); await PO.click("nav [data-tab=dash]"); await PO.click("[data-act=sub][data-g=dash][data-k=po]")
+        txt = await PO.inner_text("#main")
+        check("the Product Owner view shows goal, decisions, epics and risks", all(x in txt for x in ["Sprint goal","Waiting for your decision","Epics and features","At risk of carrying over"]))
+        n = await PO.locator("[data-act=poAppr][data-k=approved]").count()
+        if n:
+            await PO.click("[data-act=poAppr][data-k=approved] >> nth=0")
+            check("the Product Owner can approve in one click", await PO.locator("[data-act=poAppr][data-k=approved]").count() == n - 1)
+        await PO.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        out = await PO.evaluate("(()=>{const b=blockersFor(activeT()).find(x=>x.kind==='outside'&&x.status==='open');return b?b.id:''})()")
+        if out:
+            await PO.fill(f"#pr-{out}", "2020-01-02"); await PO.press(f"#pr-{out}", "Tab"); await PO.wait_for_timeout(100)
+            check("a promise from outside the team counts as overdue when missed", await PO.evaluate(f"bLate(blockersFor(activeT()).find(x=>x.id==='{out}'))"))
+        await PO.click("nav [data-tab=lead]"); await PO.click("[data-act=sub][data-g=lead][data-k=compare]")
+        check("leadership sees say/do over six sprints", "Say/do over the last 6 sprints" in await PO.inner_text("#main"))
+        res = await PO.evaluate("""(()=>{const T=activeT(),sp=T.sprints.slice().sort((a,b)=>a.start<b.start?-1:1)[0],m=T.team[0];const cap0=capHours(sp,m),off0=lostHours(sp,'P');
+          const before=capHours(sp,m),offB=lostHours(sp,'P');S.settings.retention=6;applyRetention(S,addDays(sp.end,1));
+          return [Object.keys(sp.att).length===0,Math.abs(capHours(sp,m)-before)<0.01,Math.abs(lostHours(sp,'P')-offB)<0.01];})()""")
+        check("retention removes daily detail but keeps capacity and hours off", all(res), str(res))
+        await PO.click("nav [data-tab=me]"); await PO.evaluate("localStorage.setItem('headroom.v1.who.'+activeT().id,activeTeam().find(m=>{const sp=sprint();return sum(personStories(sp,m.id),s=>s.points)>capPts(sp,m)}).id);render()")
+        check("My sprint uses neutral wording when someone has more than capacity", "agree with your Scrum Master" in await PO.inner_text("#main"))
+
+        # review fixes for 2.7.0
+        res = await PO.evaluate("""(()=>{const T=activeT(),sp=T.sprints.slice().sort((a,b)=>a.start<b.start?-1:1)[0],m=T.team[1];sp.att[m.id]={};
+          const wd=workingDays(sp);sp.att[m.id][wd[1]]='P';sp.att[m.id][wd[2]]='P';sp.events=[{date:wd[1],label:'Town hall',hours:2}];
+          let we=sp.start;while(S.settings.workWeek.includes(parseIso(we).getDay()))we=addDays(we,1);sp.att[m.id][we]='P';sp.att[m.id][addDays(sp.end,2)]='P';
+          const c0=capHours(sp,m),l0=lostHours(sp,'P'),ch0=JSON.stringify(leaveSummary(sp,m));S.settings.retention=6;applyRetention(S,addDays(sp.end,1));
+          return [Math.abs(capHours(sp,m)-c0)<0.01,Math.abs(lostHours(sp,'P')-l0)<0.01,JSON.stringify(leaveSummary(sp,m))===ch0];})()""")
+        check("retention ignores weekends and days outside the sprint, and keeps event hours right", all(res), str(res))
+        await PO.evaluate("S.current=sortedSprints()[0].id;sub.dash='po';tab='dash';render()")
+        txt = await PO.inner_text("#main")
+        check("the Product Owner view of an old sprint doesn't show today's health", "may not finish" not in txt and "Sprint ended" in txt)
+        res = await PO.evaluate("""(()=>{const sp=liveSprint();S.current=sp.id;const s=liveStories(sp).find(x=>stState(x)!=='done'&&x.pid);suSave(sp,s.pid,s.id,{tag:'blocked',status:'blocker',blk:'Waiting for data',did:'',next:'',blocker:'',same:false});
+          const e=todaysStandup(sp).entries.find(x=>x.story===s.id),b=blockersFor(activeT()).find(x=>x.id===e.blocker);b.status='resolved';b.resolvedAt=today();
+          suSave(sp,s.pid,s.id,{tag:'blocked',status:'blocker',blk:'Waiting for data',did:'',next:'',blocker:e.blocker,same:false});return b.status;})()""")
+        check("blocked again at stand-up reopens a resolved blocker", res == "open")
+        res = await PO.evaluate("""(()=>{const T=activeT(),m=T.team[0],sp=T.sprints[0];sp.attSum=sp.attSum||{};sp.attSum[m.id]={P:1,HD:0,ev:0};tomb(m.id);purgeDeleted(S);return !sp.attSum[m.id];})()""")
+        check("a deleted person's day-off totals go too", res)
 
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()

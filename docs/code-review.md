@@ -1,13 +1,13 @@
 # Code review
 
-Current to version 2.6.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 138 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.7.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 and 2.7.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
 
 ## Security
 
 | Area | What was found | What changed |
 |---|---|---|
 | Script injection | Every value from storage, backups, exports and other teams' files was already escaped before display. There were no inline event handlers, `eval` or `javascript:` links. In 2.6.0 the stand-up, setup guide and feature switches were checked by putting markup into every field: nothing ran. | A Content-Security-Policy now lets only the page's own script run (identified by its SHA-256 hash) and blocks all network access. `tools/csp.py` updates the hash after edits, and the tests fail if it's out of date. The downloaded report has its own policy with no script at all. |
-| Prototype pollution | Ids such as `__proto__` or `constructor` in a crafted shared, watched or backup file survived loading. One click on that person's leave cell could mark everyone as sick until reload, and a watched file could change global object defaults. | Ids that are built-in property names, or contain unusual characters, are replaced on load. Story ids are prefixed instead, so later pastes still match. Keys in leave, %, confirmations, approvals, answers and stand-up entries are filtered the same way, and lookups during import use a `Map`. |
+| Prototype pollution | Ids such as `__proto__` or `constructor` in a crafted shared, watched or backup file survived loading. One click on that person's leave cell could mark everyone as off until reload, and a watched file could change global object defaults. | Ids that are built-in property names, or contain unusual characters, are replaced on load. Story ids are prefixed instead, so later pastes still match. Keys in leave, %, confirmations, approvals, answers and stand-up entries are filtered the same way, and lookups during import use a `Map`. |
 | Values from the page | Settings, colours, privacy, approvals, goal status and feature switches used `data-*` attribute values as property names. | Each one is checked against a fixed list before use. |
 | Large files | Picking the wrong file could freeze the page. | Exports, backups, the shared file and watched files are capped at 25 MB. |
 | Ids | Ids came from `Math.random`. | `crypto.getRandomValues`. |
@@ -34,6 +34,18 @@ Current to version 2.6.0. This document replaces the separate 2.5.0 review: ever
 | Hidden features | Parts of switched-off features still showed or still counted: requests from other teams with dependencies off, the QA item with testers off, the unplanned-work reserve with that feature off, and the Leadership tab reached from another route. | Each is now checked against its switch. A tab or sub-tab that's switched off is never shown. |
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
+
+## Availability, stand-up and Product Owner view (2.7.0)
+
+| Area | What was found | What changed |
+|---|---|---|
+| Health data | Sick leave was a separate code, which is health-related personal data. | A day is now working, half day or off, and the reason is never recorded. Old sick days load as plain days off. |
+| Mixed versions | A 2.6 copy and a 2.7 copy sharing one file rewrote it every 15 seconds, and the 2.6 copy dropped the new stand-up tags. | Data format 6, so older copies stop syncing and ask to be updated. Unknown privacy keys and stand-up fields are now kept for the future. |
+| Retention | Trimming old sprints counted weekend days, days outside the sprint and event hours on days off, so capacity changed when it ran. | Only working days inside the sprint are counted, and event hours on days off are kept with the totals. Capacity and hours off stay the same before and after. |
+| Product Owner view | With an older sprint selected, the health line described the current sprint. | Health shows only for the sprint it describes; older sprints show whether their goal was met. |
+| Stand-up blockers | "Blocked" again on a story could link to a blocker that was already resolved, so it stayed hidden. | The blocker is reopened. |
+| Deleting a person | Their day-off totals in trimmed sprints stayed behind. | They're removed with everything else. |
+| Accessibility | The message box for the Scrum Master had no label, and repeated Approve buttons and stand-up chips had no story in their names. | Labels added, with the story id in each name. |
 
 ## Correctness
 
@@ -64,7 +76,7 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 
 ## Known limits
 
-- Anyone who can open the browser profile or the shared folder can read the data, sick leave and stand-up notes included. Headroom can't encrypt it without a password, and a forgotten password would mean lost data.
+- Anyone who can open the browser profile or the shared folder can read the data, availability and stand-up notes included. Headroom can't encrypt it without a password, and a forgotten password would mean lost data.
 - `frame-ancestors` can't be set from inside a page, so the GitHub Pages copy could be shown inside another site. It holds no sign-in, so the risk is low.
 - Backups you downloaded earlier keep whatever was in them at the time.
 - Change history lines written under a team's earlier name aren't removed when the team is deleted.
