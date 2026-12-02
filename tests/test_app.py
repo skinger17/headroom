@@ -621,6 +621,33 @@ async def main():
         res = await PO.evaluate("""(()=>{const T=activeT(),m=T.team[0],sp=T.sprints[0];sp.attSum=sp.attSum||{};sp.attSum[m.id]={P:1,HD:0,ev:0};tomb(m.id);purgeDeleted(S);return !sp.attSum[m.id];})()""")
         check("a deleted person's day-off totals go too", res)
 
+        # leadership summary, scorecard and report are worked out from the data every time
+        LS = await mk(); await LS.click("[data-act=setupDemo]"); await LS.click("nav >> text=Leadership")
+        txt = await LS.inner_text("#main")
+        check("Leadership opens with a headline and decisions needed", "teams on track" in txt and "Decisions and help needed" in txt)
+        res = await LS.evaluate("""(()=>{const R0=liveTeams().map(teamStats),t=R0.find(r=>r.sc.un.length);withTeam(t.T,()=>{const sp=liveSprint();sp.approvals=sp.approvals||{};scope(sp).un.forEach(s=>sp.approvals[s.id]={status:'approved',note:''});});
+          const R1=liveTeams().map(teamStats),r1=R1.find(r=>r.T===t.T);return [t.sc.un.length>0,r1.sc.un.length===0,!leadSummary(R1).asks.some(a=>a.team===t.T.name&&a.txt.includes('without approval')),riskItems(R1).filter(x=>x.team===t.T.name&&x.label==='Added, no approval').length===0];})()""")
+        check("approving added work clears it from decisions and risks straight away", all(res), str(res))
+        res = await LS.evaluate("[toneLo(0.65,0.7,0.85),toneLo(0.8,0.7,0.85),toneLo(0.9,0.7,0.85),toneHi(1.1*100,95,105),toneHi(90,95,105)]")
+        check("colours follow the numbers: red, amber, green", res == ["bad","warn","ok","bad","ok"], str(res))
+        await LS.click("[data-act=sub][data-g=lead][data-k=compare]"); txt = await LS.inner_text("#main")
+        check("Compare leads with a scorecard and labelled charts", all(x in txt for x in ["Scorecard","Load against capacity","Work done against time gone","Say/do over the last 6 sprints"]))
+        await LS.click("[data-act=sub][data-g=lead][data-k=risks]"); txt = await LS.inner_text("#main")
+        check("risks are grouped with a suggested next step", "Needs a decision" in txt and "Suggested next step" in txt)
+        async with LS.expect_download() as dl: await LS.click("[data-act=sub][data-g=lead][data-k=overview]"); await LS.click("[data-act=report]")
+        rep = open(await (await dl.value).path()).read()
+        check("the report is an exec pack", all(x in rep for x in ["Decisions and help needed","Delivery and reliability","Risks and decisions","How the numbers work","Names hidden"]))
+        names_all = await LS.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
+        import re as _re
+        plain = _re.sub("<[^>]+>"," ",rep)
+        check("the report hides names by default", not [n for n in names_all if _re.search(r"\b"+_re.escape(n)+r"\b", plain)])
+        check("the report has no buttons or inputs", "<button" not in rep and "<input" not in rep)
+        check("the report keeps colours when printed", "print-color-adjust:exact" in rep)
+        check("dependency notes stay out of the report when names are hidden", "Notes and decisions" not in rep)
+        res = await LS.evaluate("""(()=>{const T=liveTeams()[1];withTeam(T,()=>{const sp=liveSprint();S.team.forEach(m=>{workingDays(sp).forEach(d=>{sp.att[m.id]=sp.att[m.id]||{};sp.att[m.id][d]='P';});});});
+          const R=liveTeams().map(teamStats),a=leadSummary(R).asks.filter(x=>x.team===T.name);return [a.length>0&&a[0].txt.includes('no capacity'),!a.some(x=>x.txt.includes('Move work to people with room')),viewCompare(R).includes('No capacity')];})()""")
+        check("a team with no capacity gets the right ask and a red No capacity", all(res), str(res))
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]
