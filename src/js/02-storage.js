@@ -1,5 +1,5 @@
 /* ---------- storage ---------- */
-function defaults(){return {version:DATA_VERSION,deleted:{},settings:{palette:Object.assign({},PALETTES.brand),testStates:"Ready for testing, Testing, In test, QA, In QA, Ready for QA",blockedStates:"Blocked, On hold, Impeded",pointLabels:"",estimation:"hours",privacy:{names:false},focusHours:6,hoursPerPoint:4,sprintDays:10,workWeek:[1,2,3,4,5],staleDays:3,ceremonyHours:0,dateOrder:"DMY",
+function defaults(){return {version:DATA_VERSION,deleted:{},settings:{palette:Object.assign({},PALETTES.brand),testStates:"Ready for testing, Testing, In test, QA, In QA, Ready for QA",blockedStates:"Blocked, On hold, Impeded",pointLabels:"",estimation:"hours",privacy:{names:false},rules:defRules(),focusHours:6,hoursPerPoint:4,sprintDays:10,workWeek:[1,2,3,4,5],staleDays:3,ceremonyHours:0,dateOrder:"DMY",
  doneStates:"Complete, Completed, Closed, Done, Resolved, Accepted",cancelStates:"Cancelled, Canceled, Removed, Won't do, Rejected",holidays:INDIA.map(h=>({date:h[0],name:h[1]}))},
  teams:[],active:null,log:[]};}
 /* an empty Scrum team with every list the views expect */
@@ -68,6 +68,10 @@ function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Objec
   answers:isObj(t.answers)?Object.fromEntries(Object.keys(t.answers).filter(k=>/^[\w.:-]{1,80}$/.test(k)&&okKey(k)&&isObj(t.answers[k])).map(k=>{const a=t.answers[k];return [k,{accept:["accepted","declined"].includes(a.accept)?a.accept:"",promised:isoOr(a.promised,""),reply:str(a.reply,300),respondedBy:str(a.respondedBy,80)}];})):{},
   blockers:arr(t.blockers).filter(isObj).map(b=>({id:sid(b.id),kind:["impediment","team","outside"].includes(b.kind)?b.kind:"impediment",text:str(b.text,400),story:str(b.story,80),onTeam:str(b.onTeam,60),onText:str(b.onText,120),owner:str(b.owner,60),raised:isoOr(b.raised,""),due:isoOr(b.due,""),status:b.status==="resolved"?"resolved":"open",resolvedAt:isoOr(b.resolvedAt,""),by:str(b.by,80),accept:["accepted","declined"].includes(b.accept)?b.accept:"",promised:isoOr(b.promised,""),reply:str(b.reply,300),respondedBy:str(b.respondedBy,80),notes:str(b.notes,500)}))};}
 /* settings with every number range-checked and every colour a 6-digit hex */
+function defRules(){return Object.fromEntries(RULEDEF.map(([k,,d])=>[k,d]));}
+/* every rule a number from 0 to 300, and each pair in the right order (amber before red) */
+function cleanRules(x){const r=isObj(x)?x:{},out=Object.fromEntries(RULEDEF.map(([k,,d])=>[k,Math.round(num(r[k],d,0,300))]));
+ RULEPAIRS.forEach(([a,b])=>{if(out[a]>out[b]){const t=out[a];out[a]=out[b];out[b]=t;}});return out;}
 function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(s.palette)?s.palette:{};
  const ww=[...new Set(arr(s.workWeek).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];
  return {palette:Object.fromEntries(PSLOTS.map(([k])=>[k,typeof pal[k]==="string"&&HEX.test(pal[k])?pal[k].toUpperCase():PALETTES.brand[k]])),
@@ -76,7 +80,7 @@ function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
   blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
   holidays:Array.isArray(s.holidays)?s.holidays.filter(h=>isObj(h)&&isoOr(h.date,null)).map(h=>({date:h.date,name:str(h.name,100)})):D.holidays,
-  features:cleanFeatures(s.features),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","estimation","privacy","features"]),
+  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","estimation","privacy","features","rules"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
@@ -157,7 +161,7 @@ function logChange(text){S.log=S.log||[];text=String(text).slice(0,280);const L=
  if(L&&L.who===me()&&L.team===team&&L.text.replace(/ \(×\d+\)$/,"")===text&&Date.now()-Date.parse(L.at)<9e5){const n=Number((L.text.match(/\(×(\d+)\)$/)||[0,1])[1])+1;L.text=text+" (×"+n+")";L.at=new Date().toISOString();return;}
  S.log.push({id:uid(),at:new Date().toISOString(),who:me(),team,text});if(S.log.length>1000)S.log=S.log.slice(-1000);}
 /* runs fn as if team t were selected, using that file's settings but this viewer's colours and the stricter privacy */
-function withTeam(t,fn){const was=S.active,ws=S.settings,e=isExt(t)?extOf(t):null;S.active=t.id;if(e&&e.settings)S.settings=Object.assign({},e.settings,{palette:ws.palette,privacy:{names:ws.privacy.names&&e.settings.privacy.names}});try{return fn();}finally{S.active=was;S.settings=ws;}}
+function withTeam(t,fn){const was=S.active,ws=S.settings,e=isExt(t)?extOf(t):null;S.active=t.id;if(e&&e.settings)S.settings=Object.assign({},e.settings,{palette:ws.palette,rules:ws.rules,privacy:{names:ws.privacy.names&&e.settings.privacy.names}});try{return fn();}finally{S.active=was;S.settings=ws;}}
 /* state from this browser's storage, or a fresh start */
 /* Storage: the browser's database (IndexedDB) is the main store, because it holds far more than localStorage's ~5 MB.
    localStorage keeps a copy while it fits, so the page can draw straight away; each copy carries a save time and the newer one wins. */

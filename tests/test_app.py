@@ -651,6 +651,32 @@ async def main():
           const R=liveTeams().map(teamStats),a=leadSummary(R).asks.filter(x=>x.team===T.name);return [a.length>0&&a[0].txt.includes('no capacity'),!a.some(x=>x.txt.includes('Move work to people with room')),viewCompare(R).includes('No capacity')];})()""")
         check("a team with no capacity gets the right ask and a red No capacity", all(res), str(res))
 
+        # health rules, stale-data ask, name scrubbing, environment check
+        HR = await mk(); await HR.click("[data-act=setupDemo]")
+        res = await HR.evaluate("""(()=>{const R0=liveTeams().map(teamStats),lv0=R0.map(r=>r.level);S.settings.rules=cleanRules(Object.assign({},RL(),{loadBad:200,loadWarn:150,sdBad:10,sdWarn:20,riskShort:90,offShort:95}));
+          const R1=liveTeams().map(teamStats);return [lv0.some(l=>l>0),R1.every(r=>!r.why.some(w=>w.includes('of capacity')&&w.startsWith('planned'))),tLoad(128)==='ok',tSayDo(0.15)==='warn'];})()""")
+        check("health rules change colours and health straight away", all(res), str(res))
+        res = await HR.evaluate("[cleanRules({loadWarn:120,loadBad:100,sdWarn:50,sdBad:80,riskShort:-5,offShort:'x'}),defRules()]")
+        r0 = res[0]
+        check("health rules are range-checked and kept in order", r0["loadWarn"]==100 and r0["loadBad"]==120 and r0["sdBad"]==50 and r0["sdWarn"]==80 and r0["riskShort"]==10 and r0["offShort"]==25, str(r0))
+        await HR.evaluate("S.settings.rules=defRules();tab='settings';render()")
+        check("Settings shows the health rules and the laptop check", await HR.locator("[data-act=rule]").count()==10 and await HR.locator("#envCheck").count()==1)
+        await HR.fill("[data-act=rule][data-k=sdWarn]", "90"); await HR.press("[data-act=rule][data-k=sdWarn]", "Tab")
+        check("a health rule can be typed", await until(HR, "RL().sdWarn===90"))
+        await HR.fill("[data-act=rule][data-k=sdBad]", "95"); await HR.press("[data-act=rule][data-k=sdBad]", "Tab")
+        check("a rule that would cross its pair is refused", await until(HR, "RL().sdBad===70&&!!document.querySelector('.err')"))
+        await HR.click("[data-act=ruleSuggest]")
+        check("suggested rules are shown before they change anything", await until(HR, "!!document.querySelector('[data-act=ruleApply]')") and await HR.evaluate("RL().sdWarn===90"))
+        await HR.click("[data-act=ruleApply]")
+        check("suggested rules apply on Use these", await until(HR, "RL().sdWarn!==90"))
+        await HR.click("[data-act=ruleReset]"); check("rules go back to the defaults", await HR.evaluate("JSON.stringify(RL())===JSON.stringify(defRules())"))
+        res = await HR.evaluate("""(()=>{const T=S.teams[0],m=T.team[0],first=m.name.split(' ')[0];S.settings.privacy.names=false;
+          const t1=hideNames('Waiting on '+m.name+' and '+first+' for keys'),t2=hideNames('We will mark it done');S.settings.privacy.names=true;const t3=hideNames('Ask '+m.name);S.settings.privacy.names=false;
+          S.settings.privacy.names=false;const t4=hideNames('Will the build pass? May need help. Dev server down');const tn=S.teams[1].name,t5=whoShown({kind:'team',onTeam:S.teams[1].id});
+          return [!t1.includes(m.name)&&!t1.includes(first)&&t1.includes('[name]'),t2==='We will mark it done',t3.includes(m.name),t4==='Will the build pass? May need help. Dev server down',t5===tn];})()""")
+        check("names typed into free text are hidden only when names are hidden", all(res), str(res))
+        res = await HR.evaluate("""(()=>{const T=S.teams[0],sp=withTeam(T,()=>liveSprint());const old=addDays(today(),-6);sp.snaps={[old]:{done:0}};sp.importedAt=parseIso(old).getTime();const R=liveTeams().map(teamStats),r=R.find(x=>x.T===T);return [r.age,leadSummary(R).all.some(a=>a.team===T.name&&/export/i.test(a.txt))];})()""")
+        check("out-of-date story data becomes a leadership ask", res[0] >= 2 and res[1], str(res))
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

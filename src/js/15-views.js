@@ -10,6 +10,19 @@ function banner(){let pre="";
  if(!msg)return pre;return pre+banner2();}
 function banner2(){const h=msg.err?`<div class="err" role="alert">${esc(msg.err)}</div>`:`<div class="note" role="status">${esc(msg.ok)}</div>`;msg=null;return h;}
 
+/* "Will Headroom work here?": what this browser and computer allow, in plain words */
+function envCheck(){const ua=navigator.userAgent,br=/EdgiOS|EdgA/.test(ua)?"Microsoft Edge (mobile)":/CriOS/.test(ua)?"Google Chrome (iPhone or iPad)":/FxiOS/.test(ua)?"Firefox (iPhone or iPad)":/Edg\//.test(ua)?"Microsoft Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Google Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"this browser";
+ let ls=false;try{localStorage.setItem(KEY+".probe","1");localStorage.removeItem(KEY+".probe");ls=true;}catch(e){}
+ const rows=[
+  ["Browser",true,br+(location.protocol==="file:"?", opened from a file on this computer":", opened from "+location.host)+".",""],
+  ["Saving your data",STORE.idbOk||ls,STORE.idbOk?"The browser's database works, so your data is kept between visits. In a private (incognito) window it is still thrown away when you close it.":ls?"Only the small backup store works, so large programs may not fit. Download a backup each week.":"This browser won't keep data: it may be a private window or blocked by IT. Changes are lost when you close it.",STORE.idbOk?"":"Open Headroom in a normal (not private) Chrome or Edge window, or ask IT whether local site storage is allowed."],
+  ["Kept safe from clean-up",STORE.persist!==false,STORE.persist?"The browser agreed not to clear your data when the disk gets full.":STORE.persist===false?"The browser may clear stored data when space runs low.":"Not checked yet.",STORE.persist===false?"Download a backup now and then (Settings → Your data → Download backup).":""],
+  ["Sharing one team file",canShare(),canShare()?"You can keep the team's data in one file in OneDrive, SharePoint or a shared folder.":"This browser can't open a shared file. Everything else works.",canShare()?"":"Use Chrome or Edge to share a team file, or keep data on this computer and send backups."],
+  ["Several tabs in step",typeof BroadcastChannel==="function","Tabs of Headroom "+(typeof BroadcastChannel==="function"?"tell each other about changes.":"can't talk to each other here, so keep only one tab open."),""],
+  ["Report and backups",true,"These use your browser's normal downloads.","If IT blocks downloading .html files, use Print → Save as PDF for the report."]];
+ const bad=rows.filter((r,i)=>i!==2&&!r[1]).length,core=rows[1][1];
+ return {rows,verdict:!core?"bad":bad?"warn":"ok",text:!core?"Headroom can't keep your data in this browser.":bad?"Headroom works here, with the limits below.":"Headroom works fully here."};}
+function viewEnv(){const e=envCheck();return `<div class="card" id="envCheck"><h2>Will Headroom work here?</h2><p>${toneChip(esc(e.text),e.verdict)}</p><div class="scroll"><table><tbody>${e.rows.map(([k,ok,t,fix])=>`<tr><td style="width:24px">${ok?'<span style="color:var(--ok)" aria-label="works">✓</span>':'<span style="color:var(--bad)" aria-label="limited">✕</span>'}</td><td><b>${esc(k)}</b></td><td class="small-t">${esc(t)}${fix?`<div class="muted">${esc(fix)}</div>`:""}</td></tr>`).join("")}</tbody></table></div><p class="muted small-t" style="margin-bottom:0">Run this on the office laptop before a pilot. Nothing here is sent anywhere.</p></div>`;}
 /* first open: choose where the data lives */
 function setupDone(){try{return localStorage.getItem(KEY+".setup")==="1";}catch(e){return true;}}
 /* remembers that the first-run choice was made */

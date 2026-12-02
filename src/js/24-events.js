@@ -30,6 +30,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "shareStop":if(confirm("Stop syncing with the shared file on this computer?"))shareStop();break;
  case "shareNow":syncNow();break;
  case "report":downloadReport();break;
+ case "ruleReset":S.settings.rules=defRules();logChange("Health rules back to defaults");save();RULESUG=null;msg={ok:"Every health rule is back to its default."};render();break;
+ case "ruleSuggest":{const g=suggestRules();if(!g){msg={err:"Needs at least 3 finished sprints with stories across your teams. Keep the defaults until then."};render();break;}
+  const R=RL(),D=defRules(),looser=g.sdWarn<D.sdWarn||g.spillWarn>D.spillWarn;RULESUG=g;
+  msg={ok:`From the last ${g.n} finished sprints: say/do amber below ${g.sdWarn}% (now ${R.sdWarn}%), red below ${g.sdBad}% (now ${R.sdBad}%); spillover amber above ${g.spillWarn}% (now ${R.spillWarn}%), red above ${g.spillBad}% (now ${R.spillBad}%).${looser?" These are looser than the defaults: your teams' usual results would no longer show as a problem. Use them only if leaders agree that this is normal for you.":""} Click Use these to apply. Load and shortfall rules don't change.`};render();break;}
+ case "ruleApply":{const g=RULESUG;if(!g)break;RULESUG=null;S.settings.rules=cleanRules(Object.assign({},RL(),{sdWarn:g.sdWarn,sdBad:g.sdBad,spillWarn:g.spillWarn,spillBad:g.spillBad}));logChange("Health rules suggested from past sprints");save();msg={ok:"Suggested rules applied. Back to defaults resets every rule."};render();break;}
  case "addAction":{const tx=$("#actT").value.trim();if(!tx){msg={err:"Write the action first."};render();$("#actT").focus();return;}
    const T=activeT();T.actions=T.actions||[];T.actions.push({id:uid(),text:tx,owner:$("#actO").value,sprint:sp.id,status:"open",createdAt:today()});logChange("Added retro action: "+tx);save();render();$("#actT")&&$("#actT").focus();break;}
  case "adoptSug":{const x=suggestRetro(sp).find(y=>y.id===b.dataset.k);if(!x)return;const T=activeT();T.actions=T.actions||[];
@@ -246,6 +251,10 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
    else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else return;
    relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f));save();rerender();}
  if(a==="spct"){sp.pct=sp.pct||{};const v=parseFloat(el.value);if(el.value===""||isNaN(v))delete sp.pct[el.dataset.id];else sp.pct[el.dataset.id]=Math.max(0,Math.min(100,v));logChange(((member(el.dataset.id)||{}).name||"Someone")+"'s % for "+sp.name+" set to "+(el.value===""?"usual":el.value+"%"));save();rerender();}
+ if(a==="rule"){const k=el.dataset.k;if(!RULEDEF.some(([x])=>x===k))return;const v=parseFloat(el.value);if(!(v>=0&&v<=300)){msg={err:"Enter a number from 0 to 300."};render();return;}
+   const nx=Object.assign({},RL(),{[k]:Math.round(v)}),bad=RULEPAIRS.find(([a,b])=>nx[a]>nx[b]);
+   if(bad){const lab=x=>RULEDEF.find(r=>r[0]===x)[1];msg={err:`That would put "${lab(bad[0])}" above "${lab(bad[1])}". Change the other one first.`};render();return;}
+   S.settings.rules=cleanRules(nx);logChange("Changed a health rule");save();rerender();return;}
  if(a==="set"){const k=el.dataset.k;if(["doneStates","cancelStates","testStates","blockedStates","pointLabels"].includes(k))S.settings[k]=el.value.slice(0,1000);else if(k==="dateOrder")S.settings[k]=el.value==="MDY"?"MDY":"DMY";else if(!["focusHours","hoursPerPoint","sprintDays","staleDays","ceremonyHours"].includes(k))return;else{const v=parseFloat(el.value);if(!(v>=0)){msg={err:"Enter a number."};render();return;}
    if((k==="focusHours"||k==="hoursPerPoint"||k==="sprintDays"||k==="staleDays")&&v<=0){msg={err:"That value must be above zero."};render();return;}S.settings[k]=v;}logChange("Changed setting: "+k);save();rerender();}
  if(a==="ww"){const i=+el.dataset.i;const w=new Set(S.settings.workWeek);el.checked?w.add(i):w.delete(i);if(!w.size){msg={err:"Keep at least one working day."};render();return;}S.settings.workWeek=[...w].sort();logChange("Changed the working week");save();rerender();}

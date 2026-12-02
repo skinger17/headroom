@@ -74,6 +74,15 @@ const CODES = {"":"Not marked (counts as available)",O:"Available",HD:"Half day"
 const TAG = {O:"✓",HD:"½",P:"✕"};
 const OLDCODE = {S:"P",W:"O",R:"O"};
 const DAYVAL = {"":1,O:1,HD:0.5,P:0};
+/* health rules: when a number turns amber or red. Each viewer's own rules judge every team, so teams compare fairly. [key, label, default] */
+const RULEDEF = [
+ ["riskShort","At risk when this share of planned work may not finish (%)",10],["offShort","Off track when this share may not finish (%)",25],
+ ["loadWarn","Load amber above (% of capacity)",95],["loadBad","Load red above (% of capacity); the team is also at risk",105],
+ ["sdWarn","Say/do amber below (%)",85],["sdBad","Say/do red below (%); the team is also at risk",70],
+ ["spillWarn","Spillover amber above (%)",10],["spillBad","Spillover red above (%)",25],
+ ["behindWarn","Work done amber when this many points behind the time gone",5],["behindBad","Work done red when this many points behind",10]];
+let RULESUG = null; /* a suggestion shown in Settings, applied only when the user clicks Use these */
+const RULEPAIRS = [["riskShort","offShort"],["loadWarn","loadBad"],["sdBad","sdWarn"],["spillWarn","spillBad"],["behindWarn","behindBad"]];
 const INDIA = [
  ["2026-12-25","Christmas Day"],
  ["2027-01-26","Republic Day"],["2027-03-10","Id-ul-Fitr"],["2027-03-23","Holi"],["2027-03-26","Good Friday"],
