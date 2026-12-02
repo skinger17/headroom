@@ -35,6 +35,24 @@ Current to version 2.9.0. This document replaces the separate 2.5.0 review: ever
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
 
+## Trade-off on approval and sprint summary (2.10.0, on dev)
+
+- **Trade-off:** approving a mid-sprint addition records what made room for it: `trade:{kind:"swap"|"risk",out}`.
+  - `cleanSprint` keeps `trade` only on approved records with a known kind, so a merged or edited file can't carry a trade-off on a rejected story.
+  - The stories offered are open, not in test, not added late, and not already used for another approval's trade-off.
+  - The Scope changes select only accepts one of those IDs.
+- **Sprint summary:** built as plain text and shown in a read-only textarea through `esc()`.
+  - Names follow the stricter of the file's and this browser's privacy settings (`withTeam`).
+  - Viewers can select and copy it.
+  - Copy uses the clipboard API, and falls back to selecting the text and asking for Ctrl+C.
+- **Independent review:** found 2 important and 4 minor issues. All are fixed and tested:
+  - The summary textarea was disabled for viewers.
+  - The summary could show names when a watched file hid them.
+  - A merge could leave a trade-off on a rejected story.
+  - The pending approval wasn't cleared when switching sprint or team.
+  - Stale or duplicate trade-offs could appear.
+  - Focus was lost after Cancel and Close.
+
 ## Storage in the browser's database (2.9.0)
 
 - IndexedDB (database `headroom`, store `kv`) holds the data as `{json, at}`, the last-synced base for the three-way merge, and the pre-update copy. localStorage keeps a copy of the data while it fits, plus the save time in `headroom.v1.at`. At start-up the newer copy wins.

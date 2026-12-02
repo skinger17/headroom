@@ -67,7 +67,7 @@ Headroom sits on top of the tool you already use. You paste its export, and Head
 
 ## Privacy and security
 
-Headroom makes no network requests: its security policy blocks them, and the page only runs its own script. Data stays in your browser, or in a shared file you choose. Leadership sees totals, not names, unless you turn names on, and Settings → Keeping data can trim day-by-day availability after 6, 12 or 24 months. Details are in the [guide](docs/guide.md#security) and the [code review](docs/code-review.md).
+Headroom makes no network requests: its security policy blocks them, and the page only runs its own script. Data stays in your browser, or in a shared file you choose. Leadership sees totals, not names, unless you turn names on, and Settings → Keeping data can trim day-by-day availability after 6, 12 or 24 months. Details are in the [guide](docs/guide.md#security) and the [code review](docs/code-review.md). For IT and security teams there is a one-page [security fact sheet](docs/security.md).
 
 ## Download and check
 

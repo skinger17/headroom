@@ -85,6 +85,25 @@ async def main():
         await pg2.reload(); await pg2.click("nav >> text=Team and leave"); await pg2.locator("[data-act=offToday] >> nth=0").click()
         check("newer data stays untouched", await pg2.evaluate("JSON.parse(localStorage.getItem('headroom.v1')).version") == 99)
 
+        # trade-off on approval and the sprint summary
+        tr = await page(b, errors); await tr.click("[data-act=setupDemo]")
+        await tr.evaluate("tab='dash';sub.dash='po';render()")
+        await tr.click("[data-act=poAppr][data-k=approved]")
+        check("approving asks what makes room", await tr.evaluate("!!document.querySelector('#tradeSel')&&document.querySelectorAll('#tradeSel option').length>1"))
+        await tr.select_option("#tradeSel", index=1); await tr.click("[data-act=poApprGo]")
+        check("the swap is recorded with the approval", await tr.evaluate("Object.values(sprint().approvals).some(a=>a.status==='approved'&&a.trade&&a.trade.kind==='swap'&&a.trade.out)"))
+        check("a bad trade-off is dropped on load", await tr.evaluate("(()=>{const d=JSON.parse(JSON.stringify(S));const sp=d.teams[0].sprints.find(x=>x.approvals&&Object.keys(x.approvals).length);const k=Object.keys(sp.approvals)[0];sp.approvals[k].trade={kind:'<img>',out:'x'};const w=wrap(d);return w.teams[0].sprints.find(x=>x.id===sp.id).approvals[k].trade===null;})()"))
+        check("a trade-off on a rejected story is dropped on load", await tr.evaluate("(()=>{const d=JSON.parse(JSON.stringify(S));const sp=d.teams[0].sprints.find(x=>x.approvals&&Object.values(x.approvals).some(a=>a.trade));const k=Object.keys(sp.approvals).find(k=>sp.approvals[k].trade);sp.approvals[k].status='rejected';return wrap(d).teams[0].sprints.find(x=>x.id===sp.id).approvals[k].trade===null;})()"))
+        check("a story used as one trade-off isn't offered for another", await tr.evaluate("(()=>{const sp=sprint(),ap=Object.entries(sp.approvals).find(([k,a])=>a.trade&&a.trade.out);const other=added(sp).find(s=>s.id!==ap[0]);return !other||!swapCandidates(sp,other).some(x=>x.id===ap[1].trade.out);})()"))
+        await tr.click("[data-act=summary]")
+        txt = await tr.input_value("#sumTxt")
+        check("sprint summary covers status, capacity and additions", all(k in txt for k in ["Status:", "Capacity:", "Added mid-sprint", "made room by moving out"]))
+        check("sprint summary leaves names out when privacy says so", await tr.evaluate("(()=>{S.settings.privacy.names=false;const t=sprintSummary(sprint());return !activeTeam().some(m=>t.includes(m.name));})()"))
+        await tr.evaluate("S.teams.forEach(T=>T.blockers=(T.blockers||[]).concat([{id:'xb',text:'<img src=x onerror=window.__xss3=1>',kind:'impediment',status:'open',raised:today()}]));SUMMARY=true;render()")
+        await tr.wait_for_timeout(200)
+        check("summary text is escaped", await tr.evaluate("!window.__xss3"))
+        await tr.close()
+
         # storage: the browser database keeps the data when localStorage is cleared or too small
         st = await page(b, errors); await st.click("[data-act=setupDemo]")
         await until(st,"STORE.ready&&!STORE.writing")
