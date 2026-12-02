@@ -2,6 +2,8 @@
 
 # Headroom
 
+Created by [Sameer Kinger](https://github.com/skinger17).
+
 See each Scrum team's real capacity for the sprint, who is overloaded, who has time to spare, and how every team's sprint is going. Headroom is one HTML file. Open it in Chrome or Edge and it works, offline, with nothing to install.
 
 Your data stays in your browser on your computer. Headroom makes no network calls and has no tracking, no account and no server. Teams can still share it through a file in a synced folder (see the [guide](docs/guide.md#sharing-with-your-team)).
@@ -90,4 +92,4 @@ Issues and pull requests are welcome. Run the tests in `tests/` before sending o
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). You're free to use, change and build on Headroom, including commercially. The licence asks you to keep the copyright notice with Sameer Kinger's name in any copy or derivative work. If Headroom helps you, a link back to this repository is appreciated.

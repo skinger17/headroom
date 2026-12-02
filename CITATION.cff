@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use or build on Headroom, please credit it as below."
+title: "Headroom"
+abstract: "Offline, single-file Scrum capacity and sprint health tool based on who is actually available."
+type: software
+authors:
+  - family-names: "Kinger"
+    given-names: "Sameer"
+repository-code: "https://github.com/skinger17/headroom"
+url: "https://skinger17.github.io/headroom/Headroom.html"
+license: MIT
+version: "2.9.0"
+date-released: "2026-12-02"
+keywords:
+  - scrum
+  - capacity planning
+  - sprint
+  - agile
