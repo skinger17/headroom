@@ -124,7 +124,7 @@ async def main():
         check("waits on an archived team still name it", await pg3.evaluate("S.teams[0].blockers.some(b=>b.kind==='team'&&allTeams().find(x=>x.id===b.onTeam).name.startsWith('Platform'))"))
         await pg3.evaluate("S.active=S.teams[0].id"); await pg3.click("nav >> text=Team and leave")
         for i in range(5): await pg3.locator("[data-act=cell] >> nth=0").click()
-        check("repeated leave edits become one log line", await pg3.evaluate("S.log.filter(l=>l.text.startsWith('Updated the leave grid')).length") == 1)
+        check("repeated leave edits become one log line", await pg3.evaluate("S.log.filter(l=>l.text.startsWith('Updated the team calendar')).length") == 1)
 
         # suggested retro actions: shown, adoptable, no individual names, effect measured
         pg4 = await page(b, errors); await pg4.click("[data-act=setupDemo]"); await pg4.click("text=Open Platform")
@@ -459,6 +459,9 @@ async def main():
         AV = await mk(); await AV.click("[data-act=setupDemo]")
         res = await AV.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const t=d.teams[0],sp=t.sprints[0];sp.att[t.team[0].id]={[sp.start]:'S'};const w=wrap(d);return w.teams[0].sprints[0].att[t.team[0].id][sp.start];})()""")
         check("an old sick day becomes a plain day off", res == "P", str(res))
+        res = await AV.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const t=d.teams[0],sp=t.sprints[0],wd=workingDays(sp);sp.att[t.team[0].id]={[wd[0]]:'W',[wd[1]]:'R',[wd[2]]:'O'};const r=wrap(d).teams[0].sprints[0].att[t.team[0].id];return [r[wd[0]],r[wd[1]],r[wd[2]]].join();})()""")
+        check("old office, home and remote days become Available", res == "O,O,O", str(res))
+        check("the calendar offers only available, half day and not available", await AV.evaluate("Object.keys(CODES).join()") == ",O,HD,P")
         seen = []
         for tb in ["lead","dash","me","team","trends","settings","help"]:
             await AV.evaluate(f"tab='{tb}';render()"); seen.append((tb, "sick" in (await AV.inner_text("#main")).lower()))

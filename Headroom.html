@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jr3Q0UuzlRQ7iDj2cNzT0dQ8YO2oHoNWwMlnisi4504='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eH/+FGxvan4tDmYJD0iIpRhWXrK14ROZbBcbQJbjT2w='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -103,10 +103,9 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .att .hol{background:var(--hol);color:var(--muted);font-size:11px}
 .att .today{outline:2px solid var(--accent);outline-offset:-2px}
 .code-{background:transparent;color:var(--muted)}
-.code-O,.code-W,.code-R{background:var(--ok-bg);color:var(--ok)}
+.code-O{background:var(--ok-bg);color:var(--ok)}
 .code-HD{background:var(--warn-bg);color:var(--warn)}
 .code-P{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
-.code-S{background:var(--bad-bg);color:var(--bad)}
 .brush button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
 .flag{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .flag:last-child{border-bottom:0}
@@ -197,8 +196,11 @@ const KEY = "headroom.v1";
 const REPO = "https://github.com/skinger17/headroom";
 function feedbackUrl(){return REPO+"/issues/new?title="+encodeURIComponent("Feedback on Headroom "+VERSION)+"&body="+encodeURIComponent("Version: "+VERSION+"\n\nWhat I was trying to do:\n\nWhat happened:\n\nWhat would make it better:\n\n(Please don't paste real names, leave or exports.)");}
 const TABS = [["lead","Leadership"],["dash","Dashboard"],["me","My sprint"],["team","Team and leave"],["stories","Stories"],["trends","Trends"],["settings","Settings"],["help","Help"]];
-const CODES = {"":"Working (not set)",O:"Office",W:"Work from home",R:"Remote",HD:"Half day off",P:"Off (PTO)"};
-const DAYVAL = {"":1,O:1,W:1,R:1,HD:0.5,P:0};
+/* availability only: where someone works, or why they are out, is not recorded */
+const CODES = {"":"Not marked (counts as available)",O:"Available",HD:"Half day",P:"Not available"};
+const TAG = {O:"✓",HD:"½",P:"✕"};
+const OLDCODE = {S:"P",W:"O",R:"O"};
+const DAYVAL = {"":1,O:1,HD:0.5,P:0};
 const INDIA = [
  ["2026-12-25","Christmas Day"],
  ["2027-01-26","Republic Day"],["2027-03-10","Id-ul-Fitr"],["2027-03-23","Holi"],["2027-03-26","Good Friday"],
@@ -260,7 +262,7 @@ function cleanStory(x){return {id:storyId(x.id),title:str(x.title,300),assignee:
  state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null)};}
 /* one sprint, validated; returns null for impossible dates so a bad record can't break the views */
 function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if(!start||!end||end<start||(parseIso(end)-parseIso(start))/864e5>400)return null;
- const att={};if(isObj(x.att))Object.keys(x.att).filter(okKey).forEach(pid=>{const row=x.att[pid];if(!isObj(row))return;const r={};Object.keys(row).forEach(d=>{const c=row[d]==="S"?"P":row[d];/* availability only: the reason for a day off isn't kept */if(ISO.test(d)&&typeof c==="string"&&c&&Object.prototype.hasOwnProperty.call(CODES,c))r[d]=c;});att[pid]=r;});
+ const att={};if(isObj(x.att))Object.keys(x.att).filter(okKey).forEach(pid=>{const row=x.att[pid];if(!isObj(row))return;const r={};Object.keys(row).forEach(d=>{const c=Object.prototype.hasOwnProperty.call(OLDCODE,row[d])?OLDCODE[row[d]]:row[d];/* older files: sick becomes not available; office, home and remote become available */if(ISO.test(d)&&typeof c==="string"&&c&&Object.prototype.hasOwnProperty.call(CODES,c))r[d]=c;});att[pid]=r;});
  const pct={};if(isObj(x.pct))Object.keys(x.pct).filter(okKey).forEach(k=>{const v=num(x.pct[k],null,0,100);if(v!=null)pct[k]=v;});
  const ap={};if(isObj(x.approvals))Object.keys(x.approvals).filter(okKey).forEach(k=>{const a=x.approvals[k];if(isObj(a))ap[k]={status:["approved","rejected"].includes(a.status)?a.status:"",note:str(a.note,300),by:str(a.by,80),at:typeof a.at==="string"&&!isNaN(Date.parse(a.at))?a.at:""};});
  return {id:sid(x.id),name:str(x.name,80)||"Sprint",start,end,goal:str(x.goal,300),goalStatus:["met","partly","missed"].includes(x.goalStatus)?x.goalStatus:"",goalNote:str(x.goalNote,300),
@@ -468,8 +470,8 @@ function staleTxt(a){return a===-1?"No stories pasted yet this sprint":a>=2?"Sto
 function leaveSummary(sp,m){let p=0,hd=0;const t=today();let offToday=false;
  workingDays(sp).forEach(d=>{const c=code(sp,m.id,d);if(c==="P"){p++;if(d===t)offToday=true;}if(c==="HD")hd++;});
  const sm=sp.attSum&&sp.attSum[m.id];if(sm){p+=sm.P||0;hd+=sm.HD||0;}
- const out=[];if(offToday)out.push(["Off today","c-bad"]);
- if(p)out.push(["Off "+p+"d","c-acc"]);if(hd)out.push(["Half day ×"+hd,"c-warn"]);
+ const out=[];if(offToday)out.push(["Not available today","c-bad"]);
+ if(p)out.push(["Not available "+p+"d","c-acc"]);if(hd)out.push(["Half day ×"+hd,"c-warn"]);
  const pct=pctFor(sp,m);if(pct!=100)out.push([pct+"% on team","c-warn"]);return out;}
 
 /* ---------- stories ---------- */
@@ -926,7 +928,7 @@ function viewEpics(){const map=Object.create(null);let any=false;
 
 /* ---------- help ---------- */
 const GLOSSARY=[
- ["% on team","The share of a person's working time that belongs to this team, for example 80% when they also support another team. Set a usual value on the Team page and override it for one sprint on the leave grid."],
+ ["% on team","The share of a person's working time that belongs to this team, for example 80% when they also support another team. Set a usual value on the Team page and override it for one sprint on the team calendar."],
  ["Added mid-sprint","A story that wasn't in the commitment. Headroom shows when it appeared and who opened it, and asks for an approval."],
  ["Approval","Your record that a mid-sprint addition was agreed. Exports have no approval field, so it lives in Headroom: Approved, Not approved or Not recorded. Only Approved counts as approved."],
  ["Archive (a person)","Hides someone who left the team from new sprints while keeping their leave, stories and numbers in past sprints. Restore brings them back."],
@@ -949,7 +951,7 @@ const GLOSSARY=[
  ["Confirmed leave","Each person's yes that their leave for a sprint is right, given under My sprint (or by the Scrum Master on the calendar). Today lists who hasn't confirmed, so capacity rests on checked leave instead of a spreadsheet."],
  ["Commitment, committed","The stories the team took on at sprint planning. Headroom takes them from the first paste of a sprint (or from the Created date when the first paste comes later). Reset commitment in the sprint settings if you pasted before planning was final."],
  ["Data format","The version of the saved data's structure. A copy of Headroom older than the data it opens switches to read-only so it can't damage it."],
- ["Day codes","On the leave grid: · working (not set), O office, W work from home, R remote, HD half day off, P off (PTO, for any reason). Grey days are public holidays."],
+ ["Availability","On the team calendar: ✓ available, ½ half day, ✕ not available (for any reason), · not marked, which counts as available. Grey days are public holidays."],
  ["Daily paste","Pasting the stories export once each sprint day. Headroom keeps a record per day (Day 1, Day 2 …), which builds the burndown, scope changes and test queue, and shows any missed day."],
  ["Data age","Working days since stories were last pasted for the current sprint. From 2 days the Dashboard warns and the team counts as at risk."],
  ["Dependency","A wait on another team or on someone outside, with an owner and a needed-by date. Shown on both teams' Blockers tabs and on Leadership → Dependencies."],
@@ -993,7 +995,7 @@ const GLOSSARY=[
  ["Team event","A workshop, town hall or offsite that takes hours from everyone on one day."],
  ["Today","The first Dashboard tab: the Scrum Master's morning checklist of today's paste, unconfirmed leave, who is out, approvals, requests from other teams, overdue blockers, overload, the test queue and the coming review."],
  ["Too big","A story with more points than half of one person's full sprint."],
- ["Team calendar","The sprint's leave grid, at the top of Dashboard → Capacity and on Team and leave. Pick a code and tap days, or use Off today. The Available row shows how many people are in each day."],
+ ["Team calendar","The sprint's team calendar, at the top of Dashboard → Capacity and on Team and leave. Pick a status and tap days, or use Not available today. The Available row shows how many people are in each day."],
  ["Unapproved","A mid-sprint addition without an Approved status."],
  ["Unassigned, not on team","A story with no owner, or whose owner's name isn't in the team list. Add the person, or add the spelling under Other names in exports."],
  ["Unplanned work","Incidents, support requests and other work that took time but isn't a story. Logged in hours under Dashboard → Unplanned work and compared with the reserve."],
@@ -1007,7 +1009,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
  if(sub.help==="glossary"){h+=`<div class="card"><h2>Glossary</h2><div class="row"><label for="helpQ" class="sr">Search the glossary</label><input id="helpQ" type="search" placeholder="Search, such as say/do" style="min-width:260px"><span class="muted small-t" id="helpN" aria-live="polite">${GLOSSARY.length} terms</span></div>
   <dl class="gl">${GLOSSARY.map(([t,d])=>`<div class="gl-item"><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl></div>`;}
  else if(sub.help==="calc"){h+=`<div class="card"><h2>Calculations</h2><p>Every number in Headroom comes from these rules. Examples use your current settings: ${fmt(st.focusHours)} focus hours a day, ${fmt(st.hoursPerPoint)} hours per point, ${st.sprintDays}-day sprints.</p>
-  <h3>Capacity</h3><p>Each working day has a value: 1 for working (not set, office, work from home, remote), 0.5 for a half day, 0 for a day off. Weekends and public holidays aren't working days.</p>
+  <h3>Capacity</h3><p>Each working day has a value: 1 for available (or not marked), 0.5 for a half day, 0 for not available. Weekends and public holidays aren't working days.</p>
   ${F("capacity hours = (sum over working days of (day value × focus hours − team event hours that day)\n                  × % on team\n                  − Scrum event hours × % on team × (days available ÷ working days))\n               × (1 − unplanned work reserve)\ncapacity points = capacity hours × points per hour")}
   <p>Points per hour is 1 ÷ hours per point (${fmt(st.hoursPerPoint)}) when points stand for hours. In relative mode it's learned from the team's last 6 finished sprints: points done ÷ capacity hours${st.estimation==="relative"?", currently "+fmt(pointsPerHour()*st.focusHours*st.sprintDays)+" points per full person-sprint for the selected team":""}.</p>
   <p>Example: a full sprint at 100% is ${st.sprintDays} × ${fmt(st.focusHours)} h = ${fmt(full)} h, which is ${fmt(fullP)} points. One day off takes off ${fmt(st.focusHours)} h, leaving ${fmt(full-st.focusHours)} h or ${fmt((full-st.focusHours)/st.hoursPerPoint)} points. At 80% on team the full sprint is ${fmt(fullP*0.8)} points.</p>
@@ -1077,7 +1079,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   ["How do we run Scrum of Scrums with this?","Each team raises blockers and waits on other teams under Dashboard → Blockers. In the meeting, open Leadership → Dependencies: go through anything red first, then new dependencies, and agree an owner and a needed-by date for each."],
   ["We have many teams. One file or one per team?","One per team, each in a folder only that team can open. Leaders and Scrum of Scrums watch all the files read-only, and each team watches the files of teams it depends on. One file for all teams is simpler, but then everyone can see every team's leave."],
   ["Does Headroom record why someone is off?","No. It records only availability: working, half day or off. Leadership sees hours off and counts of people over capacity, and names only if you turn that on in Settings → What leadership sees."],
-  ["Can people mark leave from their phone?","Phones can open Headroom but can't join a shared file. Ask people to message the Scrum Master, who marks it on the team calendar on the Dashboard: Off today is one tap."],
+  ["Can people mark leave from their phone?","Phones can open Headroom but can't join a shared file. Ask people to message the Scrum Master, who marks it on the team calendar on the Dashboard: Not available today is one tap."],
   ["Do we still need the capacity spreadsheet?","No. People mark their own leave under My sprint and confirm it at the start of each sprint; Today shows who hasn't. Unplanned days off go in the same day, from the calendar on the Dashboard."],
   ["Another team says they're waiting on us. What do we do?","It shows on your Blockers tab under Other teams waiting on you, and on Today. Accept with the date you can deliver by, or decline with a reason. The other team sees your answer."],
   ["How do I start a fresh sprint?","Click New sprint. It continues the numbering, starts the day after the last sprint and skips weekends and holidays. Then mark known leave and paste the export once planning is done."]];
@@ -1088,7 +1090,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <li><b>Add people.</b> Use full names as they appear in your Scrum tool. Set % on team for anyone shared with another team.</li>
   <li><b>Check Settings.</b> Focus hours, hours per point, sprint length, working week, holidays, the states that count as done, and your colours.</li>
   <li><b>Create a sprint.</b> New sprint: start date, length in working days and the sprint goal. Weekends and holidays are skipped.</li>
-  <li><b>Mark leave.</b> On the leave grid, pick a code, then tap days. Use Off today when someone is out unexpectedly.</li>
+  <li><b>Mark leave.</b> On the team calendar, pick a status, then tap days. Use Not available today when someone is out unexpectedly.</li>
   <li><b>Make it a daily rhythm.</b> Day 1: everyone opens My sprint, marks their leave and clicks "My leave is correct". Every sprint day: paste the export once. Every morning: the Scrum Master clears Dashboard → Today. This replaces the capacity spreadsheet.</li>
   <li><b>Paste your stories.</b> Export the sprint's stories (include Closed, Updated, Created and Opened by), paste them under Stories, check the columns and import. Paste again every day or two.</li>
   <li><b>Set your name.</b> Settings → You, so the change history and approvals show who did what.</li>
@@ -1102,7 +1104,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <tr><th>Leadership</th><td>All teams' current sprints: health, progress, load, scope changes, goals met and data age. Compare, Dependencies (the Scrum of Scrums board), Epics, Risks, and Download report.</td></tr>
   <tr><th>My sprint</th><td>For each team member: my stories, my load, my leave for this sprint and the next, and what I own.</td></tr>
   <tr><th>Dashboard</th><td>One team's sprint: Today (the morning checklist), Capacity (with the team calendar and the developer and QA split), Scope changes, Needs attention, Burndown and burnup, Unplanned work, Blockers, Retro and Plan next sprint.</td></tr>
-  <tr><th>Team and leave</th><td>Teams, people, the leave grid and team events.</td></tr>
+  <tr><th>Team and leave</th><td>Teams, people, the team calendar and team events.</td></tr>
   <tr><th>Stories</th><td>Paste or choose an export, match columns, import, and see the sprint's stories.</td></tr>
   <tr><th>Trends</th><td>The last 6 sprints: velocity, predictability, where mid-sprint work comes from, people, spillover and a sprint table.</td></tr>
   <tr><th>Settings</th><td>Your name, sharing, colours, capacity rules and sizing, states, holidays, what leadership sees, change history, backup and About.</td></tr>
@@ -1223,7 +1225,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  it(!unc.length,unc.length?`${unc.length} of ${team.length} haven't confirmed their leave for ${sp.name}`:`Everyone has confirmed their leave for ${sp.name}`,unc.length?"Waiting on: "+unc.map(m=>m.name).join(", ")+". They confirm under My sprint, or you can confirm for them on the calendar.":"Capacity is based on leave everyone has checked.","me","My sprint");
  const nx=nextSprintOf(sp);if(nx&&workDaysBetween(t,nx.start)<=5){const un2=team.filter(m=>!confirmed(nx,m));it(!un2.length,un2.length?`${un2.length} haven't confirmed leave for ${nx.name}`:`Leave confirmed for ${nx.name}`,un2.length?"Planning is close. Waiting on: "+un2.map(m=>m.name).join(", ")+".":"Ready for planning.","me","My sprint");}
  const out=team.filter(m=>{const c=code(sp,m.id,t);return c==="P"||c==="HD";});
- if(st==="active"&&wd.includes(t))items.push({ok:true,info:true,title:out.length?`Out today: ${out.map(m=>m.name+" ("+CODES[code(sp,m.id,t)].toLowerCase()+")").join(", ")}`:"Everyone is in today",detail:"From the team calendar.",go:"cap",goLabel:"Calendar"});
+ if(st==="active"&&wd.includes(t))items.push({ok:true,info:true,title:out.length?`Not fully available today: ${out.map(m=>m.name+" ("+CODES[code(sp,m.id,t)].toLowerCase()+")").join(", ")}`:"Everyone is available today",detail:"From the team calendar.",go:"cap",goLabel:"Calendar"});
  const sc=sp.committed?scope(sp):null,pend=sc?sc.a.filter(s=>!appr(sp,s.id).status):[];
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"scope","Scope changes");
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");
@@ -1254,9 +1256,9 @@ function viewMe(){const T=activeT();let h=banner();if(!T)return h+(EXT.length?`<
    <p style="margin-bottom:0"><button class="small primary" data-act="copyAsk">Copy message</button></p></div>`;}
  sprints.forEach(x=>{const days=sprintDays(x),c=confirmed(x,m);
   h+=`<div class="card"><h2>My leave in ${esc(x.name)} <span class="muted small-t">${niceDate(x.start)} – ${niceDate(x.end)}</span></h2>
-   <div class="row brush noprint" role="group" aria-label="What to mark" style="margin-bottom:10px"><span class="small-t muted">Pick, then tap days:</span>${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k||"Clear"} <span class="muted" style="font-weight:400">${k?CODES[k]:""}</span></button>`).join("")}</div>
+   <div class="row brush noprint" role="group" aria-label="What to mark" style="margin-bottom:10px"><span class="small-t muted">Pick, then tap days:</span>${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k?TAG[k]+" "+CODES[k]:"Clear"}</button>`).join("")}</div>
    <div class="scroll"><table class="att"><thead><tr>${days.map(d=>`<th class="${d.holiday?"hol":""} ${d.date===t?"today":""}">${dayLabel(d.date)}</th>`).join("")}</tr></thead><tbody><tr>${days.map(d=>{if(d.holiday)return `<td class="hol" title="${esc(d.holiday)}">Hol</td>`;const cd=code(x,m.id,d.date);
-    return `<td class="${d.date===t?"today":""}"><button class="code-${esc(cd)}" data-act="myCell" data-s="${esc(x.id)}" data-d="${d.date}" aria-label="${esc(dayLabel(d.date)+": "+(CODES[cd]||""))}">${esc(cd)||"·"}</button></td>`;}).join("")}</tr></tbody></table></div>
+    return `<td class="${d.date===t?"today":""}"><button class="code-${esc(cd)}" data-act="myCell" data-s="${esc(x.id)}" data-d="${d.date}" aria-label="${esc(dayLabel(d.date)+": "+(CODES[cd]||""))}">${TAG[cd]||"·"}</button></td>`;}).join("")}</tr></tbody></table></div>
    <div class="row" style="margin-top:10px">${ro()?`<span class="muted small-t">${esc(ownerAsk())} to change your leave or confirm it.</span>`:""}${ro()?"":c?`<span class="chip c-ok" style="margin:0">Confirmed ${esc(new Date(x.confirm[m.id]).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</span><button class="small" data-act="unconfirm" data-s="${esc(x.id)}">Change</button>`:`<button class="primary" data-act="confirmMe" data-s="${esc(x.id)}">My leave for ${esc(x.name)} is correct</button>`}${ro()&&c?`<span class="chip c-ok" style="margin:0">Confirmed</span>`:""}</div></div>`;});
  h+=`<div class="card"><h2>My stories in ${esc(sp.name)}</h2>${mine.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Points</th><th>State</th></tr></thead><tbody>${mine.map(s=>`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${doneBy(s,sp)?' <span class="chip c-ok">done</span>':inTest(s)?' <span class="chip c-acc">in test</span>':""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted" style="margin:0">No stories assigned to you in the last paste.</p>`}</div>`;
  if(isQA(m)){const q=liveStories(sp).filter(inTest),c2=suToTest(sp);h+=`<div class="card"><h2>Waiting for test</h2>${q.length?q.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts · ${esc(s.state)}</div>`).join(""):`<p class="muted" style="margin:0">Nothing waiting.</p>`}${c2.length?`<h3>Coming, from today's stand-up</h3>${c2.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts</div>`).join("")}`:""}</div>`;}
@@ -1527,20 +1529,20 @@ function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT(
 function leaveGrid(sp,full){const t=today(),days=sprintDays(sp),team=activeTeam(),n=team.length;
  let h=`<div class="card"><h2>${full?"Leave and attendance":"Team calendar"} · ${esc(sp.name)}</h2>
   <div class="row brush noprint" role="group" aria-label="What to mark" style="margin-bottom:10px"><span class="small-t muted">Pick, then tap days:</span>
-  ${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k||"Clear"} <span class="muted" style="font-weight:400">${k?CODES[k]:""}</span></button>`).join("")}</div>`;
+  ${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k?TAG[k]+" "+CODES[k]:"Clear"}</button>`).join("")}</div>`;
  if(!n)return h+`<p class="muted" style="margin:0">Add people under Team and leave first.</p></div>`;
  h+=`<div class="scroll"><table class="att"><thead><tr><th class="name">Person</th>${days.map(d=>`<th class="${d.holiday?"hol":""} ${d.date===t?"today":""}" title="${esc(d.holiday||"")}">${dayLabel(d.date)}</th>`).join("")}${full?"<th>% this sprint</th>":""}<th>Capacity</th><th></th></tr></thead><tbody>`;
  team.forEach(m=>{h+=`<tr><td class="name">${esc(m.name)}</td>`;
   days.forEach(d=>{if(d.holiday){h+=`<td class="hol" title="${esc(d.holiday)}">Hol</td>`;return;}const c=code(sp,m.id,d.date);
-   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}" aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||""))}">${esc(c)||"·"}</button></td>`;});
+   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}" aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||""))}">${TAG[c]||"·"}</button></td>`;});
   const ov=sp.pct&&sp.pct[m.id]!=null?sp.pct[m.id]:"";
   if(full)h+=`<td><input type="number" min="0" max="100" step="5" aria-label="Percent this sprint for ${esc(m.name)}" placeholder="${esc(m.pct==null?100:m.pct)}" value="${esc(ov)}" data-act="spct" data-id="${esc(m.id)}" style="width:70px"></td>`;
   h+=`<td style="white-space:nowrap;padding:4px 8px">${fmt(capPts(sp,m))} pts<div class="muted small-t">${fmt(capHours(sp,m))} h</div></td>
-  <td><div class="row" style="flex-wrap:nowrap">${t>=sp.start&&t<=sp.end&&!holidayMap()[t]&&S.settings.workWeek.includes(parseIso(t).getDay())?`<button class="small" data-act="offToday" data-id="${esc(m.id)}">${code(sp,m.id,t)==="P"?"Undo off":"Off today"}</button>`:""}${confirmed(sp,m)?`<span class="chip c-ok" title="Leave confirmed">✓ confirmed</span>`:`<button class="small" data-act="confirmFor" data-id="${esc(m.id)}" title="Confirm ${esc(m.name)}'s leave for this sprint">Confirm</button>`}</div></td></tr>`;});
+  <td><div class="row" style="flex-wrap:nowrap">${t>=sp.start&&t<=sp.end&&!holidayMap()[t]&&S.settings.workWeek.includes(parseIso(t).getDay())?`<button class="small" data-act="offToday" data-id="${esc(m.id)}">${code(sp,m.id,t)==="P"?"Mark available":"Not available today"}</button>`:""}${confirmed(sp,m)?`<span class="chip c-ok" title="Leave confirmed">✓ confirmed</span>`:`<button class="small" data-act="confirmFor" data-id="${esc(m.id)}" title="Confirm ${esc(m.name)}'s leave for this sprint">Confirm</button>`}</div></td></tr>`;});
  /* people available each day; a thin day shows in red */
  h+=`<tr><th class="name">Available</th>${days.map(d=>{if(d.holiday)return `<td class="hol">–</td>`;const a=sum(team,m=>DAYVAL[code(sp,m.id,d.date)]??1);const low=a<n*0.6;
    return `<td class="${d.date===t?"today":""}" style="font-size:12px;font-weight:600;${low?"color:var(--bad);background:var(--bad-bg)":""}" title="${esc(fmt(a)+" of "+n+" people")}">${fmt(a)}/${n}</td>`;}).join("")}${full?"<td></td>":""}<td style="white-space:nowrap;padding:4px 8px;font-weight:600">${fmt(sum(team,m=>capPts(sp,m)))} pts</td><td class="small-t">${team.filter(m=>confirmed(sp,m)).length}/${n} confirmed</td></tr>`;
- h+=`</tbody></table></div><p class="muted small-t" style="margin-bottom:0">· = working (not set). O, W and R count as working, HD as half a day, Off as zero. Grey days are public holidays. The Available row turns red when fewer than 60% of people are in. Each working day gives ${fmt(S.settings.focusHours)} focus hours${S.settings.estimation==="relative"?"; points per hour are learned from finished sprints":"; "+fmt(S.settings.hoursPerPoint)+" hours = 1 point"}.</p></div>`;
+ h+=`</tbody></table></div><p class="muted small-t" style="margin-bottom:0">✓ available counts as a full day, ½ half day as half, ✕ not available as zero, and · not marked as available. Grey days are public holidays. The Available row turns red when fewer than 60% of people are in. Each working day gives ${fmt(S.settings.focusHours)} focus hours${S.settings.estimation==="relative"?"; points per hour are learned from finished sprints":"; "+fmt(S.settings.hoursPerPoint)+" hours = 1 point"}.</p></div>`;
  return h;}
 /* new sprint and edit sprint forms */
 function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b)=>a.end<b.end?1:-1)[0];
@@ -2066,7 +2068,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "brush":brush=b.dataset.k;render();break;
  case "cell":{const id=b.dataset.id,d=b.dataset.d;sp.att[id]=sp.att[id]||{};const cur=sp.att[id][d]||"";const nv=cur===brush?"":brush;if(nv)sp.att[id][d]=nv;else delete sp.att[id][d];
    /* someone else changed this person's planned leave: they should check it again */
-   if(sp.confirm&&sp.confirm[id]&&(["P","HD"].includes(cur)||["P","HD"].includes(nv)))delete sp.confirm[id];logChange("Updated the leave grid for "+sp.name);save();render();
+   if(sp.confirm&&sp.confirm[id]&&(["P","HD"].includes(cur)||["P","HD"].includes(nv)))delete sp.confirm[id];logChange("Updated the team calendar for "+sp.name);save();render();
    const nb=document.querySelector(`[data-act="cell"][data-id="${CSS.escape(id)}"][data-d="${CSS.escape(d)}"]`);if(nb)nb.focus();break;}
  case "offToday":{const id=b.dataset.id,t=today();sp.att[id]=sp.att[id]||{};if(sp.att[id][t]==="P")delete sp.att[id][t];else sp.att[id][t]="P";logChange("Updated today's attendance");save();render();break;}
  case "addEvent":{const d=$("#evd").value,l=$("#evl").value.trim(),hh=parseFloat($("#evh").value);if(!d||!l||!(hh>0)){msg={err:"Enter a date inside the sprint, a name and the hours."};render();return;}

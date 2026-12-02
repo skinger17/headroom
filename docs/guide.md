@@ -45,7 +45,7 @@ A team is off track when more than 25% of its commitment is behind the ideal bur
 
 ### Capacity from real attendance
 
-Add your team on the page, then mark availability on a 10-day grid: office, work from home, remote, half day or off. An unplanned day off is one tap ("Off today"). Headroom records only whether someone is working, never why they're off. The same calendar sits at the top of the Dashboard, with an Available row showing how many people are in each day. Public holidays come off automatically, and you can set a person's share of time on the team (80% if they split time with another team) or add a town hall that takes two hours from everyone.
+Add your team on the page, then mark each day on a 10-day calendar as Available, Half day or Not available. A day nobody marks counts as available. An unplanned absence is one tap ("Not available today"). Headroom records only whether someone is available, never where they work or why they're out. The same calendar sits at the top of the Dashboard, with an Available row showing how many people are in each day. Public holidays come off automatically, and you can set a person's share of time on the team (80% if they split time with another team) or add a town hall that takes two hours from everyone.
 
 ### Capacity against allocation
 
