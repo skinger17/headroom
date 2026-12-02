@@ -12,6 +12,12 @@ def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok)))
     print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail and not ok else ""))
 
+async def until(pg, expr, secs=5):
+    for _ in range(int(secs*20)):
+        if await pg.evaluate(expr): return True
+        await asyncio.sleep(0.05)
+    return False
+
 async def page(browser, errors):
     pg = await browser.new_page(viewport={"width": 1280, "height": 900})
     pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -41,7 +47,7 @@ async def main():
         check("'just me' opens the setup guide", await pg.locator("#wz-team").count() == 1)
         await pg.reload()
         check("the setup screen doesn't come back after a choice", await pg.locator("[data-act=setupLocal]").count() == 0)
-        await pg.evaluate("localStorage.clear()"); await pg.reload()
+        await pg.evaluate("(async()=>{localStorage.clear();await new Promise(r=>{const q=indexedDB.deleteDatabase('headroom');q.onsuccess=q.onerror=q.onblocked=()=>r();});})()"); await pg.reload()
         await pg.click("[data-act=setupDemo]")
         check("sample data has three teams", await pg.evaluate("S.teams.length") == 3)
         for tab in ["Leadership","Dashboard","Team and leave","Stories","Trends","Settings","Help"]:
@@ -72,10 +78,42 @@ async def main():
         pg2 = await page(b, errors); await pg2.click("[data-act=setupDemo]")
         await pg2.evaluate("localStorage.setItem('headroom.v1.app','1.0.0')"); await pg2.reload()
         check("update keeps all teams", await pg2.evaluate("S.teams.length") == 3)
-        check("update keeps a pre-update copy", await pg2.evaluate("!!localStorage.getItem('headroom.v1.before-update')"))
+        await until(pg2,"!!beforeUpdate()")
+        check("update keeps a pre-update copy", await pg2.evaluate("beforeUpdate().from") == "1.0.0")
+        check("the pre-update copy lives in the database, not localStorage", await pg2.evaluate("!localStorage.getItem('headroom.v1.before-update')"))
         await pg2.evaluate("(()=>{const d=JSON.parse(localStorage.getItem('headroom.v1'));d.version=99;localStorage.setItem('headroom.v1',JSON.stringify(d));})()")
         await pg2.reload(); await pg2.click("nav >> text=Team and leave"); await pg2.locator("[data-act=offToday] >> nth=0").click()
         check("newer data stays untouched", await pg2.evaluate("JSON.parse(localStorage.getItem('headroom.v1')).version") == 99)
+
+        # storage: the browser database keeps the data when localStorage is cleared or too small
+        st = await page(b, errors); await st.click("[data-act=setupDemo]")
+        await until(st,"STORE.ready&&!STORE.writing")
+        await st.evaluate("localStorage.removeItem('headroom.v1');localStorage.removeItem('headroom.v1.at')"); await st.reload()
+        await until(st,"STORE.ready&&S.teams.length===3")
+        check("data comes back from the database when localStorage is cleared", await st.evaluate("S.teams.length") == 3)
+        await st.evaluate("(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='headroom.v1')throw new Error('QuotaExceededError');return o.call(this,k,v);};S.teams[0].name='Big team';save();})()")
+        await until(st,"STORE.lsFull&&!STORE.writing")
+        check("a save too big for localStorage still lands in the database", await st.evaluate("!localStorage.getItem('headroom.v1')&&!msg"))
+        await st.reload(); await until(st,"STORE.ready")
+        check("the newer database copy wins on reload", await st.evaluate("S.teams[0].name") == "Big team")
+        # two tabs while localStorage is full: the second tab hears about the save through the database
+        ctx = await b.new_context(); t1 = await ctx.new_page(); t2 = await ctx.new_page()
+        for t in (t1, t2): t.on("pageerror", lambda e: errors.append(str(e)))
+        await t1.goto(APP); await t1.click("[data-act=setupDemo]"); await until(t1,"STORE.ready&&!STORE.writing")
+        await t2.goto(APP); await until(t2,"STORE.ready&&S.teams.length===3")
+        await t1.evaluate("(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='headroom.v1')throw new Error('QuotaExceededError');return o.call(this,k,v);};S.teams[0].name='From tab one';save();})()")
+        check("another tab picks up a save that only reached the database", await until(t2,"S.teams[0].name==='From tab one'"))
+        await t2.evaluate("indexedDB.deleteDatabase('headroom')"); await t2.wait_for_timeout(300); await t2.reload(); await t2.wait_for_timeout(600)
+        check("missing saved data shows an error, not an empty app", await t2.evaluate("!STORE.ready&&!!document.querySelector('[data-act=storeFresh]')"))
+        check("and nothing was saved over it", await t2.evaluate("!localStorage.getItem('headroom.v1')"))
+        await t2.evaluate("(async()=>{await kvSet('data',{json:JSON.stringify(S),at:1});})()")
+        await t2.evaluate("localStorage.setItem('headroom.v1.keepOld','1');localStorage.removeItem('headroom.v1.at')"); await t2.reload(); await until(t2,"STORE.ready")
+        await t2.evaluate("S.teams.push(newTeam('Fresh'));save()"); await until(t2,"!STORE.writing&&STORE.hasOld")
+        check("starting fresh sets the old copy aside instead of overwriting it", await t2.evaluate("(async()=>!!(await kvGet('data-old')))()"))
+        await ctx.close()
+        await st.evaluate("eraseAll()"); await st.wait_for_timeout(400); await st.reload(); await until(st,"STORE.ready")
+        check("erase everything empties the database too", await st.evaluate("S.teams.length") == 0)
+        await st.close()
 
         # two browsers sharing one file
         FILE = {"text": "", "mod": 0}
@@ -367,7 +405,7 @@ async def main():
         check("the change history can be cleared", await D.evaluate("S.log.length") == 1)
         await D.evaluate("localStorage.setItem('headroom.v1.before-update','{}');localStorage.setItem('headroom.v1.me','Sam')")
         await D.click("[data-act=reset]"); await D.wait_for_timeout(400)
-        left = await D.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('headroom.v1.')&&k!=='headroom.v1.setup'&&k!=='headroom.v1.app')")
+        left = await D.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('headroom.v1.')&&k!=='headroom.v1.setup'&&k!=='headroom.v1.app'&&k!=='headroom.v1.at')")
         check("Erase everything leaves nothing behind", await D.evaluate("S.teams.length===0") and not left, str(left))
 
         # crafted ids can't reach Object.prototype
