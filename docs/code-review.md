@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.7.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 and 2.7.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.8.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0, 2.7.0 and 2.8.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
 
 ## Security
 
@@ -34,6 +34,13 @@ Current to version 2.7.0. This document replaces the separate 2.5.0 review: ever
 | Hidden features | Parts of switched-off features still showed or still counted: requests from other teams with dependencies off, the QA item with testers off, the unplanned-work reserve with that feature off, and the Leadership tab reached from another route. | Each is now checked against its switch. A tab or sub-tab that's switched off is never shown. |
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
+
+## Availability and Leadership cards (2.8.0)
+
+- The day codes are now Available (O), Half day (HD) and Not available (P). `wrap()` maps the old W and R to O and S to P through `OLDCODE`, a lookup checked with `hasOwnProperty`, so an unknown value is dropped, never trusted.
+- Stored codes did not change, so a 2.7.0 copy can still read a 2.8.0 file and the data format stays at 6.
+- The calendar shows ✓, ½ and ✕ from the fixed `TAG` map. Codes are limited to the `CODES` keys on load, and the full label stays in each cell's aria-label.
+- Leadership team cards render only numbers and fixed labels; the one free-text line (the health reasons) goes through `esc()` as before.
 
 ## Availability, stand-up and Product Owner view (2.7.0)
 
