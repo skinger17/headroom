@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BAZZwADaVvvLPzC318Likg4vmjWYQHNXZNbyob3U08k='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VPabJYh65jUDFJQ0U1eKlS70WGJeBgBAh5kN7rEIeR8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -130,7 +130,7 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
 @media (max-width:1400px){header h1 .tag{display:none}}
 @media (max-width:1100px){nav button span{display:none}nav button{padding:8px}}
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
-@media print{header nav,header button,.noprint{display:none}}
+@media print{header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr{break-inside:avoid}h2,h3{break-after:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -949,7 +949,8 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
    r.lateBlockers.forEach(b=>rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-bad" style="margin:0">${b.kind==="impediment"?"Impediment "+bAge(b)+" days":"Overdue dependency"}</span></td><td>${esc(b.text)}</td><td>${esc(bWho(b)||"")}</td></tr>`);
    if(r.age>=2||r.age===-1)rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-warn" style="margin:0">Data out of date</span></td><td>${esc(staleTxt(r.age))}</td><td>${esc(sp.name)}</td></tr>`;
    r.oldActs.forEach(a=>rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-warn" style="margin:0">Retro action open ${actionAge(a)} sprints</span></td><td>${esc(a.text)}</td><td>${esc(!NM?"":a.owner==="team"?"Whole team":(member(a.owner)||{}).name||"No owner")}</td></tr>`);
-   const prev=S.sprints.filter(p=>p.start<sp.start);liveStories(sp).filter(s=>stState(s)==="open").forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-warn" style="margin:0">Carried over ×${n}</span></td><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)} pts · ${esc(NM?(member(s.pid)||{}).name||s.assignee||"–":"")}</td></tr>`;});});});
+   const prev=S.sprints.filter(p=>p.start<sp.start);liveStories(sp).filter(s=>stState(s)==="open").forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-warn" style="margin:0">Carried over ×${n}</span></td><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)} pts${NM?" · "+esc((member(s.pid)||{}).name||s.assignee||"–"):""}</td></tr>`;});
+   liveStories(sp).filter(isBlocked).forEach(s=>rows+=`<tr><td>${esc(r.T.name)}</td><td><span class="chip c-bad" style="margin:0">Blocked in the Scrum tool</span></td><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)} pts${s.state?" · "+esc(s.state):""}</td></tr>`);});});
   h+=`<div class="card"><h2>Risks across teams</h2>${rows?`<div class="scroll"><table><thead><tr><th>Team</th><th>Risk</th><th>What</th><th>Detail</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="muted" style="margin:0">No unapproved additions, overloaded people or carried-over stories right now.</p>`}</div>`;}
  else if(!["deps","epics","companies"].includes(sub.lead)){h+=`<div class="grid teams">`;R.forEach(r=>{const L=r.level>=0?LEVEL[r.level]:null;
   if(!r.sp){h+=`<div class="card tcard"><h2>${esc(r.T.name)}</h2><p class="muted">No sprint yet.</p><button class="small" data-act="openTeam" data-id="${esc(r.T.id)}">Open team</button></div>`;return;}
