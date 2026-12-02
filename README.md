@@ -8,6 +8,37 @@ Your data stays in your browser on your computer. Headroom makes no network call
 
 ![Headroom leadership view with three sample teams](docs/dashboard.png)
 
+## Why Headroom, when your tool already has reports
+
+ServiceNow, Jira and Azure DevOps all ship sprint reports: burndown, velocity, committed against completed. Those reports know what happened to the stories. What they mostly don't know is who was actually there to do the work, and that is where sprint plans go wrong.
+
+Headroom sits on top of the tool you already use. You paste its export, and Headroom adds the parts the reports leave to a spreadsheet or to memory.
+
+**Capacity from real attendance.** Each person's capacity comes from the days they are actually in: planned leave, sick days marked on the day, half days, public holidays, part-time percentages, team events and Scrum meetings. It is worked out per person and per day, and it moves as the sprint does: when someone calls in sick, the dashboard shows who is now overloaded and who has room.
+
+**How each tool handles capacity out of the box (from their documentation, December 2026):**
+
+| | Capacity unit | Individual leave | Updated during the sprint |
+|---|---|---|---|
+| ServiceNow Agile 2.0 | One group figure in story points per sprint | Adjusted by hand before the sprint starts | No: capacity is fixed once the sprint begins |
+| Jira | Velocity from past sprints; a team capacity figure in Plans (premium) | Not in the velocity chart; Plans capacity is adjusted by hand | By hand |
+| Azure DevOps | Hours per person per day | Planned days off per person | Yes, by a project or team administrator |
+| **Headroom** | Hours per person, converted to points | Planned leave, sick days, half days, holidays, part-time | Yes, by anyone on the team; each person can also confirm their own leave |
+
+**No admin rights, licence or configuration.** Changing reports or capacity settings in these tools usually needs an administrator, and some dashboards need extra licences or content packs. Headroom needs a browser and an export, so a Scrum Master can start the same day.
+
+**What you get that the standard reports don't show**
+
+- Who added work mid-sprint, whether it was approved, and how much of the commitment it ate.
+- Sprint health judged on the open work against the time people have left. A team that usually finishes late in the sprint isn't flagged on day three.
+- Say/do and spillover over several sprints, with the stories that keep coming back.
+- A 15-minute stand-up timer with one-tap updates per story, and blockers raised there land on the dashboard straight away.
+- Retro suggestions built from the sprint's own data, each with its evidence, and a check later on whether the action made a difference.
+- Dependencies between teams, accepted or declined with a promised date, for the Scrum of Scrums.
+- One leadership view across several teams, even when they use different tools, plus a comparison by company when several vendors staff one program.
+
+**What Headroom is not.** It doesn't replace your tool, which stays the system of record for stories. It reads an export rather than connecting live, so someone pastes it once a day; the Today checklist reminds them. Use its numbers to start a conversation in the team. They aren't built to rank people.
+
 ## What it does
 
 ### Set up for your team in three steps
