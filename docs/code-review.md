@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.8.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0, 2.7.0 and 2.8.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.9.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.9.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
 
 ## Security
 
@@ -34,6 +34,16 @@ Current to version 2.8.0. This document replaces the separate 2.5.0 review: ever
 | Hidden features | Parts of switched-off features still showed or still counted: requests from other teams with dependencies off, the QA item with testers off, the unplanned-work reserve with that feature off, and the Leadership tab reached from another route. | Each is now checked against its switch. A tab or sub-tab that's switched off is never shown. |
 | Setup guide | "Skip for now" silently turned off five features. The guide could rename a team to an existing name. Run while viewing a watched team, its buttons were hidden. | Skip keeps every feature on, duplicate names are refused, and the guide always works on your own settings. |
 | Retro rules | "Ran over 15 minutes on N of M days" counted records, not days. | It now counts days. |
+
+## Storage in the browser's database (2.9.0)
+
+- IndexedDB (database `headroom`, store `kv`) holds the data as `{json, at}`, the last-synced base for the three-way merge, and the pre-update copy. localStorage keeps a copy of the data while it fits, plus the save time in `headroom.v1.at`. At start-up the newer copy wins.
+- When localStorage is full, the copy there is removed and only the save time stays. Saves go to the database, and a BroadcastChannel tells other tabs, because localStorage change events stop firing in that state.
+- If localStorage has a save time but no data, and the database can't be read or has no copy, start-up stops with an error card. It never shows an empty app that could save over the real data. "Start with empty data" sets the unread copy aside as `data-old`, which can be downloaded from Settings, instead of overwriting it.
+- Database transactions reject on abort as well as error. Opening the database times out after 4 seconds, and a failed open is retried on the next call. The connection closes on `versionchange` so another tab can delete or upgrade the database.
+- A `beforeunload` prompt appears only when the data lives in the database alone and a write is still pending.
+- `navigator.storage.persist()` is requested once there is a team. Settings shows usage and whether the browser agreed.
+- An independent review found two critical and three important issues in the first version: a failed read at start-up could lead to an empty save over real data, two tabs could overwrite each other silently in the full-storage state, aborted writes left saves stuck, an open could hang, and the last edit could be lost on close. A second review found that "Start with empty data" could overwrite the unread copy. All are fixed and covered by tests.
 
 ## Availability and Leadership cards (2.8.0)
 
