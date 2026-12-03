@@ -14,7 +14,11 @@ def check(name, ok, detail=""):
 
 async def until(pg, expr, secs=5):
     for _ in range(int(secs*20)):
-        if await pg.evaluate(expr): return True
+        try:
+            if await pg.evaluate(expr): return True
+        except Exception as e:
+            # a reload started by another tab can land mid-check; keep polling the new page
+            if "context was destroyed" not in str(e) and "navigat" not in str(e).lower(): raise
         await asyncio.sleep(0.05)
     return False
 
@@ -776,6 +780,7 @@ async def main():
         blob = raw["ls"] + "".join(v["text"] for v in raw["all"].values())
         check("with the lock on, no team member's name can be read from browser storage", not any(n in blob for n in names), [n for n in names if n in blob])
         check("another open tab follows the lock and asks for the passphrase", await until(L2, "!!document.querySelector('#lockPass')", 10))
+        await L2.close()
         await L1.reload()
         ok = await until(L1, "!!document.querySelector('#lockPass')"); body = await L1.inner_text("body")
         check("after a reload the app asks for the passphrase and shows no data", ok and not any(n in body for n in names))
