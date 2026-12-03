@@ -1,6 +1,8 @@
 """Import torture: messy ServiceNow/Excel exports pasted into a fresh sprint."""
 import asyncio, time, json
 from playwright.async_api import async_playwright
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from common import PAGE, PAGE_FILE, LAUNCH, OUT, ROOT
 
 H = "Number\tShort description\tAssigned to\tStory points\tState\tCreated"
 def rows(n, sep="\t", start=1):
@@ -34,11 +36,11 @@ SETUP = """(()=>{S.teams=[];const T=newTeam('Torture');S.teams.push(T);S.active=
 async def main():
     out = []
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+        b = await p.chromium.launch(**LAUNCH)
         for name, text, expect in [c for c in CASES if len(__import__("sys").argv)<2 or c[0].startswith(__import__("sys").argv[1])]:
             pg = await b.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-            await pg.goto("file:///home/claude/headroom/Headroom.html")
+            await pg.goto(PAGE)
             await pg.click("[data-act=setupDemo]")
             await pg.evaluate(SETUP)
             await pg.fill("#sn", "S1"); await pg.fill("#ss", await pg.evaluate("addDays(today(),-3)")); await pg.fill("#sl", "10"); await pg.click("[data-act=createSprint]")
@@ -66,6 +68,7 @@ async def main():
             print(("PASS " if ok else "FAIL ") + f"{name}: {got}/{expect} stories, {dt:.2f}s, points {pts} {('ERR '+errs[0]) if errs else ''} {bad or ''} {'' if ok else msgs[:240]}", flush=True)
             await pg.close()
         await b.close()
-    json.dump(out, open("/home/claude/qa/imports.json", "w"), indent=1)
+    json.dump(out, open(str(OUT / "imports.json"), "w"), indent=1)
+    sys.exit(0 if all(o["ok"] for o in out) else 1)
 
 asyncio.run(main())

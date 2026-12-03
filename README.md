@@ -88,7 +88,7 @@ Settings → About has a Send feedback link. It opens a new issue on this reposi
 
 ## Contributing
 
-Issues and pull requests are welcome. Run the tests in `tests/` before sending one; see `tests/README.md`. The source is in `src/`: the page shell, CSS files and JavaScript files split by area. Edit those, then run `python3 tools/build.py`, which joins them into the single `Headroom.html` and updates the hash in its security policy. It uses only Python's standard library. `Headroom.html` stays in the repository, so anyone can still download one file and run it with no install; the tests fail if it doesn't match `src/`. Please don't include real team data in issues or screenshots.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the repository is laid out, how to build `Headroom.html` from `src/`, and how to run the tests. Please don't include real team data in issues or screenshots. Report security problems privately; see [SECURITY.md](SECURITY.md). What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

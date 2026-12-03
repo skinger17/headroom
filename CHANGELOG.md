@@ -1,0 +1,169 @@
+# Changelog
+
+What changed in each release of Headroom. The same notes show inside the app after an update.
+This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
+Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
+
+## 2.11.0
+
+- Leadership opens with a summary: how many teams are on track, work done against time gone, which way each team is moving, and a short list of decisions and help needed, each naming the team and the next step.
+- Compare has a scorecard with trends, plus labelled charts for load, work done, say/do and spillover. Risks are grouped into needs a decision, delivery at risk and follow-up, with a suggested next step for each.
+- Dependencies shows who waits on whom. Companies and Epics use clearer bars.
+- The downloaded report is a sectioned pack for leaders. It prints in colour on A4 landscape with page numbers.
+- Health rules: choose when numbers turn amber or red under Settings → Health rules, or let Headroom suggest them from your last sprints. Nothing changes until you click Use these.
+- Will Headroom work here? Settings checks what this browser and computer allow, such as saving data and sharing a team file, and says what to do about anything missing.
+- With names hidden, the names of people on your teams are also hidden in typed text such as blockers and retro actions.
+- Fixes: odd company or epic names no longer break the Companies tab or the report, the Team tab fits a phone screen, and two low-contrast labels are easier to read.
+
+## 2.10.1
+
+- Export date: add an Export date column (or pick the date) and Headroom treats the export as that day's data, so the sprint's first-day export counts as day one. An older export only fills in history.
+- One export for several teams: a Team or module column lets each team take only its own rows, and the choice is remembered.
+- Points from drop-downs: labels such as Med (4) are read as 4; set others under Settings → States → Point labels. Values that can't be read are listed before import.
+- Blocked stories from the state or a Blocked column show in Today, Needs attention, the stand-up and the summary, with Track as a blocker.
+- People: find them by name, move them to another team, or add them to a second team with their % split. A warning shows when someone's total is over 100%.
+
+## 2.10.0
+
+- Trade-off on approval: approving work added mid-sprint asks what makes room for it, a story moved out or the risk accepted, and records the answer.
+- Sprint summary: one button on the Dashboard gives plain text to paste into an email or chat. People's names are left out unless your privacy setting allows them.
+- A security fact sheet for IT teams (docs/security.md in the repository).
+- The About screen names the author.
+
+## 2.9.0
+
+- Safer storage: your data now lives in the browser's database, which holds far more than the old 5 MB limit. Existing data moves over on its own.
+- Headroom asks the browser not to clear your data, and Settings → Your data shows how much space is used.
+- If the saved data can't be read when Headroom opens, it stops with a message instead of starting empty, so nothing gets overwritten.
+- Two open tabs keep each other up to date.
+
+## 2.8.0
+
+- Simpler availability: Available, Half day or Not available. Office, work from home and remote are now one status, and older data converts on load.
+- One tap marks someone Not available today.
+- Leadership team cards are easier to scan: the reason for each status sits at the top, with a progress bar against sprint time, gauges for load, say/do and goals, and tiles that turn amber or red when something needs attention.
+
+## 2.7.0
+
+- Availability only: a day is working, half day or off, and the reason for a day off is never recorded. Older data keeps the day off and drops the reason.
+- Data format 6: everyone sharing a file should update together.
+- Faster stand-up: one tap per story (on track, same as yesterday, moving to test, done, needs help, blocked) with an optional note.
+- Product Owner view: the sprint goal's health, additions waiting for a decision with one-click approval, progress by epic and stories at risk of carrying over.
+- Testers see stories reported "moving to test" at the stand-up before the next paste. Roles come from a short list.
+- My sprint uses neutral wording when someone has more work than capacity, and people viewing the owner's file can copy a ready message to ask for a change.
+- Dependencies on people outside Headroom can carry a promised date and turn red when it's missed.
+- Leadership → Compare shows say/do per team over the last six sprints.
+- Settings → Keeping data trims day-by-day availability after 6, 12 or 24 months and keeps the totals.
+
+## 2.6.1
+
+- Settings → About links to the latest release and has a Send feedback link (it opens a GitHub issue with only the version filled in).
+- Sample data now uses neutral teams: Payments, Mobile and Platform.
+
+## 2.6.0
+
+- Setup guide: three short steps with tips on first use: your team and sizing, the features you need, and what to do next.
+- Features: switch stand-up, testers, retro suggestions, unplanned work, leadership, dependencies, companies and epics on or off at any time. Off only hides; data stays.
+- Daily stand-up: a 15-minute timer with a fair share per person, by person or by walking the board, one-tap updates, and blockers raised on the spot. Stand-ups also feed the retro suggestions.
+- A logo, tab icons and a favicon.
+- Data format 5: everyone sharing a file should update together. Fields from newer versions are now kept.
+
+## 2.5.0
+
+- Delete anything: people and teams (type the name to confirm), blockers, the change history and the pre-update copy. Archive is still there to keep history. Erase everything now removes every trace in the browser.
+- Security: a strict policy blocks all network access and any script but Headroom's own; file sizes are capped; settings and form values are checked against fixed lists.
+- Data format 4: deletes are remembered, so another copy of a shared file can't bring a deleted person, team or sprint back. Everyone sharing a file should update together.
+- Faster with many teams and sprints, and comments throughout the code.
+
+## 2.4.0
+
+- Data format 3: everyone sharing a file should update; older copies stop syncing instead of dropping companies. Fields from future versions are now kept by this one.
+- Company per person, for programs where several companies supply people.
+- Leadership → Companies compares them on promised against available capacity, spare capacity, say/do, spillover, late finishes and blockers, as company totals only.
+
+## 2.3.0
+
+- The first stories paste fills an empty team from Assigned to, with names cleaned up and the export spelling kept. Untick anyone who isn't on the team; unticked names are remembered.
+- People without a role are flagged on Team and leave so roles get checked.
+
+## 2.2.0
+
+- Archive replaces Remove and Delete for people and teams, so past sprints, leave, KPIs and retro history are always kept. Archived teams can be opened from Team and leave and restored.
+
+## 2.1.1
+
+- The app file is now Headroom.html. In Chrome and Edge your data carries over; the old index.html just points to the new name.
+
+## 2.1.0
+
+- View-only mode: team members open the owner's file to see their Dashboard, calendar, Trends and My sprint without editing.
+- Setup and help for the one-owner model, with a deputy.
+
+## 2.0.0
+
+- One file per team: each team keeps its data in its own folder.
+- Leaders and Scrum of Scrums add teams' files read-only and see all teams on the Leadership tab and in the report.
+- Dependencies across files: answers are saved in the answering team's own file.
+
+## 1.9.0
+
+- Daily rhythm: paste once a sprint day and Headroom keeps a record per day; everyone confirms their own leave, so the capacity sheet isn't needed.
+- My sprint: each person sees their stories, load and leave, and marks their own leave.
+- Developers and QA: separate capacity, and a waiting-for-test queue by day.
+- Dependencies both ways: the other team accepts with a promised date or declines; notes on the Scrum of Scrums board.
+- Today: one checklist for the Scrum Master each morning.
+
+## 1.8.0
+
+- First-time setup: choose to keep data on this computer, start a shared team file in OneDrive or SharePoint, or join one.
+
+## 1.7.0
+
+- Before the retro: suggested actions from the sprint's data, each with its evidence. Add them as retro actions, and see whether the number improved in later sprints.
+
+## 1.6.1
+
+- The sprint calendar is back at the top of Dashboard → Capacity, with an Available row showing how many people are in each day.
+
+## 1.6.0
+
+- Warnings when story data is out of date, on the Dashboard and the Leadership tab.
+- Today panel: mark someone sick, off or working from home in one tap.
+- Unplanned work: a reserve for incidents and support, and a log of what came in.
+- Team health based on whether open work fits the time left, not a straight-line burndown.
+- Blockers and cross-team dependencies, with a Dependencies board for Scrum of Scrums.
+- Epics and features across teams.
+- Change history with names, and who approved each addition.
+- Privacy settings for what leadership sees.
+- Relative points for teams that don't convert points to hours.
+
+## 1.5.0
+
+- Help tab: getting started, a searchable glossary, every calculation with examples, sharing and updates, and common questions.
+
+## 1.4.0
+
+- Sprint goal met: record yes, partly or no at the end of each sprint; leadership sees goals met per team.
+- Retro tab: sprint facts and retro actions that stay open until someone closes them.
+- Plan next sprint: capacity from leave already marked, a commit range from past sprints, and what is likely to carry over.
+- Safer updates: a copy of your data from before each update, and a guard against older copies changing newer data.
+
+## 1.3.0
+
+- Share with your team through one file in a OneDrive or SharePoint folder.
+- Download a read-only leadership report.
+
+## 1.2.0
+
+- Several Scrum teams and a Leadership tab.
+- Sub-tabs instead of long pages.
+- Brand colours.
+
+## 1.1.0
+
+- Scope changes with approvals, removed and re-estimated stories.
+- Say/do, spillover, focus factor and other KPIs.
+
+## 1.0.0
+
+- First release.

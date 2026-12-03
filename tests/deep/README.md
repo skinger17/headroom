@@ -1,6 +1,6 @@
 # Deep tests
 
-Slower checks run before a release, on top of `tests/test_app.py`. Each is a standalone Playwright script that opens `Headroom.html` in Chrome (`/usr/bin/google-chrome`; change the path if yours differs).
+Slower checks run before a release, on top of `tests/test_app.py`. Each is a standalone Playwright script that opens `Headroom.html`. Run them all with `python3 tests/deep/run_all.py` (add `--quick` for fewer random programs). Set `CHROME=/path/to/chrome` to use an installed Chrome.
 
 | Script | What it checks |
 |---|---|
@@ -13,4 +13,4 @@ Slower checks run before a release, on top of `tests/test_app.py`. Each is a sta
 | `tabs.py` | two tabs editing at once keep both changes |
 | `empty.py` | a brand-new empty start renders every view |
 
-Some scripts write results under `/home/claude/qa/`; change the paths at the top to run them elsewhere.
+Results and screenshots go to `tests/deep/out/`, which isn't committed.

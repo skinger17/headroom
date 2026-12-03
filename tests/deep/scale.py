@@ -2,6 +2,8 @@
 page makes no network requests and triggers no Content Security Policy violations."""
 import asyncio, time
 from playwright.async_api import async_playwright
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from common import PAGE, PAGE_FILE, LAUNCH, OUT, ROOT
 
 GROW = """(()=>{const base=JSON.parse(JSON.stringify(S.teams));const out=[];for(let i=0;i<20;i++){const t=JSON.parse(JSON.stringify(base[i%base.length]));
  t.id='t'+i;t.name='Team '+(i+1);t.team=t.team.concat(JSON.parse(JSON.stringify(t.team)).map((m,k)=>Object.assign(m,{id:m.id+'b'+i,name:m.name+' '+i})));
@@ -14,12 +16,12 @@ TIME = """(t,s)=>{tab=t;if(s)sub[t]=s;const a=performance.now();render();return 
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+        b = await p.chromium.launch(**LAUNCH)
         pg = await b.new_page(); errs = []; reqs = []; csp = []
         pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
         pg.on("request", lambda r: reqs.append(r.url) if not r.url.startswith(("file:", "data:", "blob:")) else None)
         pg.on("console", lambda m: csp.append(m.text) if "Content Security Policy" in m.text else None)
-        await pg.goto("file:///home/claude/headroom/Headroom.html"); await pg.click("[data-act=setupDemo]")
+        await pg.goto(PAGE); await pg.click("[data-act=setupDemo]")
         await pg.evaluate("document.addEventListener('securitypolicyviolation',e=>{window.__csp=(window.__csp||[]).concat(e.violatedDirective+' '+e.blockedURI)})")
         size = await pg.evaluate(GROW); print("program:", size)
         times = {}

@@ -37,6 +37,8 @@ async def main():
     import subprocess
     built = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "tools" / "build.py"), "--check"], capture_output=True, text=True)
     check("Headroom.html is built from src/", built.returncode == 0, built.stdout.strip())
+    tidy = subprocess.run([sys.executable, str(pathlib.Path(__file__).resolve().parent.parent / "tools" / "repo_check.py")], capture_output=True, text=True)
+    check("repository layout is tidy", tidy.returncode == 0, tidy.stdout.strip())
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
         b = await p.chromium.launch(**kw); errors = []

@@ -16,8 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Headroom.html matches src/
-        run: python3 tools/build.py --check
+      - name: Built files match src/, repository is tidy
+        run: python3 tools/repo_check.py
       - name: Merge tests
         run: node tests/merge.test.js
       - name: Browser tests

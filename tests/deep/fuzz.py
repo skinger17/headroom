@@ -4,9 +4,10 @@ build the leadership report. Fails on page errors, NaN/undefined/Infinity/[objec
 text, script injection, and people's names in Leadership or the report when names are hidden."""
 import asyncio, json, sys, time
 from playwright.async_api import async_playwright
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from common import PAGE, PAGE_FILE, LAUNCH, OUT, ROOT
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-PAGE = "file:///home/claude/headroom/Headroom.html"
 
 MUTATE = r"""
 (seed)=>{let s=seed>>>0;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;},pick=a=>a[Math.floor(r()*a.length)];
@@ -71,7 +72,7 @@ async def main():
     fails = []
     t0 = time.time()
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+        b = await p.chromium.launch(**LAUNCH)
         for seed in range(1, N + 1):
             ctx = await b.new_context()
             pg = await ctx.new_page()
@@ -116,9 +117,10 @@ async def main():
             if seed % 25 == 0:
                 print(f"{seed}/{N} seeds, {len(fails)} failing, {time.time()-t0:.0f}s", flush=True)
         await b.close()
-    json.dump(fails, open("/home/claude/qa/fuzz-fails.json", "w"), indent=1)
+    json.dump(fails, open(str(OUT / "fuzz-fails.json"), "w"), indent=1)
     print("FAILING SEEDS:", len(fails))
     for s, pr in fails[:15]:
         print(s, pr)
+    sys.exit(1 if fails else 0)
 
 asyncio.run(main())

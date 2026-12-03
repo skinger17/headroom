@@ -9,8 +9,8 @@ Headroom ships as one offline HTML file, but the source lives in small files:
 The JS files share one scope, exactly as before the split, so a file can use anything
 defined in an earlier one. The numbers in the file names set the order.
 
-    python3 tools/build.py          # write Headroom.html and update its CSP hash
-    python3 tools/build.py --check  # exit 1 if Headroom.html doesn't match src/ (used by tests and CI)
+    python3 tools/build.py          # write Headroom.html (with its CSP hash) and CHANGELOG.md
+    python3 tools/build.py --check  # exit 1 if either doesn't match src/ (used by tests and CI)
 
 Edit src/, never Headroom.html directly: the next build overwrites it.
 """
@@ -19,6 +19,7 @@ import pathlib, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 PAGE = ROOT / "Headroom.html"
+CHANGELOG = ROOT / "CHANGELOG.md"
 sys.path.insert(0, str(ROOT / "tools"))
 import csp  # noqa: E402
 
@@ -56,15 +57,38 @@ def build():
     return csp.stamp(html)
 
 
+def changelog():
+    """CHANGELOG.md, written from the release notes in src/js/01-core.js so they are kept in one place."""
+    import json
+    core = read(SRC / "js" / "01-core.js")
+    i = core.index("const CHANGES = [") + len("const CHANGES = ")
+    notes = json.loads(core[i:core.index("]];", i) + 2])
+    out = ["# Changelog", "",
+           "What changed in each release of Headroom. The same notes show inside the app after an update.",
+           "This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.",
+           "Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).", ""]
+    for version, items in notes:
+        out.append("## " + version)
+        out.append("")
+        out.extend("- " + x for x in items)
+        out.append("")
+    return "\n".join(out)
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def main():
-    html = build()
+    html, log = build(), changelog()
     if "--check" in sys.argv:
-        ok = PAGE.exists() and read(PAGE) == html
-        print("Headroom.html matches src/" if ok else "Headroom.html is out of date: run python3 tools/build.py")
-        sys.exit(0 if ok else 1)
-    with open(PAGE, "w", encoding="utf-8", newline="\n") as f:
-        f.write(html)
-    print("Built Headroom.html:", len(html.encode("utf-8")), "bytes,", csp.script_hash(html))
+        bad = [p.name for p, t in ((PAGE, html), (CHANGELOG, log)) if not p.exists() or read(p) != t]
+        print("Headroom.html and CHANGELOG.md match src/" if not bad else ", ".join(bad) + " out of date: run python3 tools/build.py")
+        sys.exit(0 if not bad else 1)
+    write(PAGE, html)
+    write(CHANGELOG, log)
+    print("Built Headroom.html:", len(html.encode("utf-8")), "bytes,", csp.script_hash(html), "and CHANGELOG.md")
 
 
 if __name__ == "__main__":

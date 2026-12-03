@@ -1,0 +1,7 @@
+# Line endings stay LF everywhere, so the built file and its hash match on every machine.
+* text=auto eol=lf
+*.png binary
+
+# Built files: GitHub folds their diffs and leaves them out of language stats. Edit src/ instead.
+Headroom.html linguist-generated=true
+CHANGELOG.md linguist-generated=true

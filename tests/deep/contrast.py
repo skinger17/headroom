@@ -1,5 +1,7 @@
 import asyncio
 from playwright.async_api import async_playwright
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from common import PAGE, PAGE_FILE, LAUNCH, OUT, ROOT
 JS=r"""
 (()=>{const P=c=>{const m=c.match(/[\d.]+/g);return m?m.map(Number):[0,0,0,1];};
 const L=([r,g,b])=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b)};
@@ -15,10 +17,10 @@ document.querySelectorAll('#main *').forEach(e=>{if(!e.childNodes.length)return;
 return out.slice(0,25);})()"""
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path="/usr/bin/google-chrome")
+    b=await p.chromium.launch(**LAUNCH)
     for sc in ["light","dark"]:
       pg=await b.new_page(viewport={"width":1280,"height":900},color_scheme=sc)
-      await pg.goto("file:///home/claude/headroom/Headroom.html");await pg.click("[data-act=setupDemo]")
+      await pg.goto(PAGE);await pg.click("[data-act=setupDemo]")
       allr=set()
       for t,s in [("dash","today"),("dash","po"),("sprint",None),("stories",None),("team",None),("trends","overview"),("lead","overview"),("lead","compare"),("lead","risks"),("lead","deps"),("lead","companies"),("lead","epics"),("settings",None)]:
         await pg.evaluate("([t,s])=>{tab=t;if(s)sub[t]=s;render();}",[t,s])

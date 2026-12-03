@@ -3,9 +3,11 @@ Two routes: (a) a backup file restored in the new build, (b) the same browser st
 replaces Headroom.html with the new release and opens it again."""
 import asyncio, json, subprocess, shutil, pathlib, tempfile
 from playwright.async_api import async_playwright
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from common import PAGE, PAGE_FILE, LAUNCH, OUT, ROOT
 
 TAGS = ["v2.8.0", "v2.9.0", "v2.10.0", "v2.10.1"]
-NEW = "/home/claude/headroom/Headroom.html"
+NEW = str(PAGE_FILE)
 COUNT = """(()=>{const t=S.teams;return {teams:t.length,people:t.reduce((a,T)=>a+(T.team||[]).length,0),sprints:t.reduce((a,T)=>a+(T.sprints||[]).length,0),
  stories:t.reduce((a,T)=>a+(T.sprints||[]).reduce((b,s)=>b+(s.stories||[]).length,0),0),actions:t.reduce((a,T)=>a+(T.actions||[]).length,0),blockers:t.reduce((a,T)=>a+(T.blockers||[]).length,0),
  leave:t.reduce((a,T)=>a+(T.sprints||[]).reduce((b,s)=>b+Object.values(s.att||{}).reduce((c,x)=>c+Object.keys(x||{}).length,0),0),0),
@@ -21,10 +23,10 @@ async def main():
     async with async_playwright() as p:
         for tag in TAGS:
             d = tmp / tag; d.mkdir()
-            (d / "old.html").write_bytes(subprocess.run(["git", "-C", "/home/claude/headroom", "show", f"{tag}:Headroom.html"], capture_output=True, check=True).stdout)
+            (d / "old.html").write_bytes(subprocess.run(["git", "-C", str(ROOT), "show", f"{tag}:Headroom.html"], capture_output=True, check=True).stdout)
             shutil.copy(NEW, d / "new.html")
             prof = d / "profile"
-            ctx = await p.chromium.launch_persistent_context(str(prof), executable_path="/usr/bin/google-chrome", accept_downloads=True)
+            ctx = await p.chromium.launch_persistent_context(str(prof), **LAUNCH, accept_downloads=True)
             pg = ctx.pages[0] if ctx.pages else await ctx.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
             await pg.goto((d / "old.html").as_uri()); await pg.click("[data-act=setupDemo]")
@@ -39,7 +41,7 @@ async def main():
             after_b = await pg.evaluate(COUNT); bad_b = await pg.evaluate(RENDER)
             await ctx.close()
             # route a: fresh browser, restore the backup
-            b = await p.chromium.launch(executable_path="/usr/bin/google-chrome"); pg2 = await b.new_page(); errs2 = []
+            b = await p.chromium.launch(**LAUNCH); pg2 = await b.new_page(); errs2 = []
             pg2.on("pageerror", lambda e: errs2.append(str(e)[:200]))
             await pg2.goto((d / "new.html").as_uri()); await pg2.click("[data-act=setupDemo]")
             await pg2.evaluate("tab='settings';render()")
@@ -53,6 +55,7 @@ async def main():
             ok = before == after_a == after_b and not (errs or errs2 or bad_a or bad_b)
             results.append({"tag": tag, "ok": ok, "before": before, "restore": after_a, "storage": after_b, "errors": errs + errs2, "render": bad_a + bad_b})
             print(("PASS " if ok else "FAIL ") + tag, json.dumps({"before": before, "restore": after_a if after_a != before else "same", "storage": after_b if after_b != before else "same", "errors": errs + errs2, "render": bad_a + bad_b})[:900], flush=True)
-    json.dump(results, open("/home/claude/qa/upgrade.json", "w"), indent=1)
+    json.dump(results, open(str(OUT / "upgrade.json"), "w"), indent=1)
+    sys.exit(0 if all(r["ok"] for r in results) else 1)
 
 if __name__=="__main__": asyncio.run(main())
