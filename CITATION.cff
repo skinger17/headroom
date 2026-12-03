@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/skinger17/headroom"
 url: "https://skinger17.github.io/headroom/Headroom.html"
 license: MIT
-version: "2.10.1"
-date-released: "2026-12-02"
+version: "2.11.0"
+date-released: "2026-12-03"
 keywords:
   - scrum
   - capacity planning

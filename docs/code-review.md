@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.10.1. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.10.1 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 152 browser tests and 12 merge tests, and all of them pass.
+Current to version 2.11.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.11.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 217 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -135,3 +135,12 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - Change history lines written under a team's earlier name aren't removed when the team is deleted.
 - Everyone who shares a file needs to run the same data format. A copy that's out of date stops syncing until it's updated.
 - Edit `src/`, then run `python3 tools/build.py`. It rebuilds `Headroom.html` and its CSP hash; the tests fail if the two don't match.
+
+## Leadership, health rules and source layout (2.11.0)
+
+- **Source in modules.** The code lives in `src/` (a page shell, 3 CSS files and 24 script files) and `tools/build.py` joins it into the single `Headroom.html` and stamps the CSP hash. The split was checked to rebuild the old file byte for byte. The tests fail if `Headroom.html` doesn't match `src/`.
+- **Health rules.** Ten thresholds live in `settings.rules`. `cleanRules` range-checks them (0 to 300) and keeps each pair in order. Every coloured number on Leadership, the report, Trends and Help reads them, and values are rounded before colouring so the shown number and its colour agree. A watched team is judged by the viewer's rules. "Suggest from our last sprints" only previews until the user applies it.
+- **Names in typed text.** With names hidden, full names and aliases of people on any team are replaced with [name] in blockers, retro actions, story titles and replies on Leadership and in the report. Single first or last names match only when capitalised, and common words that are also names (Will, May, Dev and others) are skipped. Team names are never replaced. Names Headroom doesn't know are shown as typed; Settings says so.
+- **Prototype-safe maps.** Counts keyed by typed text (companies, epics, people, stories) use objects with no prototype, so a name such as "constructor" can't break them.
+- **Reviews:** two independent reviews (1 high, 10 medium, several low findings), all fixed. The high one: chart bars vanished when the report was printed, because browsers drop backgrounds; `print-color-adjust:exact` keeps them.
+- **Deep tests** (`tests/deep/`): 550 random programs with hostile values, 19 messy imports, upgrades from 2.8.0 to 2.10.1 and rollback to 2.10.1, 20 teams, light, dark and phone layouts with contrast checks, two tabs at once, and an empty start. They found the prototype bug, a phone layout bug and two contrast misses, all fixed.
