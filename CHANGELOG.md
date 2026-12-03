@@ -4,6 +4,13 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.13.0
+
+- Optional passphrase lock under Settings → Your data. In Chrome and Edge, other pages opened from files on your computer can read what Headroom keeps in the browser. With the lock on, that data is encrypted, and Headroom asks for the passphrase each time it opens. Close other Headroom tabs before you turn it on. If you forget the passphrase, the data in this browser can't be recovered, so keep a backup or a shared file.
+- Will Headroom work here? now checks whether other pages can read Headroom's data, and says what to do about it. The online demo asks you to use sample data only.
+- Adding a second team turns on Leadership, so you can compare teams straight away.
+- People who aren't linked across teams no longer get a new hidden link each time Headroom loads, so shared files stop changing for no reason.
+
 ## 2.12.0
 
 - Every number on Leadership opens a side panel: first the teams behind it, worst first, then the stories, people or blockers behind one team's number. Esc goes back a level, and a button opens that team's own screen.
