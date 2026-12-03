@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.11.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.11.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 217 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.12.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.12.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 238 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -144,3 +144,10 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Prototype-safe maps.** Counts keyed by typed text (companies, epics, people, stories) use objects with no prototype, so a name such as "constructor" can't break them.
 - **Reviews:** two independent reviews (1 high, 10 medium, several low findings), all fixed. The high one: chart bars vanished when the report was printed, because browsers drop backgrounds; `print-color-adjust:exact` keeps them.
 - **Deep tests** (`tests/deep/`): 550 random programs with hostile values, 19 messy imports, upgrades from 2.8.0 to 2.10.1 and rollback to 2.10.1, 20 teams, light, dark and phone layouts with contrast checks, two tabs at once, and an empty start. They found the prototype bug, a phone layout bug and two contrast misses, all fixed.
+
+## Drill-down and PODs (2.12.0)
+
+- **Drill-down.** Headline tiles and scorecard cells open a side panel (`src/js/14-drill.js`): teams worst first, then one team's stories, people or blockers. The page behind is `inert`, Tab stays in the panel, focus survives redraws and returns to the opener, and Esc goes up a level.
+- **Privacy in the panel.** With names hidden, load per person is replaced by counts per band, because a role and its hours can point at one person. Owner columns appear only when names are shown. Blocker text and unknown team names go through the name scrubber.
+- **PODs** (`src/js/14-pods.js`). People are joined across teams by `link` or by name; ambiguous names and aliases are skipped. Home is the highest %, then the original seat, then team order. Stories of archived members count as their old POD's own work. A name shows only if the viewer and every team involved allow names; otherwise counts per POD pair, with roles only for groups of `MINCO` (3) or more.
+- **Reviews:** two independent reviews (3 high, 8 medium, several low findings), all fixed. The high ones: per-person load identified people when names were hidden; moving someone made their old team's work look like help; a watched file that hides names could leak them into PODs.

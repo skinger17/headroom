@@ -4,6 +4,15 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.12.0
+
+- Every number on Leadership opens a side panel: first the teams behind it, worst first, then the stories, people or blockers behind one team's number. Esc goes back a level, and a button opens that team's own screen.
+- The downloaded report has the same drill-down: team lists print, and team details open in the file.
+- With names hidden, a team's load shows how many people are over, close to or under capacity, rather than a row per person.
+- New PODs view under Leadership: each team is a POD. It shows who each POD is made of, who gives time to other PODs (planned splits and actual work found in exports), and help nobody planned, so managers can thank people.
+- Names in the PODs view follow your privacy setting and every team's own. With names hidden, it shows counts, and roles only for groups of 3 or more.
+- Also add now keeps the larger half of an odd % split with the person's original team.
+
 ## 2.11.0
 
 - Leadership opens with a summary: how many teams are on track, work done against time gone, which way each team is moving, and a short list of decisions and help needed, each naming the team and the next step.
