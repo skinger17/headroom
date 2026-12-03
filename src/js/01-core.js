@@ -16,17 +16,18 @@
     11 report            the downloadable leadership report
     12 leadership        cross-team stats, companies, the Leadership tab
     13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
-    14 help              glossary and calculations
-    15 views             navigation, banners, setup, Dashboard, My sprint
-    16 retro             suggested retro actions and their measured effect
-    17 sprint-helpers    trade-offs, sprint summary text, people helpers
-    18 dashboard-views   Retro, Plan, Scope, Stories, Team, Trends, Settings views
-    19 brand             logo and icons
-    20 features          feature switches and the setup guide
-    21 standup           daily stand-up
-    22 product-owner     the Product Owner view
-    23 demo              sample data
-    24 events            one click handler and one change handler, dispatched on data-act; start-up
+    14 drill             drill-down from a program number to teams (L2) and to stories, people or blockers (L3)
+    15 help              glossary and calculations
+    16 views             navigation, banners, setup, Dashboard, My sprint
+    17 retro             suggested retro actions and their measured effect
+    18 sprint-helpers    trade-offs, sprint summary text, people helpers
+    19 dashboard-views   Retro, Plan, Scope, Stories, Team, Trends, Settings views
+    20 brand             logo and icons
+    21 features          feature switches and the setup guide
+    22 standup           daily stand-up
+    23 product-owner     the Product Owner view
+    24 demo              sample data
+    25 events            one click handler and one change handler, dispatched on data-act; start-up
 
   Security model: no network (the Content-Security-Policy blocks it, and only this script's hash may run;
   tools/build.py stamps it on every build). Data from storage, backups and other people's files is untrusted:

@@ -333,6 +333,7 @@ function render(){if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAP
  const first=!S.teams.length&&!setupDone()&&!SYNC.fh&&!["help","settings"].includes(tab);
  /* hidden features: never land on a tab or sub-tab that's switched off */
  if(tab==="lead"&&!on("multiTeam")&&!EXT.length)tab="dash";
+ if(tab!=="lead")DRILL=null;
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  if(["deps","epics","companies"].includes(sub.lead)&&!on(sub.lead))sub.lead="overview";
  const v=first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;

@@ -83,3 +83,13 @@ svg text{fill:var(--muted);font-size:11px}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .grid>*,.card{min-width:0}
+.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .l,.metric .v,.metric .s{display:block}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
+.cellbtn{background:none;border:0;padding:2px;margin:-2px;font:inherit;color:inherit;cursor:pointer;border-radius:6px;text-align:left}.cellbtn:hover{background:var(--hol)}
+.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100vw);background:var(--bg);color:var(--ink);z-index:41;overflow:auto;padding:16px 20px 28px;box-shadow:-8px 0 24px rgba(0,0,0,.2);border-left:1px solid var(--line)}
+.drawer-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.drawer h2{margin:4px 0 10px}.drawer h3{margin:16px 0 6px;font-size:15px}
+.crumbs{color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dtab td,.dtab th{vertical-align:middle}.dtab .bcol{width:130px}
+.why{margin:6px 0;padding-left:20px}.why li{margin:3px 0}
+details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cursor:pointer;font-weight:600}.drillrep h3{margin-top:0}
+

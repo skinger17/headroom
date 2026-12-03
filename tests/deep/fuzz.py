@@ -59,7 +59,8 @@ VIEWS = r"""
  const tabs=['dash','sprint','stories','team','me','trends','lead','settings','help'];
  for(const T of S.teams){S.active=T.id;
   for(const t of tabs){const ss=subs[t]||[null];for(const s of ss){tab=t;if(s)sub[t]=s;let err=null;try{render();}catch(e){err=String(e&&e.stack||e);}
-   const txt=document.querySelector('#main').innerText;out.push({t,s,team:T.name.slice(0,20),err,bad:(txt.match(/\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/g)||[]).slice(0,3),lead:t==='lead'?txt:null});}}}
+   const txt=document.querySelector('#main').innerText;out.push({t,s,team:T.name.slice(0,20),err,bad:(txt.match(/\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/g)||[]).slice(0,3),lead:t==='lead'?txt:null});
+   if(t==='lead'&&s==='overview'&&typeof DRILLK!=='undefined')for(const k of Object.keys(DRILLK))for(const d of [{k},{k,team:T.id}]){DRILL=d;let e2=null;try{render();}catch(e){e2=String(e&&e.stack||e);}const x=document.querySelector('#main').innerText;out.push({t:'drill',s:k+(d.team?'/team':''),team:T.name.slice(0,20),err:e2,bad:(x.match(/\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/g)||[]).slice(0,3),lead:x});DRILL=null;}}}}
  return out;}
 """
 

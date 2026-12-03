@@ -25,6 +25,11 @@ async def main():
       for t,s in [("dash","today"),("dash","po"),("sprint",None),("stories",None),("team",None),("trends","overview"),("lead","overview"),("lead","compare"),("lead","risks"),("lead","deps"),("lead","companies"),("lead","epics"),("settings",None)]:
         await pg.evaluate("([t,s])=>{tab=t;if(s)sub[t]=s;render();}",[t,s])
         for r in await pg.evaluate(JS): allr.add(f"{t}/{s or ''}: {r}")
+        if t=="lead" and s=="overview":
+          for k in ["load","done","blockers"]:
+            await pg.evaluate("k=>{DRILL={k,team:liveTeams()[0].id};render();}",k)
+            for r in await pg.evaluate(JS.replace("#main *","#main *, .drawer *")): allr.add(f"drill/{k}: {r}")
+          await pg.evaluate("DRILL=null;render()")
       print("==",sc,len(allr));print("\n".join(sorted(allr)[:40]))
       await pg.close()
     await b.close()

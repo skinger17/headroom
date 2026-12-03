@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ty6ZV4woSyJK1yZsvISzXjzuDwpvKe+mRDrY8CddqRs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kCztyZ7IjomX/b5MssjS8aFPPGcdRq9t0aRE9esNg68='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -141,10 +141,20 @@ svg text{fill:var(--muted);font-size:11px}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .grid>*,.card{min-width:0}
+.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .l,.metric .v,.metric .s{display:block}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
+.cellbtn{background:none;border:0;padding:2px;margin:-2px;font:inherit;color:inherit;cursor:pointer;border-radius:6px;text-align:left}.cellbtn:hover{background:var(--hol)}
+.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100vw);background:var(--bg);color:var(--ink);z-index:41;overflow:auto;padding:16px 20px 28px;box-shadow:-8px 0 24px rgba(0,0,0,.2);border-left:1px solid var(--line)}
+.drawer-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.drawer h2{margin:4px 0 10px}.drawer h3{margin:16px 0 6px;font-size:15px}
+.crumbs{color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dtab td,.dtab th{vertical-align:middle}.dtab .bcol{width:130px}
+.why{margin:6px 0;padding-left:20px}.why li{margin:3px 0}
+details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cursor:pointer;font-weight:600}.drillrep h3{margin-top:0}
+
 @media (max-width:1400px){header h1 .tag{display:none}}
 @media (max-width:1100px){nav button span{display:none}nav button{padding:8px}}
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
-@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}details.l3:not([open])>*:not(summary){display:none}.drillrep{break-inside:auto}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -181,17 +191,18 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
     11 report            the downloadable leadership report
     12 leadership        cross-team stats, companies, the Leadership tab
     13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
-    14 help              glossary and calculations
-    15 views             navigation, banners, setup, Dashboard, My sprint
-    16 retro             suggested retro actions and their measured effect
-    17 sprint-helpers    trade-offs, sprint summary text, people helpers
-    18 dashboard-views   Retro, Plan, Scope, Stories, Team, Trends, Settings views
-    19 brand             logo and icons
-    20 features          feature switches and the setup guide
-    21 standup           daily stand-up
-    22 product-owner     the Product Owner view
-    23 demo              sample data
-    24 events            one click handler and one change handler, dispatched on data-act; start-up
+    14 drill             drill-down from a program number to teams (L2) and to stories, people or blockers (L3)
+    15 help              glossary and calculations
+    16 views             navigation, banners, setup, Dashboard, My sprint
+    17 retro             suggested retro actions and their measured effect
+    18 sprint-helpers    trade-offs, sprint summary text, people helpers
+    19 dashboard-views   Retro, Plan, Scope, Stories, Team, Trends, Settings views
+    20 brand             logo and icons
+    21 features          feature switches and the setup guide
+    22 standup           daily stand-up
+    23 product-owner     the Product Owner view
+    24 demo              sample data
+    25 events            one click handler and one change handler, dispatched on data-act; start-up
 
   Security model: no network (the Content-Security-Policy blocks it, and only this script's hash may run;
   tools/build.py stamps it on every build). Data from storage, backups and other people's files is untrusted:
@@ -882,9 +893,10 @@ function downloadReport(){const R=liveTeams().map(teamStats),NM=S.settings.priva
  if(on("deps")&&liveTeams().some(T=>blockersFor(T).some(b=>b.status==="open")))body+=sec("Dependencies and impediments","nb")+viewDeps(true);
  if(on("companies")&&companyStats().length)body+=sec("Companies","nb")+viewCompanies();
  if(on("epics")&&liveTeams().some(T=>withTeam(T,()=>sortedSprints().slice(-6).some(sp=>liveStories(sp).some(x=>x.epic)))))body+=sec("Epics and features","nb")+viewEpics();
+ body+=sec("Drill-down")+`<p class="muted small-t">Each number by team, worst first. In this file, open a team to see the stories, people or blockers behind its number. Printed copies show the team lists.</p>`+drillReport(R);
  body+=sec("How the numbers work","nb")+`<div class="card"><dl class="defs">${[["Health","On track, at risk or off track. Compares the open work with the people-time left at the team's usual delivery rate, plus overload, unapproved additions, overdue blockers and stale data."],["Work done",`Share of planned points finished, against the share of the sprint gone. A gap of more than ${RL().behindBad} points is red, more than ${RL().behindWarn} amber.`],["Load",`Planned points as a share of capacity after leave. Above ${RL().loadWarn}% is amber, above ${RL().loadBad}% red.`],["Scope added","Points added after the sprint started, as a share of the commitment. Any addition without a recorded approval is red."],["Say/do",`Share of committed points finished, averaged over the last 3 finished sprints. Under ${RL().sdWarn}% is amber, under ${RL().sdBad}% red. Arrows compare the last sprint with the one before.`],["Spillover","Share of points still open when a sprint ended."],["Decisions and help needed","Worked out from the data at the moment this report was made: teams off track, overdue dependencies, unapproved additions, overload, long-running impediments and blocked stories."]].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl><p class="muted small-t" style="margin-bottom:0">Story points mean different things in different teams, so teams are compared on percentages, never on raw velocity. ${NM?"This copy shows people's names: keep it internal.":"People's names are hidden: the report shows counts and hours only."} Headroom records whether someone is working, never why they're off.</p></div>`;
  const parts=[body];
- const box=document.createElement("div");box.innerHTML=parts.join("");box.querySelectorAll("details").forEach(d=>d.open=true);box.querySelectorAll(".hnote").forEach(x=>x.remove());box.querySelectorAll("button,select,input,.noprint,.note:not(.keep),.err").forEach(x=>{if(x.tagName==="BUTTON"&&x.dataset.act==="openTeam"&&x.closest("td")){x.replaceWith(document.createTextNode(x.textContent));}else x.remove();});
+ const box=document.createElement("div");box.innerHTML=parts.join("");box.querySelectorAll("details:not(.l3)").forEach(d=>d.open=true);box.querySelectorAll("button.metric,button.cellbtn").forEach(x=>{const d=document.createElement(x.classList.contains("metric")?"div":"span");d.className=x.className.replace("drillable","");d.innerHTML=x.innerHTML;x.replaceWith(d);});box.querySelectorAll(".metric .more").forEach(x=>x.remove());box.querySelectorAll("button[data-act=drill]").forEach(x=>x.replaceWith(document.createTextNode(x.textContent)));box.querySelectorAll(".hnote").forEach(x=>x.remove());box.querySelectorAll("button,select,input,.noprint,.note:not(.keep),.err").forEach(x=>{if(x.tagName==="BUTTON"&&x.dataset.act==="openTeam"&&x.closest("td")){x.replaceWith(document.createTextNode(x.textContent));}else x.remove();});
  const pv=paletteVars(false),light=":root{--bg:#f6f6f3;--card:#fff;--ink:#1c1c1a;--muted:#5f5e5a;--line:#e2e0d8;--warn:#854f0b;--warn-bg:#faeeda;--hol:#ecebe6;"+Object.entries(pv).map(([k,v])=>k+":"+v).join(";")+";color-scheme:light}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header{position:static}header.rep{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}header.rep h1{margin:0 0 4px}.defs{display:grid;grid-template-columns:200px 1fr;gap:6px 16px;margin:0 0 10px;font-size:14px}.defs dt{font-weight:600}.defs dd{margin:0}.allnums summary span{display:none}@page{size:A4 landscape;margin:12mm 12mm 14mm}@page{@bottom-left{content:'Headroom · Scrum teams report';font-size:8pt;color:#5f5e5a}@bottom-right{content:'Page ' counter(page) ' of ' counter(pages);font-size:8pt;color:#5f5e5a}}";
  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Headroom report ${today()}</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E"><style>${(document.querySelector("style").textContent+light).replace(/<\/?(style|script)/gi,"")}</style></head><body><header class="rep"><div><h1>${LOGO(28)} Scrum teams report</h1><div class="muted small-t">${esc(spN.length===1&&withSp.length===R.length?spN[0]:"Current sprint of each team")} · ${R.length} team${R.length===1?"":"s"} · ${sum(R,r=>r.people)} people${asOf?" · "+esc(asOf):""}</div></div><div class="muted small-t" style="text-align:right">${esc(new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"}))}<br>${NM?"Internal: contains names":"Names hidden · counts only"}</div></header><main>${box.innerHTML}</main><footer>Read-only snapshot from Headroom ${VERSION}, made ${esc(new Date().toLocaleString())}. Numbers are as of each team's last story export.</footer></body></html>`;
  downloadText(html,"text/html","headroom-report-"+today()+".html");}
@@ -1040,7 +1052,8 @@ function leadKpis(R){const w=R.filter(r=>r.sp),act=w.filter(r=>r.status==="activ
  const load=avgOf(w.filter(r=>r.cap>0&&r.planned),r=>r.planned/r.cap*100),dn=avgOf(act,r=>r.done/r.planned*100),tg=avgOf(act,timeGone),scp=avgOf(w.filter(r=>r.committed),r=>r.sc.pct*100);
  const sdR=R.filter(r=>r.sayDo!=null),sd=sdR.length?sum(sdR,r=>r.sayDo)/sdR.length:null,unN=sum(w,r=>r.sc.un.length),bl=sum(R,r=>r.blockers||0),late=sum(R,r=>(r.lateBlockers||[]).length);
  const g=R.filter(r=>r.goals).reduce((a,r)=>({n:a.n+r.goals.n,m:a.m+r.goals.met}),{n:0,m:0});
- const tile=(l,v,s,tone,bar)=>`<div class="metric ${tone?"t-"+tone:""}"><div class="l">${l}</div><div class="v">${v}</div>${bar||""}<div class="s">${s}</div></div>`;
+ const DK={"Teams on track":"ontrack","Work done":"done","Load":"load","Scope added":"scope","Say/do":"saydo","Sprint goals met":"goals","Blockers":"blockers"};
+ const tile=(l,v,s,tone,bar)=>`<button type="button" class="metric drillable ${tone?"t-"+tone:""}" data-act="drill" data-k="${DK[l]}" aria-label="${esc(l)}: ${esc(String(v))}. Show by team"><span class="l">${l}</span><span class="v">${v}</span>${bar||""}<span class="s">${s}</span><span class="more" aria-hidden="true">By team ›</span></button>`;
  return `<div class="grid metrics">
   ${tile("Teams on track",live?cnt(0)+" of "+live:"–",`<span style="color:var(--warn)">${cnt(1)} at risk</span> · <span style="color:var(--bad)">${cnt(2)} off track</span>`,!live?"":cnt(2)?"bad":cnt(1)?"warn":"ok")}
   ${tile("Work done",dn==null?"–":Math.round(dn)+"%",tg==null?"of planned":Math.round(tg)+"% of the sprint gone",dn==null?"":tBehind(dn,tg),dn==null?"":`<div class="bar mini"><b style="width:${Math.min(100,dn)}%;background:${TONEFILL[tBehind(dn,tg)]}"></b><span class="mark" style="left:calc(${Math.min(100,tg)}% - 1px)"></span></div>`)}
@@ -1054,16 +1067,16 @@ function leadKpis(R){const w=R.filter(r=>r.sp),act=w.filter(r=>r.status==="activ
 function viewCompare(R){const fin=R.filter(r=>r.sp);if(!fin.length)return `<div class="card"><p class="muted" style="margin:0">No team has a sprint yet.</p></div>`;
  const rows=fin.map(r=>{const load=r.cap?r.planned/r.cap*100:null,dn=r.planned?r.done/r.planned*100:0,tg=timeGone(r),L=r.level>=0?LEVEL[r.level]:null,h=sdHist(r.T,6);
   return `<tr><td><b>${esc(r.T.name)}</b><div class="muted small-t">${esc(r.sp.name)} · ${r.status==="active"?"day "+r.day+" of "+r.wd.length:r.status}</div></td>
-   <td>${L?toneChip(L[0],["ok","warn","bad"][r.level]):r.status==="finished"?toneChip("Sprint ended",""):"–"}</td>
-   <td>${!r.planned?'<span class="muted small-t">No stories yet</span>':`<div class="bul" title="${Math.round(dn)}% done, ${Math.round(tg)}% of the sprint gone"><b style="width:${Math.min(100,dn)}%;background:${TONEFILL[doneTone(r)||"ok"]}"></b>${r.status==="active"?`<span class="mark" style="left:calc(${tg}% - 1px)"></span>`:""}</div><span class="small-t">${Math.round(dn)}% done${r.status==="active"?" · "+Math.round(tg)+"% gone":""}</span>`}</td>
-   <td>${!r.planned?"–":r.cap<=0?toneChip("No capacity","bad"):toneChip(Math.round(load)+"%",tLoad(load))}</td>
-   <td>${toneChip(pctTxt(r.sayDo),tSayDo(r.sayDo))}${spark(h)}${trend(h)}</td>
-   <td>${toneChip(pctTxt(r.spill),tSpill(r.spill))}</td>
-   <td>${toneChip(pctTxt(r.sc.pct),r.sc.unPts?"bad":toneHi(r.sc.pct,0.1,0.2))}${r.sc.unPts?`<div class="small-t" style="color:var(--bad)">${fmt(r.sc.unPts)} pts unapproved</div>`:""}</td>
-   <td>${r.goals&&r.goals.n?toneChip(r.goals.met+" of "+r.goals.n,toneLo(r.goals.met/r.goals.n,0.5,0.8)):"–"}</td>
-   <td>${r.blockers?toneChip(r.blockers+(r.lateBlockers.length?" · "+r.lateBlockers.length+" overdue":""),r.lateBlockers.length?"bad":"warn"):toneChip("0","ok")}</td></tr>`;}).join("");
+   <td><button class="cellbtn" data-act="drill" data-k="ontrack" data-team="${esc(r.T.id)}" title="Show ontrack details">${L?toneChip(L[0],["ok","warn","bad"][r.level]):r.status==="finished"?toneChip("Sprint ended",""):"–"}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="done" data-team="${esc(r.T.id)}" title="Show done details">${!r.planned?'<span class="muted small-t">No stories yet</span>':`<div class="bul" title="${Math.round(dn)}% done, ${Math.round(tg)}% of the sprint gone"><b style="width:${Math.min(100,dn)}%;background:${TONEFILL[doneTone(r)||"ok"]}"></b>${r.status==="active"?`<span class="mark" style="left:calc(${tg}% - 1px)"></span>`:""}</div><span class="small-t">${Math.round(dn)}% done${r.status==="active"?" · "+Math.round(tg)+"% gone":""}</span>`}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="load" data-team="${esc(r.T.id)}" title="Show load details">${!r.planned?"–":r.cap<=0?toneChip("No capacity","bad"):toneChip(Math.round(load)+"%",tLoad(load))}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="saydo" data-team="${esc(r.T.id)}" title="Show saydo details">${toneChip(pctTxt(r.sayDo),tSayDo(r.sayDo))}${spark(h)}${trend(h)}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="saydo" data-team="${esc(r.T.id)}" title="Show saydo details">${toneChip(pctTxt(r.spill),tSpill(r.spill))}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="scope" data-team="${esc(r.T.id)}" title="Show scope details">${toneChip(pctTxt(r.sc.pct),r.sc.unPts?"bad":toneHi(r.sc.pct,0.1,0.2))}${r.sc.unPts?`<div class="small-t" style="color:var(--bad)">${fmt(r.sc.unPts)} pts unapproved</div>`:""}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="goals" data-team="${esc(r.T.id)}" title="Show goals details">${r.goals&&r.goals.n?toneChip(r.goals.met+" of "+r.goals.n,toneLo(r.goals.met/r.goals.n,0.5,0.8)):"–"}</button></td>
+   <td><button class="cellbtn" data-act="drill" data-k="blockers" data-team="${esc(r.T.id)}" title="Show blockers details">${r.blockers?toneChip(r.blockers+(r.lateBlockers.length?" · "+r.lateBlockers.length+" overdue":""),r.lateBlockers.length?"bad":"warn"):toneChip("0","ok")}</button></td></tr>`;}).join("");
  let h=`<div class="card"><h2>Scorecard</h2><div class="scroll"><table class="sc"><thead><tr><th>Team</th><th>Health</th><th>Work done against time</th><th>Load</th><th>Say/do, last 3 <span class="muted">· trend</span></th><th>Spillover, last 3</th><th>Scope added</th><th>Goals met, last 6</th><th>Blockers</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="muted small-t" style="margin-bottom:0">Green, amber and red follow the same rules as team health. Load is amber above ${RL().loadWarn}% and red above ${RL().loadBad}%. Say/do is amber under ${RL().sdWarn}% and red under ${RL().sdBad}%; the trend line runs over the last 6 finished sprints, with a dotted line at ${RL().sdWarn}%. Change these in Settings → Health rules. Story points mean different things in different teams, so every number here is a percentage.</p></div>`;
+  <p class="muted small-t" style="margin-bottom:0">Click any number for the stories, people or blockers behind it. Green, amber and red follow the same rules as team health. Load is amber above ${RL().loadWarn}% and red above ${RL().loadBad}%. Say/do is amber under ${RL().sdWarn}% and red under ${RL().sdBad}%; the trend line runs over the last 6 finished sprints, with a dotted line at ${RL().sdWarn}%. Change these in Settings → Health rules. Story points mean different things in different teams, so every number here is a percentage.</p></div>`;
  h+=`<div class="grid two"><div class="card"><h2>Load against capacity</h2>${hbars(fin.map(r=>{if(!r.planned)return {label:r.T.name,v:null,txt:"No stories",tone:""};if(r.cap<=0)return {label:r.T.name,v:100,txt:"No capacity",tone:"bad"};const v=r.planned/r.cap*100;return {label:r.T.name,v,txt:Math.round(v)+"%",tone:tLoad(v)};}),{max:100,mark:100,markLabel:"Capacity (100%)",label:"Planned work as a share of capacity, per team"})}</div>
   <div class="card"><h2>Work done against time gone</h2>${hbars(fin.map(r=>{if(!r.planned)return {label:r.T.name,v:null,txt:"No stories",tone:""};const dn=r.done/r.planned*100;return {label:r.T.name,v:dn,txt:Math.round(dn)+"%",tone:doneTone(r)||"ok",mark2:r.status==="active"?timeGone(r):null};}),{max:100,mark2Label:"Share of the sprint gone",label:"Planned work done, per team, against time gone"})}</div></div>`;
  const COL=["var(--pri)","var(--sec)","var(--ink)","var(--accent)","var(--muted)"];
@@ -1109,6 +1122,7 @@ ${leadKpis(R)}`;
  if(sub.lead==="compare")h+=viewCompare(R);
  else if(sub.lead==="risks")h+=viewRisks(R);
  else if(!["deps","epics","companies"].includes(sub.lead)){h+=summaryCard(R)+teamCards(R);}
+ h+=drillPanel(R);
  return h;}
 function teamCards(R){let h=`<div class="grid teams">`;{R.forEach(r=>{const L=r.level>=0?LEVEL[r.level]:null;
   if(!r.sp){h+=`<div class="card tcard"><h2>${esc(r.T.name)}</h2><p class="muted">No sprint yet.</p><button class="small" data-act="openTeam" data-id="${esc(r.T.id)}">Open team</button></div>`;return;}
@@ -1158,6 +1172,92 @@ function viewEpics(){const map=Object.create(null);let any=false;
   ${(()=>{const mx=Math.max(1,...rows.map(([,e])=>e.delivered));return rows.map(([k,e])=>{const p=e.now?e.nowDone/e.now*100:null;return `<tr><td><b>${esc(k)}</b></td><td>${esc([...e.teams].join(", "))}${e.teams.size>1?' <span class="chip c-acc">cross-team</span>':""}</td><td>${fmt(e.now)} pts</td><td>${p==null?"–":`<div class="bul"><b style="width:${p}%;background:var(--ok-fill)"></b></div><span class="small-t">${fmt(e.nowDone)} pts · ${Math.round(p)}%</span>`}</td><td><div class="bul wide"><b style="width:${e.delivered/mx*100}%;background:var(--sec)"></b></div><span class="small-t">${fmt(e.delivered)} pts</span></td></tr>`;}).join("");})()}</tbody></table></div>
   <p class="muted small-t" style="margin-bottom:0">Headroom only sees stories in sprints, not the whole backlog, so this shows delivery per epic, not how much of the epic is left.</p></div>`;}
 
+/* ---------- drill-down: from a program number (L1) to the teams behind it (L2) and the items behind one team (L3) ---------- */
+/* DRILL is {k} for the team list, {k,team} for one team's items, null when the side panel is closed */
+let DRILL = null;
+const DRILLK = {ontrack:"Teams on track",done:"Work done",load:"Load",scope:"Scope added",saydo:"Say/do and spillover",goals:"Sprint goals",blockers:"Blockers"};
+const DRILLWHAT = {
+ ontrack:"Health of each team, worst first, with the reasons Headroom gives.",
+ done:"Share of planned work done, against the share of the sprint gone.",
+ load:"Planned work as a share of capacity after leave.",
+ scope:"Work added after the sprint started, as a share of the commitment, and how much of it nobody approved.",
+ saydo:"Share of committed work finished in each sprint, and the share left open at the end.",
+ goals:"Sprint goals met over each team's last 6 sprints.",
+ blockers:"Open blockers and dependencies, and how many are overdue."};
+
+/* one L2 row per team: the number for this KPI, its colour, a short note, and a sort key (worst first) */
+function drillRow(k,r){
+ if(!r.sp)return {txt:"No sprint",tone:"",note:"",v:null,sort:-1};
+ if(k==="ontrack"){const L=r.level>=0?LEVEL[r.level]:null;return {txt:L?L[0]:r.status==="finished"?"Sprint ended":"–",tone:L?["ok","warn","bad"][r.level]:"",note:r.why[0]||"",v:null,sort:r.level+(r.short||0)};}
+ if(k==="done"){if(!r.planned)return {txt:"No stories",tone:"",note:"",v:null,sort:-1};const dn=r.done/r.planned*100,tg=timeGone(r);return {txt:Math.round(dn)+"%",tone:doneTone(r)||"ok",note:r.status==="active"?Math.round(tg)+"% of the sprint gone":"sprint "+r.status,v:dn,mark:r.status==="active"?tg:null,sort:tg-dn};}
+ if(k==="load"){if(!r.planned)return {txt:"No stories",tone:"",note:"",v:null,sort:-1};if(r.cap<=0)return {txt:"No capacity",tone:"bad",note:"nobody active or everyone away",v:100,sort:1e6};const v=r.planned/r.cap*100;return {txt:Math.round(v)+"%",tone:tLoad(v),note:r.over.length?r.over.length+(r.over.length===1?" person":" people")+" over capacity":"nobody over capacity",v,sort:v+r.over.length*10};}
+ if(k==="scope"){const un=r.sc.un.length;return {txt:pctTxt(r.sc.pct),tone:un?"bad":toneHi(r.sc.pct,0.1,0.2),note:un?un+(un===1?" story":" stories")+" ("+fmt(r.sc.unPts)+" pts) without approval":r.sc.a.length?"all approved":"nothing added",v:r.sc.pct*100,sort:un*1000+r.sc.pct*100};}
+ if(k==="saydo")return {txt:pctTxt(r.sayDo),tone:tSayDo(r.sayDo),note:"spillover "+pctTxt(r.spill),v:r.sayDo==null?null:r.sayDo*100,spark:sdHist(r.T,6),sort:r.sayDo==null?-1:1-r.sayDo};
+ if(k==="goals"){const g=r.goals||{n:0,met:0};return {txt:g.n?g.met+" of "+g.n:"–",tone:g.n?toneLo(g.met/g.n,0.5,0.8):"",note:g.n?goalTxt(g):"no goals recorded",v:g.n?g.met/g.n*100:null,sort:g.n?1-g.met/g.n:-1};}
+ if(k==="blockers"){const l=r.lateBlockers.length;return {txt:String(r.blockers||0),tone:l?"bad":r.blockers?"warn":"ok",note:l?l+" overdue":"none overdue",v:null,sort:l*100+(r.blockers||0)};}
+ return {txt:"–",tone:"",note:"",v:null,sort:-1};}
+
+/* L2: every team for one KPI, worst first. In the app each team opens its L3; in the report the names are plain text */
+function drillL2(k,R){
+ const rows=R.map(r=>({r,x:drillRow(k,r)})).sort((a,b)=>b.x.sort-a.x.sort);
+ return `<p class="muted small-t" style="margin-top:0">${esc(DRILLWHAT[k]||"")}</p><div class="scroll"><table class="dtab"><thead><tr><th>Team</th><th>${esc(DRILLK[k])}</th><th class="bcol"></th><th>Detail</th></tr></thead><tbody>${rows.map(({r,x})=>`<tr>
+  <td><button class="linkish" data-act="drill" data-k="${k}" data-team="${esc(r.T.id)}" aria-label="${esc(r.T.name+": "+DRILLK[k]+" details")}">${esc(r.T.name)}</button></td>
+  <td>${x.tone?toneChip(esc(x.txt),x.tone):esc(x.txt)}${x.spark?spark(x.spark)+trend(x.spark):""}</td>
+  <td class="bcol">${x.v==null?"":`<div class="bul" title="${esc(x.txt)}"><b style="width:${Math.max(0,Math.min(100,x.v))}%;background:${TONEFILL[x.tone||""]}"></b>${x.mark!=null?`<span class="mark" style="left:calc(${Math.min(100,x.mark)}% - 1px)"></span>`:""}</div>`}</td>
+  <td class="small-t">${esc(x.note)}</td></tr>`).join("")}</tbody></table></div>`;}
+
+/* how a person shows at L3: their name when names are shown, otherwise role and a number */
+function personLabels(){const NM=S.settings.privacy.names,n={},out={};activeTeam().forEach(m=>{const r=(m.role||"Team member").trim()||"Team member";n[r]=(n[r]||0)+1;out[m.id]=NM?m.name:r+" "+n[r];});return out;}
+
+/* L3: the items behind one team's number. Runs inside withTeam, so the team's own data and privacy apply */
+function drillL3(k,T,r){return withTeam(T,()=>{
+ const sp=r.sp,NM=S.settings.privacy.names,who=personLabels(),t=today();
+ if(!sp)return `<p class="muted">This team has no sprint yet.</p>`;
+ const st=s=>esc(hideNames(s.title)),id=s=>`<b>${esc(s.id)}</b>`,more=(n,shown)=>n>shown?`<p class="muted small-t">${n-shown} more not shown. Open the team for the full list.</p>`:"";
+ let h=`<p class="small-t muted" style="margin-top:0">${esc(sp.name)} · ${r.status==="active"?"day "+r.day+" of "+r.wd.length:esc(r.status)}${r.age>0?" · story data "+r.age+" working day"+(r.age===1?"":"s")+" old":""}</p>`;
+ if(k==="ontrack"){const L=r.level>=0?LEVEL[r.level]:null;
+  h+=`<p>${L?toneChip(L[0],["ok","warn","bad"][r.level]):""}</p>${r.why.length?`<ul class="why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:`<p class="muted">Nothing is off.</p>`}`;
+  const asks=leadSummary([r]).all;if(asks.length)h+=`<h3>What would help</h3><ol class="asks">${asks.map(a=>`<li><span class="dot ${a.tone}"></span>${a.txt}</li>`).join("")}</ol>`;
+  h+=`<h3>The numbers</h3><table class="dtab"><tbody><tr><td>Planned against capacity</td><td>${fmt(r.planned)} of ${fmt(r.cap)} pts${r.cap?" ("+Math.round(r.planned/r.cap*100)+"%)":""}</td></tr><tr><td>Done</td><td>${fmt(r.done)} pts${r.planned?" ("+Math.round(r.done/r.planned*100)+"%)":""}</td></tr><tr><td>May not finish</td><td>${r.short==null?"–":r.early?"too early to tell":pctTxt(r.short)}</td></tr><tr><td>Blockers</td><td>${r.blockers} open, ${r.lateBlockers.length} overdue</td></tr><tr><td>Say/do, last 3 sprints</td><td>${pctTxt(r.sayDo)}</td></tr></tbody></table>`;}
+ if(k==="done"){const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)).sort((a,b)=>(b.points||0)-(a.points||0)),age=s=>s.updated?workDaysBetween(s.updated,t):null;
+  h+=`<p>${fmt(r.done)} of ${fmt(r.planned)} pts done${r.status==="active"?", with "+Math.round(timeGone(r))+"% of the sprint gone":""}. ${open.length} open ${open.length===1?"story":"stories"}, ${fmt(sum(open,s=>s.points))} pts.</p>`;
+  const byState={};open.forEach(s=>{const n=s.state||"No state";byState[n]=(byState[n]||0)+(s.points||0);});
+  if(open.length)h+=`<h3>Open work by state</h3>${hbars(Object.entries(byState).sort((a,b)=>b[1]-a[1]).map(([n,p])=>({label:n,v:p,txt:fmt(p)+" pts",tone:""})),{max:Math.max(...Object.values(byState)),label:"Open points by state"})}`;
+  if(open.length)h+=`<h3>Open stories, biggest first</h3><div class="scroll"><table class="dtab"><thead><tr><th>Story</th><th>State</th><th>Points</th><th>${NM?"Owner":"Role"}</th><th>Last change</th></tr></thead><tbody>${open.slice(0,40).map(s=>{const a=age(s);return `<tr><td>${id(s)} ${st(s)}${isBlocked(s)?" "+toneChip("Blocked","bad"):""}</td><td>${esc(s.state||"–")}</td><td>${fmt(s.points)}</td><td>${esc(who[s.pid]||"Not assigned")}</td><td ${a!=null&&a>=3?'style="color:var(--bad)"':""}>${a==null?"–":a===0?"today":a+" working day"+(a===1?"":"s")+" ago"}</td></tr>`;}).join("")}</tbody></table></div>${more(open.length,40)}`;}
+ if(k==="load"){const now=r.status==="active"?t:null;
+  const rows=activeTeam().map(m=>{const ss=personStories(sp,m.id),allP=sum(ss,s=>s.points),openP=sum(ss.filter(s=>stState(s)==="open"),s=>s.points),cap=capPts(sp,m),left=now?capPts(sp,m,now):null,pc=cap>0?allP/cap*100:(allP>0?Infinity:0);
+   return {m,allP,openP,cap,left,pc,overNow:now?openP-left>0.5:allP-cap>0.5,hrs:capHours(sp,m)};}).sort((a,b)=>b.pc-a.pc);
+  h+=`<p>${fmt(r.planned)} pts planned against ${fmt(r.cap)} pts of capacity for the sprint (${fmt(Math.round(r.capH))} focus hours after leave). ${r.over.length?r.over.length+(r.over.length===1?" person has":" people have")+" more open work than "+(now?"time left":"capacity")+".":"Nobody has more work than time."}</p>
+   <h3>Planned work against each person's capacity for the sprint</h3>${hbars(rows.map(x=>({label:who[x.m.id],v:x.pc===Infinity?100:x.pc,txt:x.pc===Infinity?"no capacity":Math.round(x.pc)+"%",tone:x.pc===Infinity?"bad":tLoad(x.pc)})),{max:Math.max(100,...rows.map(x=>x.pc===Infinity?100:x.pc)),mark:100,markLabel:"Capacity (100%)",label:"Load per person"})}
+   <div class="scroll"><table class="dtab"><thead><tr><th>${NM?"Person":"Role"}</th><th>Planned</th><th>Capacity</th>${now?"<th>Open now</th><th>Capacity left</th>":""}<th>Focus hours</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(who[x.m.id])}</td><td>${fmt(x.allP)} pts</td><td>${fmt(x.cap)} pts</td>${now?`<td>${fmt(x.openP)} pts</td><td>${fmt(x.left)} pts</td>`:""}<td>${fmt(Math.round(x.hrs))}</td><td>${x.overNow?toneChip(now?"More work than time left":"Over capacity","bad"):""}</td></tr>`).join("")}</tbody></table></div>`;}
+ if(k==="scope"){const sc=r.sc;
+  h+=`<p>${fmt(sc.aPts)} pts added after the start (${pctTxt(sc.pct)} of the ${fmt(sc.c)} pts committed)${sc.un.length?", "+fmt(sc.unPts)+" pts of it without approval":""}.${sc.remPts?" "+fmt(sc.remPts)+" pts were taken out.":""}${sc.re.length?" Re-estimates changed the total by "+(sc.reDelta>0?"+":"")+fmt(sc.reDelta)+" pts.":""}</p>`;
+  if(sc.a.length)h+=`<div class="scroll"><table class="dtab"><thead><tr><th>Story added</th><th>Points</th><th>Added</th><th>Approval</th><th>Trade-off</th></tr></thead><tbody>${sc.a.slice().sort((a,b)=>(appr(sp,a.id).status==="approved")-(appr(sp,b.id).status==="approved")).slice(0,40).map(s=>{const a=appr(sp,s.id);return `<tr><td>${id(s)} ${st(s)}</td><td>${fmt(s.points)}</td><td>${esc(niceDate(s.firstSeen||s.created||""))||"–"}</td><td>${toneChip(esc(APPR[a.status]||APPR[""]),a.status==="approved"?"ok":"bad")}</td><td class="small-t">${esc(tradeTxt(sp,a)||"–")}</td></tr>`;}).join("")}</tbody></table></div>${more(sc.a.length,40)}`;
+  else h+=`<p class="muted">Nothing was added after the sprint started.</p>`;}
+ if(k==="saydo"){const sps=sortedSprints().filter(x=>x!==sp&&sprintStatus(x)==="finished"&&(x.stories||[]).length).slice(-6).reverse();
+  h+=`<p>Say/do ${pctTxt(r.sayDo)} and spillover ${pctTxt(r.spill)}, averaged over the last 3 finished sprints.</p>`;
+  h+=sps.length?`<div class="scroll"><table class="dtab"><thead><tr><th>Sprint</th><th>Committed</th><th>Done of it</th><th>Say/do</th><th>Left open</th></tr></thead><tbody>${sps.map(x=>{const c=committedPts(x),v=sayDo(x),q=spill(x);return `<tr><td>${esc(x.name)}</td><td>${fmt(c)} pts</td><td>${v==null?"–":fmt(Math.round(v*c*10)/10)+" pts"}</td><td>${toneChip(pctTxt(v),tSayDo(v))}</td><td>${q?toneChip(pctTxt(q.rate),tSpill(q.rate)):"–"}</td></tr>`;}).join("")}</tbody></table></div>`:`<p class="muted">No finished sprints with stories yet.</p>`;
+  const prev=S.sprints.filter(p=>p.start<sp.start),carried=liveStories(sp).filter(s=>stState(s)==="open").map(s=>({s,n:prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  if(carried.length)h+=`<h3>Carried into this sprint</h3><div class="scroll"><table class="dtab"><thead><tr><th>Story</th><th>Points</th><th>Sprints so far</th></tr></thead><tbody>${carried.slice(0,30).map(({s,n})=>`<tr><td>${id(s)} ${st(s)}</td><td>${fmt(s.points)}</td><td>${toneChip(String(n+1),n>1?"bad":"warn")}</td></tr>`).join("")}</tbody></table></div>${more(carried.length,30)}`;}
+ if(k==="goals"){const sps=sortedSprints().filter(x=>x.start<=sp.start).slice(-6).reverse();
+  h+=sps.length?`<div class="scroll"><table class="dtab"><thead><tr><th>Sprint</th><th>Goal</th><th>Result</th></tr></thead><tbody>${sps.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(hideNames(x.goal||"No goal set"))}${x.goalNote?`<div class="muted small-t">${esc(hideNames(x.goalNote))}</div>`:""}</td><td>${x.goalStatus?toneChip(esc(GOAL[x.goalStatus]),{met:"ok",partly:"warn",missed:"bad"}[x.goalStatus]):`<span class="muted">${x===sp&&r.status==="active"?"In progress":"Not recorded"}</span>`}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">No sprints yet.</p>`;}
+ if(k==="blockers"){const open=blockersFor(T).filter(b=>b.status==="open").sort((a,b)=>(bLate(b)-bLate(a))||(bAge(b)-bAge(a)));
+  h+=open.length?`<div class="scroll"><table class="dtab"><thead><tr><th>What</th><th>Kind</th><th>Waits on</th>${NM?"<th>Owner</th>":""}<th>Open</th></tr></thead><tbody>${open.map(b=>`<tr><td>${esc(hideNames(b.text))}</td><td class="small-t">${esc(BKIND[b.kind]||b.kind)}</td><td>${b.kind==="impediment"?"–":esc(whoShown(b))}</td>${NM?`<td>${esc((member(b.owner)||{}).name||"–")}</td>`:""}<td>${toneChip(bAge(b)+" working day"+(bAge(b)===1?"":"s")+(bLate(b)?", overdue":""),bLate(b)?"bad":"warn")}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">No open blockers.</p>`;}
+ return h;});}
+
+/* the side panel: breadcrumb, L2 or L3, and a way into the team's own screens */
+function drillPanel(R){if(!DRILL||!DRILLK[DRILL.k])return "";const k=DRILL.k,r=DRILL.team?R.find(x=>x.T.id===DRILL.team):null;if(DRILL.team&&!r){DRILL={k};}
+ const team=DRILL.team&&r;
+ const go={ontrack:["dash","today"],done:["stories",""],load:["team",""],scope:["dash","po"],saydo:["trends","overview"],goals:["dash","retro"],blockers:["dash","blockers"]}[k];
+ return `<div class="drawer-bg noprint" data-act="drillClose" aria-hidden="true"></div><aside class="drawer noprint" role="dialog" aria-modal="true" aria-labelledby="drillH">
+  <div class="drawer-top"><nav class="crumbs small-t" aria-label="Drill-down path"><button class="linkish" data-act="drillClose">All teams</button> › ${team?`<button class="linkish" data-act="drill" data-k="${k}">${esc(DRILLK[k])}</button> › <span aria-current="page">${esc(r.T.name)}</span>`:`<span aria-current="page">${esc(DRILLK[k])}</span>`}</nav><button class="small" data-act="drillClose" aria-label="Close details">✕</button></div>
+  <h2 id="drillH" tabindex="-1">${team?esc(r.T.name)+": "+esc(DRILLK[k]):esc(DRILLK[k])+" by team"}</h2>
+  ${team?drillL3(k,r.T,r):drillL2(k,R)}
+  ${team?`<div class="row" style="margin-top:12px"><button data-act="drill" data-k="${k}">← All teams</button><button data-act="openTeam" data-id="${esc(r.T.id)}" data-tab="${go[0]}" data-sub="${go[1]}">Open ${esc(r.T.name)}${isExt(r.T)?" (view only)":""}</button></div>`:`<p class="muted small-t">Pick a team to see the stories, people or blockers behind its number.</p>`}
+ </aside>`;}
+
+/* for the report: each KPI with its team list, and each team's items folded away (they open in the HTML file; print shows the team list) */
+function drillReport(R){return Object.keys(DRILLK).map(k=>`<div class="card drillrep"><h3>${esc(DRILLK[k])}</h3>${drillL2(k,R)}${R.filter(r=>r.sp).map(r=>`<details class="l3"><summary>${esc(r.T.name)}: ${esc(drillRow(k,r).txt)}</summary>${drillL3(k,r.T,r)}</details>`).join("")}</div>`).join("");}
 /* ---------- help ---------- */
 const GLOSSARY=[
  ["% on team","The share of a person's working time that belongs to this team, for example 80% when they also support another team. Set a usual value on the Team page and override it for one sprint on the team calendar."],
@@ -2016,6 +2116,7 @@ function render(){if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAP
  const first=!S.teams.length&&!setupDone()&&!SYNC.fh&&!["help","settings"].includes(tab);
  /* hidden features: never land on a tab or sub-tab that's switched off */
  if(tab==="lead"&&!on("multiTeam")&&!EXT.length)tab="dash";
+ if(tab!=="lead")DRILL=null;
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  if(["deps","epics","companies"].includes(sub.lead)&&!on(sub.lead))sub.lead="overview";
  const v=first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;
@@ -2262,6 +2363,8 @@ function demo(){if(S.teams.length&&!confirm("Replace your current data with samp
  S.active=S.teams[0].id;save();msg={ok:"Sample data loaded: three teams with made-up names and numbers."};tab="lead";render();}
 
 /* ---------- events ---------- */
+/* Esc in the drill-down goes up one level, then closes it */
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!DRILL||tab!=="lead")return;e.preventDefault();const k=DRILL.k;DRILL=DRILL.team?{k}:null;render();const t=DRILL?$("#drillH"):document.querySelector('.metric[data-k="'+k+'"]');if(t)t.focus();});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT"||b.tagName==="SELECT")return;const k=fkey(b);onClick(b);
  setTimeout(()=>{const ae=document.activeElement;if(ae&&ae!==document.body&&document.contains(ae))return;const al=document.querySelector("#main [role=alert]");
   if(al){al.tabIndex=-1;al.focus();return;}const n=k&&document.querySelector(k);if(n)n.focus();else $("#main").focus();},0);});
@@ -2271,7 +2374,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  switch(a){
  case "go":if(!TABS.some(([k])=>k===b.dataset.tab)&&b.dataset.tab!=="sprint")return;tab=b.dataset.tab;render();$("#main").focus();break;
  case "sub":if(!Object.prototype.hasOwnProperty.call(sub,b.dataset.g))return;sub[b.dataset.g]=b.dataset.k;tab=b.dataset.g;render();{const nb=document.querySelector(`[data-act="sub"][data-g="${CSS.escape(b.dataset.g)}"][data-k="${CSS.escape(b.dataset.k)}"]`);if(nb)nb.focus();}break;
- case "openTeam":if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;tab="dash";render();$("#main").focus();break;}S.active=b.dataset.id;importDraft=null;save();tab="dash";render();$("#main").focus();break;
+ case "openTeam":{const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
+  const go=()=>{tab=tt;if(ss&&sub[tt]!==undefined)sub[tt]=ss;render();$("#main").focus();};
+  if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;go();break;}S.active=b.dataset.id;importDraft=null;save();go();break;}
+ case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;DRILL=b.dataset.team?{k,team:b.dataset.team}:{k};render();const hd=$("#drillH");if(hd)hd.focus();break;}
+ case "drillClose":{const k=DRILL&&DRILL.k;DRILL=null;render();const t=k&&document.querySelector('.metric[data-k="'+k+'"]');if(t)t.focus();break;}
  case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}

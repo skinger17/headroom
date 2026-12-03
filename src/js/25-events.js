@@ -1,4 +1,6 @@
 /* ---------- events ---------- */
+/* Esc in the drill-down goes up one level, then closes it */
+document.addEventListener("keydown",e=>{if(e.key!=="Escape"||!DRILL||tab!=="lead")return;e.preventDefault();const k=DRILL.k;DRILL=DRILL.team?{k}:null;render();const t=DRILL?$("#drillH"):document.querySelector('.metric[data-k="'+k+'"]');if(t)t.focus();});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT"||b.tagName==="SELECT")return;const k=fkey(b);onClick(b);
  setTimeout(()=>{const ae=document.activeElement;if(ae&&ae!==document.body&&document.contains(ae))return;const al=document.querySelector("#main [role=alert]");
   if(al){al.tabIndex=-1;al.focus();return;}const n=k&&document.querySelector(k);if(n)n.focus();else $("#main").focus();},0);});
@@ -8,7 +10,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  switch(a){
  case "go":if(!TABS.some(([k])=>k===b.dataset.tab)&&b.dataset.tab!=="sprint")return;tab=b.dataset.tab;render();$("#main").focus();break;
  case "sub":if(!Object.prototype.hasOwnProperty.call(sub,b.dataset.g))return;sub[b.dataset.g]=b.dataset.k;tab=b.dataset.g;render();{const nb=document.querySelector(`[data-act="sub"][data-g="${CSS.escape(b.dataset.g)}"][data-k="${CSS.escape(b.dataset.k)}"]`);if(nb)nb.focus();}break;
- case "openTeam":if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;tab="dash";render();$("#main").focus();break;}S.active=b.dataset.id;importDraft=null;save();tab="dash";render();$("#main").focus();break;
+ case "openTeam":{const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
+  const go=()=>{tab=tt;if(ss&&sub[tt]!==undefined)sub[tt]=ss;render();$("#main").focus();};
+  if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;go();break;}S.active=b.dataset.id;importDraft=null;save();go();break;}
+ case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;DRILL=b.dataset.team?{k,team:b.dataset.team}:{k};render();const hd=$("#drillH");if(hd)hd.focus();break;}
+ case "drillClose":{const k=DRILL&&DRILL.k;DRILL=null;render();const t=k&&document.querySelector('.metric[data-k="'+k+'"]');if(t)t.focus();break;}
  case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
