@@ -27,7 +27,7 @@ const okKey=k=>typeof k==="string"&&k.length>0&&k.length<=120&&!(k in Object.pro
 const sid=v=>{const x=typeof v==="string"?v.trim():"";return /^[\w.:-]{1,80}$/.test(x)&&okKey(x)?x:uid();};
 /* story ids come from the export and must stay stable between pastes, so an unsafe one is prefixed rather than replaced */
 const storyId=v=>{const x=str(v,80).trim();return !x?"":okKey(x)?x:"id:"+x;};
-const str=(v,max)=>v==null?"":String(v).slice(0,max||500);
+const str=(v,max)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,max||500):"";
 const num=(v,def,min,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:def;};
 const isoOr=(v,def)=>typeof v==="string"&&ISO.test(v)&&iso(parseIso(v))===v?v:def;
 /* plain copy of untrusted JSON: drops __proto__/constructor/prototype keys, caps depth and array length */
@@ -59,7 +59,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
 /* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
 function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
- if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const id=typeof x.id==="string"&&x.id.trim()?sid(x.id):"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
+ if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const raw=typeof x.id==="string"?x.id.trim():"",id=/^[\w.:-]{1,80}$/.test(raw)&&okKey(raw)?raw:"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
  if(seen.has(id))return null;seen.add(id);return {id,from,to,half:!!x.half&&from===to};}).filter(Boolean).sort((a,b)=>a.from<b.from?1:-1).slice(0,200).reverse();}
 const cleanHols=h=>arr(h).filter(x=>isObj(x)&&isoOr(x.date,null)).map(x=>({date:x.date,name:str(x.name,100)})).slice(0,400);
 /* holiday calendars for other locations; the main list (settings.holidays) is the default calendar */
@@ -113,11 +113,14 @@ function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo){
  const grp={};arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(!isObj(m))return;const k=m.link||m.id;(grp[k]=grp[k]||[]).push(...arr(m.leave).filter(isObj));}));
  const plan=(m,day)=>{for(const x of grp[m.link||m.id]||[]){if(typeof x.from==="string"&&x.from<=day&&day<=(x.to||x.from))return x.half?"HD":"P";}return "";};
  arr(d.teams).forEach(t=>{const ppl=arr(t.team).filter(isObj),byId={};ppl.forEach(m=>byId[m.id]=m);
-  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||x.pruned)return;const hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
+  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut)return;
+   /* an old sprint always loses its day-level marks, even one already pruned (a mark synced in later, or a tampered flag);
+      planned leave is counted only the first time, so it's never counted twice */
+   const done=!!x.pruned,hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=!done&&ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
    if(!hasAtt&&!hasPlan)return;
    const evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);x.att=isObj(x.att)?x.att:{};
    x.attSum=isObj(x.attSum)?x.attSum:{};new Set([...Object.keys(x.att),...ppl.map(m=>m.id)]).forEach(pid=>{if(!okKey(pid))return;const m=byId[pid],r=x.att[pid]||{},h=m&&m.cal&&cals[m.cal]||hol,a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
-    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
+    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m&&!done?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
     if(!a.P&&!a.HD)delete x.attSum[pid];});
    x.att={};x.confirm={};x.pruned=true;});});
  /* the exact dates of old leave go too: only the counts above remain */

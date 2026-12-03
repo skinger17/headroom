@@ -135,7 +135,7 @@ const CALS=()=>S.settings.calendars||[];
 function viewPlanned(){const t0=today(),ppl=activeTeam(),cur=sprint(),t=cur&&cur.start<t0?cur.start:t0;
  /* listed from the start of the current sprint, so leave earlier in this sprint can still be corrected */
  /* leave entered on this person's copy in another team (Also add, Move) shows here too */
- const rows=ppl.flatMap(m=>linked(m).flatMap(p=>(p.leave||[]).filter(x=>x.to>=t).map(x=>({m,x,p})))).filter((r,i,a)=>a.findIndex(o=>o.x.id===r.x.id&&o.p===r.p)===i).sort((a,b)=>a.x.from<b.x.from?-1:a.x.from>b.x.from?1:0);
+ const rows=ppl.flatMap(m=>linked(m).flatMap(p=>(p.leave||[]).filter(x=>x.to>=t).map(x=>({m,x,p})))).filter((r=>{const seen=new Set();return x=>{const k=x.p.id+"|"+x.x.id;if(seen.has(k))return false;seen.add(k);return true;};})()).sort((a,b)=>a.x.from<b.x.from?-1:a.x.from>b.x.from?1:0);
  const past=ppl.reduce((n,m)=>n+(m.leave||[]).filter(x=>x.to<t).length,0),home=p=>(S.teams.find(x=>x.team.includes(p))||{}).name||"";
  const inSprint=x=>S.sprints.filter(sp=>sp.start<=x.to&&sp.end>=x.from).map(sp=>sp.name);
  let h=`<div class="card"><h2>Planned leave</h2><p class="muted small-t">Enter days off as soon as you know them, even for a sprint that doesn't exist yet. They count in whichever sprint they fall in, as Not available or Half day. A mark in the sprint calendar below overrides them. No reason is recorded.</p>`;

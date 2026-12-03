@@ -44,7 +44,7 @@ function sprintDays(sp){return memo("days",sp.start+"|"+sp.end,()=>{const out=[]
 function parseHol(txt){const out=[],bad=[],seen=new Set();String(txt||"").split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
  if(m&&isoOr(m[1],null)){if(!seen.has(m[1])){seen.add(m[1]);out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});}}else bad.push(l.slice(0,40));});return {out,bad};}
 /* everyone across all teams by id (for planned leave and calendars) */
-function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>m.set(p.id,p)));(S.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);});return m;});}
+function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);}));(S.team||[]).forEach(p=>m.set(p.id,p));return m;});}
 /* the holiday calendar a person follows: one of Settings → calendars, or null for the default list */
 function calFor(m){const id=m&&m.cal;return id?(S.settings.calendars||[]).find(c=>c.id===id)||null:null;}
 /* a person's holidays as date → name */
@@ -53,11 +53,14 @@ function personHol(m){const c=calFor(m);if(!c)return holidayMap();return memo("p
 function personDays(sp,m){const c=calFor(m);if(!c)return workingDays(sp);const hol=personHol(m);
  return memo("pd",c.id+"|"+sp.start+"|"+sp.end,()=>{const out=[],ww=S.settings.workWeek;let d=sp.start,g=0;while(d<=sp.end&&g++<800){if(ww.includes(parseIso(d).getDay())&&!hol[d])out.push(d);d=addDays(d,1);}return out;});}
 /* one person can sit in several teams (Also add, Move): their copies share a link, and planned leave entered on any copy counts for all */
-function linked(m){if(!m)return [];const k=m.link||m.id;return memo("lnk","",()=>{const g=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);g.get(kk).push(p);}));return g;}).get(k)||[m];}
+/* only teams kept in this file count: a watched file from another team can't change local capacity. A group is capped, so a bad file can't stall the page */
+function linked(m){if(!m)return [];const k=m.link||m.id;const g=memo("lnk","",()=>{const g=new Map();S.teams.forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);const a=g.get(kk);if(a.length<12)a.push(p);}));return g;}).get(k);return g&&g.includes(m)?g:[m];}
+/* planned leave by link group and day, built once per render: date → "P" or "HD" */
+function planIdx(m){const k=m.link||m.id;return memo("pli",k,()=>{const o=Object.create(null);let n=0;for(const p of linked(m))for(const x of p.leave||[]){let d=x.from,g=0;while(d<=x.to&&g++<190&&n<4000){if(!o[d]||o[d]==="HD")o[d]=x.half?"HD":"P";d=addDays(d,1);n++;}}return o;});}
 /* a change to someone's planned leave reopens their leave confirmation in the sprints it touches */
 function unconfirm(m,from,to){linked(m).forEach(p=>S.teams.forEach(t=>{if(!t.team.includes(p))return;(t.sprints||[]).forEach(sp=>{if(sp.start<=to&&sp.end>=from&&sp.confirm)delete sp.confirm[p.id];});}));}
 /* planned leave that covers a day: Not available, or Half day */
-function planCode(m,d){if(!m)return "";for(const p of linked(m)){const l=p.leave;if(!l||!l.length)continue;for(const x of l){if(x.from<=d&&d<=x.to)return x.half?"HD":"P";}}return "";}
+function planCode(m,d){if(!m)return "";if(!linked(m).some(p=>p.leave&&p.leave.length))return "";return planIdx(m)[d]||"";}
 /* callers must not change the returned arrays: they are shared within one render */
 function workingDays(sp){return memo("wd",sp.start+"|"+sp.end,()=>sprintDays(sp).filter(x=>!x.holiday).map(x=>x.date));}
 /* the end date for a sprint of len working days, skipping weekends and holidays */

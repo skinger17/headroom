@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZXJ29nG1f3HYHc055CgbE2Tad/vVLBf5KeCm+CcJP2I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ksLkNtWb8ANXmHcO0RDw5R08AHISsAEWigtZPSbZ6dA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -454,7 +454,7 @@ const okKey=k=>typeof k==="string"&&k.length>0&&k.length<=120&&!(k in Object.pro
 const sid=v=>{const x=typeof v==="string"?v.trim():"";return /^[\w.:-]{1,80}$/.test(x)&&okKey(x)?x:uid();};
 /* story ids come from the export and must stay stable between pastes, so an unsafe one is prefixed rather than replaced */
 const storyId=v=>{const x=str(v,80).trim();return !x?"":okKey(x)?x:"id:"+x;};
-const str=(v,max)=>v==null?"":String(v).slice(0,max||500);
+const str=(v,max)=>typeof v==="string"||typeof v==="number"?String(v).slice(0,max||500):"";
 const num=(v,def,min,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=min&&n<=max?n:def;};
 const isoOr=(v,def)=>typeof v==="string"&&ISO.test(v)&&iso(parseIso(v))===v?v:def;
 /* plain copy of untrusted JSON: drops __proto__/constructor/prototype keys, caps depth and array length */
@@ -486,7 +486,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
 /* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
 function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
- if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const id=typeof x.id==="string"&&x.id.trim()?sid(x.id):"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
+ if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const raw=typeof x.id==="string"?x.id.trim():"",id=/^[\w.:-]{1,80}$/.test(raw)&&okKey(raw)?raw:"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
  if(seen.has(id))return null;seen.add(id);return {id,from,to,half:!!x.half&&from===to};}).filter(Boolean).sort((a,b)=>a.from<b.from?1:-1).slice(0,200).reverse();}
 const cleanHols=h=>arr(h).filter(x=>isObj(x)&&isoOr(x.date,null)).map(x=>({date:x.date,name:str(x.name,100)})).slice(0,400);
 /* holiday calendars for other locations; the main list (settings.holidays) is the default calendar */
@@ -540,11 +540,14 @@ function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo){
  const grp={};arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(!isObj(m))return;const k=m.link||m.id;(grp[k]=grp[k]||[]).push(...arr(m.leave).filter(isObj));}));
  const plan=(m,day)=>{for(const x of grp[m.link||m.id]||[]){if(typeof x.from==="string"&&x.from<=day&&day<=(x.to||x.from))return x.half?"HD":"P";}return "";};
  arr(d.teams).forEach(t=>{const ppl=arr(t.team).filter(isObj),byId={};ppl.forEach(m=>byId[m.id]=m);
-  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||x.pruned)return;const hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
+  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut)return;
+   /* an old sprint always loses its day-level marks, even one already pruned (a mark synced in later, or a tampered flag);
+      planned leave is counted only the first time, so it's never counted twice */
+   const done=!!x.pruned,hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=!done&&ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
    if(!hasAtt&&!hasPlan)return;
    const evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);x.att=isObj(x.att)?x.att:{};
    x.attSum=isObj(x.attSum)?x.attSum:{};new Set([...Object.keys(x.att),...ppl.map(m=>m.id)]).forEach(pid=>{if(!okKey(pid))return;const m=byId[pid],r=x.att[pid]||{},h=m&&m.cal&&cals[m.cal]||hol,a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
-    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
+    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m&&!done?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
     if(!a.P&&!a.HD)delete x.attSum[pid];});
    x.att={};x.confirm={};x.pruned=true;});});
  /* the exact dates of old leave go too: only the counts above remain */
@@ -681,7 +684,7 @@ function sprintDays(sp){return memo("days",sp.start+"|"+sp.end,()=>{const out=[]
 function parseHol(txt){const out=[],bad=[],seen=new Set();String(txt||"").split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
  if(m&&isoOr(m[1],null)){if(!seen.has(m[1])){seen.add(m[1]);out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});}}else bad.push(l.slice(0,40));});return {out,bad};}
 /* everyone across all teams by id (for planned leave and calendars) */
-function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>m.set(p.id,p)));(S.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);});return m;});}
+function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);}));(S.team||[]).forEach(p=>m.set(p.id,p));return m;});}
 /* the holiday calendar a person follows: one of Settings → calendars, or null for the default list */
 function calFor(m){const id=m&&m.cal;return id?(S.settings.calendars||[]).find(c=>c.id===id)||null:null;}
 /* a person's holidays as date → name */
@@ -690,11 +693,14 @@ function personHol(m){const c=calFor(m);if(!c)return holidayMap();return memo("p
 function personDays(sp,m){const c=calFor(m);if(!c)return workingDays(sp);const hol=personHol(m);
  return memo("pd",c.id+"|"+sp.start+"|"+sp.end,()=>{const out=[],ww=S.settings.workWeek;let d=sp.start,g=0;while(d<=sp.end&&g++<800){if(ww.includes(parseIso(d).getDay())&&!hol[d])out.push(d);d=addDays(d,1);}return out;});}
 /* one person can sit in several teams (Also add, Move): their copies share a link, and planned leave entered on any copy counts for all */
-function linked(m){if(!m)return [];const k=m.link||m.id;return memo("lnk","",()=>{const g=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);g.get(kk).push(p);}));return g;}).get(k)||[m];}
+/* only teams kept in this file count: a watched file from another team can't change local capacity. A group is capped, so a bad file can't stall the page */
+function linked(m){if(!m)return [];const k=m.link||m.id;const g=memo("lnk","",()=>{const g=new Map();S.teams.forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);const a=g.get(kk);if(a.length<12)a.push(p);}));return g;}).get(k);return g&&g.includes(m)?g:[m];}
+/* planned leave by link group and day, built once per render: date → "P" or "HD" */
+function planIdx(m){const k=m.link||m.id;return memo("pli",k,()=>{const o=Object.create(null);let n=0;for(const p of linked(m))for(const x of p.leave||[]){let d=x.from,g=0;while(d<=x.to&&g++<190&&n<4000){if(!o[d]||o[d]==="HD")o[d]=x.half?"HD":"P";d=addDays(d,1);n++;}}return o;});}
 /* a change to someone's planned leave reopens their leave confirmation in the sprints it touches */
 function unconfirm(m,from,to){linked(m).forEach(p=>S.teams.forEach(t=>{if(!t.team.includes(p))return;(t.sprints||[]).forEach(sp=>{if(sp.start<=to&&sp.end>=from&&sp.confirm)delete sp.confirm[p.id];});}));}
 /* planned leave that covers a day: Not available, or Half day */
-function planCode(m,d){if(!m)return "";for(const p of linked(m)){const l=p.leave;if(!l||!l.length)continue;for(const x of l){if(x.from<=d&&d<=x.to)return x.half?"HD":"P";}}return "";}
+function planCode(m,d){if(!m)return "";if(!linked(m).some(p=>p.leave&&p.leave.length))return "";return planIdx(m)[d]||"";}
 /* callers must not change the returned arrays: they are shared within one render */
 function workingDays(sp){return memo("wd",sp.start+"|"+sp.end,()=>sprintDays(sp).filter(x=>!x.holiday).map(x=>x.date));}
 /* the end date for a sprint of len working days, skipping weekends and holidays */
@@ -1091,7 +1097,7 @@ window.addEventListener("focus",()=>{if(EXT.length)watchPoll(false);});
 async function initShare(){if(!canShare()||!window.indexedDB)return;try{const fh=await kvGet("fh");if(!fh)return;SYNC.saved=fh;
   if((await fh.queryPermission({mode:"readwrite"}))==="granted"){let b=null;try{b=JSON.parse((await kvGet("base"))||"null");}catch(e){}SYNC.fh=fh;SYNC.base=b;await syncNow();}
   renderSync();}catch(e){console.warn(e);}}
-window.__headroomTest={shareCreate,shareOpen,syncNow,merge3,watchAdd:(l)=>watchAdd(l),watchPoll:()=>watchPoll(true)};
+
 
 /* ---------- leadership report (a static, read-only file to email) ---------- */
 function downloadReport(){const R=liveTeams().map(teamStats),NM=S.settings.privacy.names,withSp=R.filter(r=>r.sp);
@@ -2380,7 +2386,7 @@ const CALS=()=>S.settings.calendars||[];
 function viewPlanned(){const t0=today(),ppl=activeTeam(),cur=sprint(),t=cur&&cur.start<t0?cur.start:t0;
  /* listed from the start of the current sprint, so leave earlier in this sprint can still be corrected */
  /* leave entered on this person's copy in another team (Also add, Move) shows here too */
- const rows=ppl.flatMap(m=>linked(m).flatMap(p=>(p.leave||[]).filter(x=>x.to>=t).map(x=>({m,x,p})))).filter((r,i,a)=>a.findIndex(o=>o.x.id===r.x.id&&o.p===r.p)===i).sort((a,b)=>a.x.from<b.x.from?-1:a.x.from>b.x.from?1:0);
+ const rows=ppl.flatMap(m=>linked(m).flatMap(p=>(p.leave||[]).filter(x=>x.to>=t).map(x=>({m,x,p})))).filter((r=>{const seen=new Set();return x=>{const k=x.p.id+"|"+x.x.id;if(seen.has(k))return false;seen.add(k);return true;};})()).sort((a,b)=>a.x.from<b.x.from?-1:a.x.from>b.x.from?1:0);
  const past=ppl.reduce((n,m)=>n+(m.leave||[]).filter(x=>x.to<t).length,0),home=p=>(S.teams.find(x=>x.team.includes(p))||{}).name||"";
  const inSprint=x=>S.sprints.filter(sp=>sp.start<=x.to&&sp.end>=x.from).map(sp=>sp.name);
  let h=`<div class="card"><h2>Planned leave</h2><p class="muted small-t">Enter days off as soon as you know them, even for a sprint that doesn't exist yet. They count in whichever sprint they fall in, as Not available or Half day. A mark in the sprint calendar below overrides them. No reason is recorded.</p>`;

@@ -46,6 +46,27 @@ async def journey(b):
     await pg.click("[data-act=poAppr][data-k=approved] >> nth=0")
     if await pg.locator("[data-act=poApprGo]").count(): await pg.click("[data-act=poApprGo]")
     check("approval recorded", await pg.evaluate("appr(sprint(),'S5').status==='approved'"))
+    # 5b. 2.14: work moves to test, an old backlog story, planned leave, a second holiday calendar
+    old = "2026-01-10"
+    exp3 = "Number,Short description,Assigned to,Story points,State,Created,Updated\nS1,Checkout button,Ann Lee,Med (4),Testing,{d},{t}\nS2,Refund flow,Bob Roy,8,Ready,{d},{d}\nS3,Fix login,\"Iyer, Chitra\",3,Complete,{d},{d}\nS4,Audit log,Dev Patel,5,Ready,{d},{o}\nS5,Urgent client report,Bob Roy,2,Ready,{t},{t}".format(d=start, t=await pg.evaluate("today()"), o=old)
+    await pg.click("nav >> text=Stories"); await pg.fill("#paste", exp3); await pg.fill("#asof", await pg.evaluate("today()")); await pg.dispatch_event("#asof", "change")
+    await pg.click("[data-act=readPaste]"); await pg.click("[data-act=doImport]")
+    res = await pg.evaluate("(()=>{const sp=sprint(),ann=S.team.find(m=>m.name==='Ann Lee'),s4=sp.stories.find(s=>s.id==='S4');return [Math.round(openWork(sp,ann)*100)/100,stateAge(s4,sp,today())<=workDaysBetween(sp.start,today())];})()")
+    check("a story moved to test counts 15% against its developer", res[0] == 0.6, str(res))
+    check("a story untouched since January isn't counted as stale from January", res[1] is True, str(res))
+    await pg.click("nav >> text=Dashboard"); await pg.click("[data-act=sub][data-g=dash][data-k=today]")
+    check("free time is flagged on the Dashboard", "room for more work" in (await pg.inner_text("#main")).lower())
+    await pg.click("nav >> text=Team and leave")
+    lv = await pg.evaluate("(()=>{let d=today(),n=0;while(n<2){d=addDays(d,1);const w=parseIso(d).getDay();if(w&&w<6)n++;}return d;})()")
+    before = await pg.evaluate("capHours(sprint(),S.team.find(m=>m.name==='Bob Roy'))")
+    await pg.select_option("#plWho", label="Bob Roy"); await pg.fill("#plFrom", lv); await pg.fill("#plTo", lv); await pg.click("[data-act=addPlanned]")
+    after = await pg.evaluate("capHours(sprint(),S.team.find(m=>m.name==='Bob Roy'))")
+    check("planned leave entered on Team and leave lowers capacity", after < before and "Planned leave" in await pg.inner_text("#main"), f"{before} -> {after}")
+    await pg.click("nav >> text=Settings"); await pg.fill("#calNew", "Pune office"); await pg.uncheck("#calCopy"); await pg.click("[data-act=addCal]")
+    await pg.click("nav >> text=Team and leave"); cid = await pg.evaluate("S.settings.calendars[0].id")
+    dev = await pg.evaluate("S.team.find(m=>m.name==='Dev Patel').id"); await pg.select_option("#cal-" + dev, cid)
+    check("a person can follow another location's holiday calendar", await pg.evaluate(f"S.team.find(m=>m.name==='Dev Patel').cal==='{cid}'"))
+    check("Team and leave shows no broken numbers", await clean_text(pg))
     # 6. leave: a day off on My sprint
     await pg.click("nav >> text=My sprint")
     if await pg.locator("select#me, select[data-act=me]").count():
@@ -89,6 +110,16 @@ async def journey(b):
     await pg.keyboard.press("Escape"); await pg.keyboard.press("Escape")
     await pg.click("[data-act=sub][data-g=lead][data-k=pods]")
     check("PODs shows the shared person as help", "Who gives time to whom" in await pg.inner_text("#main"))
+    check("the POD map is drawn", await pg.locator("svg.podmap path[marker-end]").count() >= 1)
+    async with pg.expect_download() as dl: await pg.click("[data-act=excel] >> nth=0")
+    xpath = OUT / "e2e-export.xlsx"; await (await dl.value).save_as(xpath)
+    try:
+        import zipfile; z = zipfile.ZipFile(xpath); ok = z.testzip() is None and "xl/workbook.xml" in z.namelist()
+        try:
+            import openpyxl; wb = openpyxl.load_workbook(xpath); ok = ok and "Summary" in wb.sheetnames
+        except ImportError: pass
+    except Exception as e: ok = False
+    check("Download Excel saves a workbook that opens", ok)
     async with pg.expect_download() as dl: await pg.click("[data-act=report]")
     rpath = OUT / "e2e-report.html"; await (await dl.value).save_as(rpath)
     rp = await ctx.new_page(); rerrs = []; rp.on("pageerror", lambda e: rerrs.append(str(e)))

@@ -107,5 +107,5 @@ window.addEventListener("focus",()=>{if(EXT.length)watchPoll(false);});
 async function initShare(){if(!canShare()||!window.indexedDB)return;try{const fh=await kvGet("fh");if(!fh)return;SYNC.saved=fh;
   if((await fh.queryPermission({mode:"readwrite"}))==="granted"){let b=null;try{b=JSON.parse((await kvGet("base"))||"null");}catch(e){}SYNC.fh=fh;SYNC.base=b;await syncNow();}
   renderSync();}catch(e){console.warn(e);}}
-window.__headroomTest={shareCreate,shareOpen,syncNow,merge3,watchAdd:(l)=>watchAdd(l),watchPoll:()=>watchPoll(true)};
+
 

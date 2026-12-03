@@ -214,13 +214,13 @@ async def main():
               createWritable:async()=>{let buf='';return {write:async t=>{buf=t;},close:async()=>{await window.pyWrite(buf);}};}};""")
             return s
         A = await sharer(); B = await sharer()
-        await A.click("[data-act=setupDemo]"); await A.evaluate("__headroomTest.shareCreate(__fh)")
-        await B.evaluate("__headroomTest.shareOpen(__fh)")
+        await A.click("[data-act=setupDemo]"); await A.evaluate("shareCreate(__fh)")
+        await B.evaluate("shareOpen(__fh)")
         await A.click("nav >> text=Team and leave"); await A.locator("[data-act=offToday] >> nth=0").click()
         await B.click("nav >> text=Dashboard"); await B.click("[data-act=sub][data-g=dash][data-k=scope]")
         await B.select_option('select[data-act="appr"] >> nth=0', "approved")
         await A.wait_for_timeout(1200)
-        for x in (A, B, A): await x.evaluate("__headroomTest.syncNow()")
+        for x in (A, B, A): await x.evaluate("syncNow()")
         await B.wait_for_timeout(300)
         q = "(()=>{const sp=sprint();const n=Object.values(sp.approvals).filter(a=>a.status==='approved').length;const off=Object.values(sp.att).some(r=>Object.values(r).includes('P'));return n+'/'+off})()"
         a, bb = await A.evaluate(q), await B.evaluate(q)
@@ -321,38 +321,38 @@ async def main():
         src = await mk(); await src.click("[data-act=setupDemo]")
         for part in json.loads(await src.evaluate("JSON.stringify(S.teams.map(t=>({n:t.name,d:{version:2,settings:S.settings,teams:[t],log:[]}})))")):
             FILES2[part["n"] + ".json"] = {"text": json.dumps(part["d"]), "mod": 1}
-        L = await mk(); await L.evaluate("__headroomTest.watchAdd([__fh('Payments.json'),__fh('Mobile.json'),__fh('Platform.json'),__fh('Payments.json')])")
+        L = await mk(); await L.evaluate("watchAdd([__fh('Payments.json'),__fh('Mobile.json'),__fh('Platform.json'),__fh('Payments.json')])")
         await L.click("nav >> text=Leadership")
         check("a leader sees every watched team", await L.evaluate("allTeams().length") == 3)
         check("the same file added twice counts once", await L.evaluate("EXT.length") == 3)
         check("watched teams are read-only", await L.evaluate("S.teams.length") == 0)
         I = await mk(); await I.click("[data-act=setupLocal]"); await I.evaluate("localStorage.setItem('headroom.v1.me','Tara')")
-        await I.evaluate("__headroomTest.shareOpen(__fh('Platform.json'))"); await I.evaluate("__headroomTest.watchAdd([__fh('Payments.json')])")
+        await I.evaluate("shareOpen(__fh('Platform.json'))"); await I.evaluate("watchAdd([__fh('Payments.json')])")
         before = FILES2["Payments.json"]["text"]
         await I.click("nav >> text=Dashboard"); await I.click("[data-act=sub][data-g=dash][data-k=blockers]")
         await I.fill("input[id^=prom-]", "2027-01-20"); await I.click("[data-act=acceptDep]"); await I.wait_for_timeout(1200)
-        await I.evaluate("__headroomTest.syncNow()")
+        await I.evaluate("syncNow()")
         check("a watched file is never written", FILES2["Payments.json"]["text"] == before)
         check("the answer is saved in the answering team's file", "2027-01-20" in FILES2["Platform.json"]["text"])
-        T2 = await mk(); await T2.click("[data-act=setupLocal]"); await T2.evaluate("__headroomTest.shareOpen(__fh('Payments.json'))")
-        await T2.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])")
+        T2 = await mk(); await T2.click("[data-act=setupLocal]"); await T2.evaluate("shareOpen(__fh('Payments.json'))")
+        await T2.evaluate("watchAdd([__fh('Platform.json')])")
         check("the waiting team sees the answer through its watch", "Accepted" in await T2.evaluate("depStatus(activeT().blockers.find(b=>b.kind==='team'))"))
         await I.click("[data-act=sub][data-g=dash][data-k=today]")
         check("an answered request leaves the Today list", "requests from other teams to answer" not in (await I.inner_text("#main")).lower() or "no requests" in (await I.inner_text("#main")).lower())
         await I.click("[data-act=sub][data-g=dash][data-k=blockers]"); await I.click("[data-act=resetDep]")
-        await I.evaluate("__headroomTest.syncNow()"); await T2.evaluate("__headroomTest.watchPoll()")
+        await I.evaluate("syncNow()"); await T2.evaluate("watchPoll(true)")
         check("changing an answer works across files", "Not answered" in await T2.evaluate("depStatus(activeT().blockers.find(b=>b.kind==='team'))"))
         # a request whose id matches one of our own blockers must not touch ours
         own_id = await I.evaluate("activeT().blockers.find(b=>b.kind!=='team').id")
         itsm = json.loads(FILES2["Payments.json"]["text"]); req = [x for x in itsm["teams"][0]["blockers"] if x["kind"]=="team"][0]; req["id"] = own_id
         FILES2["Payments.json"] = {"text": json.dumps(itsm), "mod": time.time()*1000}
-        await I.evaluate("__headroomTest.watchPoll()"); await I.click("[data-act=sub][data-g=dash][data-k=blockers]")
+        await I.evaluate("watchPoll(true)"); await I.click("[data-act=sub][data-g=dash][data-k=blockers]")
         await I.fill("input[id^=prom-]", "2027-02-02"); await I.click("[data-act=acceptDep]")
         check("answering a request never changes our own blocker with the same id", await I.evaluate(f"!activeT().blockers.find(b=>b.id==='{own_id}').accept"))
         # privacy: a team that hides names stays hidden even if the viewer shows names
         itsm = json.loads(FILES2["Payments.json"]["text"]); itsm["settings"]["privacy"]={"names":False}
         FILES2["Payments.json"] = {"text": json.dumps(itsm), "mod": time.time()*1000}
-        await L.evaluate("S.settings.privacy.names=true"); await L.evaluate("__headroomTest.watchPoll()")
+        await L.evaluate("S.settings.privacy.names=true"); await L.evaluate("watchPoll(true)")
         await L.click("[data-act=sub][data-g=lead][data-k=deps]")
         names_itsm = [m["name"] for m in itsm["teams"][0]["team"]]
         txt = await L.inner_text("#main")
@@ -361,7 +361,7 @@ async def main():
         check("no sick-leave wording anywhere on Compare", "sick" not in (await L.inner_text("#main")).lower())
         # a file that isn't Headroom data is reported, not silently emptied
         FILES2["other.json"] = {"text": '{"hello":"world"}', "mod": 5}
-        await L.evaluate("__headroomTest.watchAdd([__fh('other.json')])")
+        await L.evaluate("watchAdd([__fh('other.json')])")
         check("a non-Headroom file shows an error", await L.evaluate("EXT.find(e=>e.name==='other.json').err.includes('not a Headroom file')"))
 
         # one owner keeps the team's data; a team member opens the file view-only
@@ -370,7 +370,7 @@ async def main():
         FILES2["Platform.json"] = {"text": json.dumps(itom), "mod": time.time()*1000}
         before = FILES2["Platform.json"]["text"]
         V = await mk()
-        await V.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])"); await V.wait_for_timeout(300)
+        await V.evaluate("watchAdd([__fh('Platform.json')])"); await V.wait_for_timeout(300)
         check("a member watching one file lands on its Dashboard", await V.evaluate("tab==='dash'&&ro()"))
         priv = await V.evaluate("(()=>{const p=extOf(activeT()).settings.privacy;return p.names===false})()")
         if priv:
@@ -393,13 +393,13 @@ async def main():
         check("My sprint works for a viewer and says who to ask", "to change your leave" in txt and not await V.evaluate("!!document.querySelector('[data-act=confirmMe]:not([hidden])')"))
         await V.click("nav >> text=Trends")
         check("Trends render while viewing", len(await V.inner_text("#main")) > 100)
-        await V.evaluate("__headroomTest.watchPoll()")
+        await V.evaluate("watchPoll(true)")
         check("viewing never writes the owner's file", FILES2["Platform.json"]["text"] == before)
         check("viewing stores no team data in the browser", await V.evaluate("JSON.parse(localStorage.getItem('headroom.v1')||'{\"teams\":[]}').teams.length") == 0)
         # removing the watched file never leaves a dangling team or creates a stray one
         await V.evaluate("EXT=[];EXTC=null;render()")
         check("removing the only watched file leaves no team selected", await V.evaluate("S.active===null&&S.teams.length===0"))
-        await V.evaluate("__headroomTest.watchAdd([__fh('Platform.json')])")
+        await V.evaluate("watchAdd([__fh('Platform.json')])")
         await V.click("nav >> text=Settings")
         check("Settings stay usable while viewing", await V.evaluate("!document.querySelector('#main input[data-act=myName]').disabled"))
 
@@ -767,7 +767,7 @@ async def main():
           sp.att[m.id]=sp.att[m.id]||{};sp.att[m.id][d]='O';save();const over=code(sp,m.id,d);delete sp.att[m.id][d];m.leave=[];save();
           return [Math.round((before-after)*10)/10,Math.round(S.settings.focusHours*pctFor(sp,m)/100*10)/10,c,over];})()""")
         check("planned leave counts in the sprint it falls in, and a mark in the sprint overrides it", res[2] == "P" and res[3] == "O" and res[0] > 0, str(res))
-        res = await PX.evaluate("""(()=>{const m=S.team[0];const x=JSON.parse(J(S));x.teams.find(t=>t.id===S.active).team[0].leave=[{from:'2027-03-01',to:'2027-03-05'},{from:'2027-03-10',to:'2027-03-10',half:true},{from:'2027-03-09',to:'2027-03-01'},{from:'bad'},{from:'2027-01-01',to:'2027-12-31'}];
+        res = await PX.evaluate("""(()=>{const m=S.team[0];const x=JSON.parse(J(S));x.teams.find(t=>t.id===S.active).team[0].leave=[{id:'<b>bad id',from:'2027-03-01',to:'2027-03-05'},{from:'2027-03-10',to:'2027-03-10',half:true},{from:'2027-03-09',to:'2027-03-01'},{from:'bad'},{from:'2027-01-01',to:'2027-12-31'}];
           const a=J(wrap(x)),b=J(wrap(JSON.parse(a)));const t=JSON.parse(a).teams.find(t=>t.id===S.active).team[0].leave;return [a===b,t.length,t.map(l=>l.half)];})()""")
         check("planned leave is validated on load and loading twice gives the same data", res[0] is True and res[1] == 2 and res[2] == [False, True], str(res))
         res = await PX.evaluate("""(()=>{tab='team';render();const m=S.team[1],sp=sprint();const d=workingDays(sp).find(d=>!(sp.att[m.id]||{})[d]);
@@ -820,8 +820,8 @@ async def main():
           const full=sum(ss,s=>s.points);ss.forEach(s=>s.state=tst);const part=openWork(sp,m);S.settings.testShare=0;const zero=openWork(sp,m);S.settings.testShare=15;
           ss.forEach((s,i)=>s.state=keep[i]);const back=openWork(sp,m);return [Math.round(part*100)/100,Math.round(full*0.15*100)/100,zero,back===full];})()""")
         check("a story in test counts only the set share against its developer, and in full again once it's back in progress", res[0] == res[1] and res[2] == 0 and res[3] is True, str(res))
-        res = await PY.evaluate("""(()=>{const sp=sprint(),m=S.team.find(m=>!isQA(m)),tst=S.settings.testStates.split(',')[1].trim();personStories(sp,m.id).forEach(s=>{if(!doneBy(s,sp))s.state=tst;});
-          const r=roomFor(sp).some(x=>x.m===m);tab='dash';sub.dash='today';render();const dash=document.body.innerText.includes('room for more work');sub.dash='po';render();const po=document.body.innerText.includes('Room for more work');return [r,dash,po];})()""")
+        res = await PY.evaluate("""(()=>{const sp=sprint(),m=S.team.find(m=>!isQA(m)),tst=S.settings.testStates.split(',')[1].trim();personStories(sp,m.id).forEach(s=>{if(!doneBy(s,sp))s.state=tst;});S.settings.testShare=0;
+          const r=roomFor(sp).some(x=>x.m===m);tab='dash';sub.dash='today';render();const dash=document.body.innerText.includes('room for more work');sub.dash='po';render();const po=document.body.innerText.includes('Room for more work');S.settings.testShare=15;return [r,dash,po];})()""")
         check("someone with free time is flagged to the Scrum Master and the Product Owner", res == [True, True, True], str(res))
         res = await PY.evaluate("""(()=>{const sp=sprint(),s=liveStories(sp).find(s=>stState(s)==='open');s.updated='2026-04-01';delete s.stateSince;s.firstSeen=sp.start;
           const a=stateAge(s,sp,sp.end),b=workDaysBetween(sp.start,sp.end);s.stateSince=addDays(sp.end,-1);const c=stateAge(s,sp,sp.end);return [a===b,c<=1];})()""")
@@ -838,6 +838,17 @@ async def main():
         res = await PY.evaluate("""(()=>{const sp=sprint(),s=liveStories(sp).find(s=>stState(s)==='open');delete s.stateSince;s.firstSeen=sp.start;s.updated=addDays(sp.end,-2);const a=stateAge(s,sp,sp.end);
           s.updated='2026-01-01';const b=stateAge(s,sp,sp.end);return [a<=2,b===workDaysBetween(sp.start,sp.end)];})()""")
         check("stories from before this version count from their last edit in the sprint", res == [True, True], str(res))
+        # security review fixes (2.14 build)
+        res = await PY.evaluate("""(()=>{const x=JSON.parse(J(S)),t=x.teams[0],sp=t.sprints.slice().sort((a,b)=>a.start<b.start?-1:1)[0],m=t.team[0];x.settings.retention=6;
+          sp.pruned=true;sp.att={};sp.att[m.id]={};sp.att[m.id][sp.start]='P';sp.attSum={};applyRetention(x,addDays(sp.end,1));return [J(sp.att),(sp.attSum[m.id]||{}).P];})()""")
+        check("a day mark that reaches an already-pruned sprint is still folded into counts", res == ["{}", 1], str(res))
+        res = await PY.evaluate("""(()=>{const x=JSON.parse(J(S));x.settings.calendars=[{id:'c1',name:{toString:1},holidays:[]}];x.teams[0].name={toString:1};try{const w=wrap(x);return [w.settings.calendars[0].name,w.teams[0].name];}catch(e){return 'threw '+e.message;}})()""")
+        check("an object where text belongs loads as a default, not a crash", isinstance(res, list), str(res))
+        res = await PY.evaluate("""(()=>{const t0=performance.now();const tm=S.teams[0];const base=tm.team[0];for(let i=0;i<150;i++){tm.team.push({id:'dos'+i,name:'D'+i,role:'Developer',pct:100,aliases:[],company:'',archived:true,link:'L1',cal:'',leave:Array.from({length:200},(_,j)=>({id:'d'+i+'_'+j,from:addDays('2026-01-01',j),to:addDays('2026-01-01',j),half:false}))});}
+          base.link='L1';save();S.active=tm.id;tab='team';render();const ms=performance.now()-t0;tm.team=tm.team.filter(p=>!p.id.startsWith('dos'));save();return ms;})()""")
+        check("one person linked many times can't stall the page", res < 5000, f"{res:.0f} ms")
+        res = await PY.evaluate("typeof window.__headroomTest")
+        check("no test hook ships in the app", res == "undefined")
 
         # passphrase lock (optional, off by default)
         ctx = await b.new_context(viewport={"width": 1280, "height": 900}); L1 = await ctx.new_page(); L1.on("pageerror", lambda e: errors.append(str(e))); L1.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
