@@ -696,7 +696,7 @@ async def main():
         await DR.locator(".drawer button.linkish[data-team]").first.click()
         names = await DR.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
         txt = await DR.inner_text(".drawer")
-        check("a team's load shows people, not names, when names are hidden", "Developer 1" in txt and not any(n in txt for n in names))
+        check("with names hidden, a team's load shows bands, not people", "How the load is spread" in txt and not any(n in txt for n in names) and "Developer 1" not in txt)
         await DR.keyboard.press("Escape")
         check("Esc goes back to the team list", await DR.locator(".drawer .dtab tbody tr").count() >= 2 and "by team" in await DR.inner_text("#drillH"))
         await DR.keyboard.press("Escape")
@@ -716,6 +716,8 @@ async def main():
         async with DR.expect_download() as dl: await DR.click("[data-act=report]")
         rep = open(await (await dl.value).path()).read()
         check("the report has the drill-down with team details folded", "Drill-down" in rep and rep.count('<details class="l3">') >= 7 and "<details class=\"l3\" open" not in rep)
+        res = await DR.evaluate("""(()=>{DRILL={k:'load'};tab='lead';sub.lead='overview';render();const behind=document.querySelector('#main > div[inert]');DRILL=null;render();return !!behind;})()""")
+        check("the page behind the panel can't be reached while it's open", res)
         check("the report keeps its headline tiles", rep.count('class="metric') >= 7 and "<button" not in rep)
 
         check("no page errors overall", not errors, "; ".join(errors))

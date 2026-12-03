@@ -344,7 +344,7 @@ function render(){if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAP
  if(viewing)html=`<div class="note" role="status"><b>View only:</b> ${esc(activeT().name)}, from ${esc(ve?ve.name:"a watched file")}${ve&&ve.at?", read "+esc(new Date(ve.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})):""}. ${esc(ownerAsk())} to change anything, including your leave.</div>`+html;
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
- if(tab==="sprint")updEnd();}
+ if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
 /* shows the end date while a new sprint's start and length are typed */
 function updEnd(){const s=$("#ss"),l=$("#sl"),o=$("#sEnd");if(!s||!o||!s.value)return;o.textContent="Ends "+niceDate(endFromLength(s.value,Math.max(1,+l.value||1)))+", skipping weekends and holidays.";}
 
