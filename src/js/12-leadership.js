@@ -37,7 +37,7 @@ function companyStats(){const C=Object.create(null),get=n=>C[n]=C[n]||{name:n,pp
  liveTeams().forEach(T=>withTeam(T,()=>{const co=m=>(m.company||"").trim(),byId={};S.team.forEach(m=>{if(co(m))byId[m.id]=co(m);});
   const sp=liveSprint(),fh=S.settings.focusHours,tw={};
   if(sp)activeTeam().forEach(m=>{const c=co(m);if(!c)return;const x=get(c);x.ppl.add(norm(m.name));x.teams.add(T.name);const pct=pctFor(sp,m)/100;let ph=0;
-   workingDays(sp).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
+   personDays(sp,m).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
    const st=sprintStatus(sp);if(st!=="finished"){const open=sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
   /* ratios are worked out inside each team, in that team's own points, then averaged across teams by the company's hours there */
   const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc=Object.create(null);

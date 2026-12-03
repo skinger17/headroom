@@ -39,7 +39,7 @@ function scope(sp){const a=added(sp),c=committedPts(sp),ch=sp.changes||[];const 
 function spill(sp){if(sprintStatus(sp)!=="finished")return null;const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)),all=sum(live,s=>s.points);
  return {n:open.length,pts:sum(open,s=>s.points),rate:all?sum(open,s=>s.points)/all:0,stories:open};}
 /* focus hours lost to one attendance code across the team */
-function lostHours(sp,codeWanted){return sum(S.team,m=>{const pct=pctFor(sp,m)/100,sm=sp.attSum&&sp.attSum[m.id];return (sum(workingDays(sp).filter(d=>code(sp,m.id,d)===codeWanted),()=>1)+(sm&&sm[codeWanted]||0))*S.settings.focusHours*pct;});}
+function lostHours(sp,codeWanted){return sum(S.team,m=>{const pct=pctFor(sp,m)/100,sm=sp.attSum&&sp.attSum[m.id];return (sum(personDays(sp,m).filter(d=>code(sp,m.id,d)===codeWanted),()=>1)+(sm&&sm[codeWanted]||0))*S.settings.focusHours*pct;});}
 const GOAL={"":"Not recorded",met:"Met",partly:"Partly met",missed:"Not met"};
 const GOALC={met:"c-ok",partly:"c-warn",missed:"c-bad"};
 /* how many sprint goals were met, partly met or missed */

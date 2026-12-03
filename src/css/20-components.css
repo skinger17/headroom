@@ -56,6 +56,8 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .code-{background:transparent;color:var(--muted)}
 .code-O{background:var(--ok-bg);color:var(--ok)}
 .code-HD{background:var(--warn-bg);color:var(--warn)}
+/* planned leave from Team and leave: a dashed outline, so it reads as planned rather than marked */
+.att button.planned{outline:2px dashed currentColor;outline-offset:-4px}
 .code-P{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
 .brush button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
 .flag{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}

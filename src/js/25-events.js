@@ -78,7 +78,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(!m||m.archived)return;if(!to){msg={err:"Pick the team to add "+m.name+" to first."};render();return;}
    const ex=to.team.find(x=>norm(x.name)===norm(m.name));if(ex&&!ex.archived){msg={ok:m.name+" is already in "+to.name+"."};render();return;}
    const half=Math.floor((m.pct==null?100:m.pct)/2);m.link=m.link||m.id;pinPct(from,m);
-   if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=half;}else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:half,aliases:(m.aliases||[]).slice(),archived:false,link:m.link});
+   if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=half;}else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:half,aliases:(m.aliases||[]).slice(),archived:false,link:m.link,cal:m.cal||""});
    m.pct=(m.pct==null?100:m.pct)-half;logChange("Added "+m.name+" to "+to.name+" as well, split "+m.pct+"% / "+half+"%");save();
    msg={ok:m.name+" is now in "+from.name+" ("+m.pct+"%) and "+to.name+" ("+half+"%). Change the split under Usual % on each team if it's different."};render();break;}
  case "movePerson":{const from=activeT(),m=from&&from.team.find(x=>x.id===b.dataset.id),sel=document.getElementById("mv-"+b.dataset.id),to=sel&&S.teams.find(x=>x.id===sel.value&&x.id!==from.id&&!x.archived);
@@ -86,7 +86,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(!confirm("Move "+m.name+" to "+to.name+"? They're archived in "+from.name+", so its past sprints keep their stories and leave. Leave already marked in "+from.name+" doesn't move with them."))return;
    const ex=to.team.find(x=>norm(x.name)===norm(m.name));
    if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=m.pct==null?100:m.pct;}
-   else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false,link:m.link||m.id});
+   else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false,link:m.link||m.id,cal:m.cal||""});
+   /* planned leave travels through the link: keep it on the archived copy and point it at the same person */
+   if(!m.link)m.link=m.id;
    m.archived=true;PPLFIND="";logChange("Moved "+m.name+" from "+from.name+" to "+to.name);save();
    msg={ok:m.name+" moved to "+to.name+". Stories assigned to them in "+from.name+"'s current sprint stay there; paste "+to.name+"'s own export into its sprint to pick them up."};render();break;}
  case "trackBlk":{const s0=sp&&liveStories(sp).find(x=>x.id===b.dataset.id);if(!s0)return;const T=activeT();T.blockers=T.blockers||[];
@@ -177,7 +179,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    /* someone else changed this person's planned leave: they should check it again */
    if(sp.confirm&&sp.confirm[id]&&(["P","HD"].includes(cur)||["P","HD"].includes(nv)))delete sp.confirm[id];logChange("Updated the team calendar for "+sp.name);save();render();
    const nb=document.querySelector(`[data-act="cell"][data-id="${CSS.escape(id)}"][data-d="${CSS.escape(d)}"]`);if(nb)nb.focus();break;}
- case "offToday":{const id=b.dataset.id,t=today();sp.att[id]=sp.att[id]||{};if(sp.att[id][t]==="P")delete sp.att[id][t];else sp.att[id][t]="P";logChange("Updated today's attendance");save();render();break;}
+ case "offToday":{const id=b.dataset.id,t=today();sp.att[id]=sp.att[id]||{};
+   /* back to available: clear the mark, and if planned leave still says off, mark the day available to override it */
+   if(code(sp,id,t)==="P"){if(sp.att[id][t]==="P")delete sp.att[id][t];if(code(sp,id,t)==="P")sp.att[id][t]="O";}else sp.att[id][t]="P";logChange("Updated today's attendance");save();render();break;}
  case "addEvent":{const d=$("#evd").value,l=$("#evl").value.trim(),hh=parseFloat($("#evh").value);if(!d||!l||!(hh>0)){msg={err:"Enter a date inside the sprint, a name and the hours."};render();return;}
    if(d<sp.start||d>sp.end){msg={err:"That date is outside "+sp.name+"."};render();return;}sp.events=sp.events||[];sp.events.push({date:d,label:l,hours:hh});logChange("Added team event "+l+" on "+niceDate(d));save();render();break;}
  case "delEvent":sp.events.splice(+b.dataset.i,1);logChange("Removed a team event");save();render();break;
@@ -196,8 +200,29 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "cancelImport":importDraft=null;render();break;
+ case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;
+   if(!m||!from){msg={err:"Pick a person and a start date."};render();return;}
+   if(to<from){msg={err:"The end date is before the start date."};render();return;}
+   if((parseIso(to)-parseIso(from))/864e5>180){msg={err:"Planned leave can cover up to 180 days at a time. Add longer leave in parts."};render();return;}
+   if(half&&from!==to){msg={err:"A half day is one date: set From and To to the same day."};render();return;}
+   m.leave=Array.isArray(m.leave)?m.leave:[];if(linked(m).some(p=>(p.leave||[]).some(x=>x.from<=to&&x.to>=from))){msg={err:m.name+" already has leave on some of those days. Remove it first to change it."};render();return;}
+   if(!workDaysIn(m,{from,to})){msg={err:"Those dates are all weekends or holidays for "+m.name+"."};render();return;}
+   m.leave.push({id:uid(),from,to,half:!!half});m.leave.sort((a,b)=>a.from<b.from?-1:1);unconfirm(m,from,to);logChange("Planned leave for "+m.name);save();msg={ok:"Leave added for "+m.name+"."};render();break;}
+ case "delPlanned":{const m=personIdx().get(b.dataset.id);if(!m||!Array.isArray(m.leave)||!S.teams.some(t=>t.team.includes(m)))return;const x0=m.leave.find(x=>x.id===b.dataset.lv);if(x0)unconfirm(m,x0.from,x0.to);m.leave=m.leave.filter(x=>x.id!==b.dataset.lv);logChange("Removed planned leave for "+m.name);save();msg={ok:"Leave removed."};render();break;}
+ case "addCal":{const name=$("#calNew").value.trim().slice(0,60);if(!name){msg={err:"Give the calendar a name, for example the office or state."};render();$("#calNew").focus();return;}
+   S.settings.calendars=S.settings.calendars||[];if(S.settings.calendars.length>=20){msg={err:"Up to 20 calendars."};render();return;}
+   if(S.settings.calendars.some(c=>c.name.toLowerCase()===name.toLowerCase())){msg={err:"There's already a calendar called "+name+"."};render();return;}
+   S.settings.calendars.push({id:"cal"+uid(),name,holidays:$("#calCopy").checked?S.settings.holidays.map(h=>({date:h.date,name:h.name})):[]});
+   logChange("Added the holiday calendar "+name);save();msg={ok:name+" added. Edit its holidays below, then pick it for people under Team and leave."};render();break;}
+ case "saveCal":{const c=(S.settings.calendars||[]).find(x=>x.id===b.dataset.id);if(!c)return;const r=parseHol($("#ch-"+CSS.escape(c.id)).value);
+   if(r.bad.length){msg={err:"Couldn't read: "+r.bad.slice(0,3).join(" | ")+". Use YYYY-MM-DD Name."};render();return;}
+   const nm=$("#cn-"+CSS.escape(c.id)).value.trim().slice(0,60);if(nm)c.name=nm;c.holidays=r.out;logChange("Saved the holiday calendar "+c.name);save();msg={ok:c.name+": "+r.out.length+" holidays saved."};render();break;}
+ case "delCal":{const c=(S.settings.calendars||[]).find(x=>x.id===b.dataset.id);if(!c)return;const n=allTeams().reduce((k,t)=>k+(t.team||[]).filter(m=>m.cal===c.id).length,0);
+   if(!confirm("Delete the calendar "+c.name+"?"+(n?" "+n+(n===1?" person moves":" people move")+" to the default calendar.":"")))return;
+   S.teams.forEach(t=>t.team.forEach(m=>{if(m.cal===c.id)m.cal="";}));S.settings.calendars=S.settings.calendars.filter(x=>x!==c);logChange("Deleted the holiday calendar "+c.name);save();msg={ok:c.name+" deleted."};render();break;}
+ case "excel":try{downloadExcel();msg={ok:"Excel file downloaded. It's a snapshot: changes in it don't come back into Headroom."+(withTeam(activeT(),()=>S.settings.privacy.names)?"":" Names are hidden in it, as in Headroom.")};}catch(e){console.warn(e);msg={err:"Couldn't build the Excel file ("+e.message+")."};}render();break;
  case "saveHol":{const lines=$("#hol").value.split(/\n/).map(x=>x.trim()).filter(Boolean);const out=[],bad=[];
-   lines.forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);if(m)out.push({date:m[1],name:m[2]||"Holiday"});else bad.push(l);});
+   lines.forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);if(m&&isoOr(m[1],null))out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});else bad.push(l);});
    if(bad.length){msg={err:"Couldn't read: "+bad.slice(0,3).join(" | ")+". Use YYYY-MM-DD Name."};render();return;}S.settings.holidays=out;logChange("Saved "+out.length+" holidays");save();msg={ok:out.length+" holidays saved."};render();break;}
  case "indiaHol":{const have=new Set(S.settings.holidays.map(h=>h.date));INDIA.forEach(([d,n])=>{if(!have.has(d))S.settings.holidays.push({date:d,name:n});});logChange("Added the India 2027 holiday list");save();msg={ok:"India 2027 list added."};render();break;}
  case "backup":downloadJson(S,"headroom-backup-"+today()+".json");break;
@@ -280,8 +305,8 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(!a)return;const sp=sprint();
  if(a==="pf"){const m=member(el.dataset.id),f=el.dataset.f;if(!m)return;if(f==="pct"){const v=Math.max(0,Math.min(100,parseFloat(el.value)));m.pct=isNaN(v)?100:v;}
    else if(f==="aliases")m.aliases=el.value.split(";").map(x=>x.trim()).filter(Boolean);
-   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else return;
-   relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f));save();rerender();}
+   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else if(f==="cal"){const v=el.value;m.cal=(S.settings.calendars||[]).some(c=>c.id===v)?v:"";}else return;
+   relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f==="cal"?"holiday calendar":f));save();rerender();}
  if(a==="spct"){sp.pct=sp.pct||{};const v=parseFloat(el.value);if(el.value===""||isNaN(v))delete sp.pct[el.dataset.id];else sp.pct[el.dataset.id]=Math.max(0,Math.min(100,v));logChange(((member(el.dataset.id)||{}).name||"Someone")+"'s % for "+sp.name+" set to "+(el.value===""?"usual":el.value+"%"));save();rerender();}
  if(a==="rule"){const k=el.dataset.k;if(!RULEDEF.some(([x])=>x===k))return;const v=parseFloat(el.value);if(!(v>=0&&v<=300)){msg={err:"Enter a number from 0 to 300."};render();return;}
    const nx=Object.assign({},RL(),{[k]:Math.round(v)}),bad=RULEPAIRS.find(([a,b])=>nx[a]>nx[b]);

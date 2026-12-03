@@ -44,7 +44,7 @@ Optional and off by default. With the lock on:
 
 What it doesn't cover:
 
-- The shared team file, downloaded backups and reports are plain files. Keep them in folders only the right people can open.
+- The shared team file, downloaded backups, reports and Excel exports are plain files. Keep them in folders only the right people can open.
 - A page that can read storage can still delete it, or try to guess the passphrase offline from the stored salt and check word. Use a long passphrase; a few unrelated words work well.
 - The lock keeps data private; it doesn't stop tampering. A page that can write storage could put back an older sealed copy, or plant readable data that Headroom then seals as its own.
 - Older versions see no data while the lock is on and can't overwrite the sealed copy. If an older version saves new data anyway, the next unlock keeps the newer data and sets the sealed copy aside under Settings → Your data, where it can be downloaded.
@@ -66,7 +66,7 @@ It doesn't hold passwords, contact details, health information or analytics.
 - Anyone who can use the browser profile on that computer, or open the shared file.
 - Other pages opened from files in the same browser profile, unless the passphrase lock is on (see above).
 - Headroom has no logins of its own. Access control comes from the operating system account and from the folder permissions on the shared file.
-- The Leadership view hides people's names by default (Settings → Privacy).
+- The Leadership view and the Excel export hide people's names by default (Settings → Privacy). With names hidden, no row in the Excel file describes fewer than three people.
 
 ## Keeping and deleting
 

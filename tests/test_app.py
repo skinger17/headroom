@@ -760,6 +760,60 @@ async def main():
         res = await PD.evaluate("(()=>{const t=banner();return t.includes('public demo');})()")
         check("the demo notice stays off away from the public demo", res is False)
 
+        # leave planner, holiday calendars and Excel export (post-pilot P1s)
+        PX = await mk(); await PX.click("[data-act=setupDemo]")
+        res = await PX.evaluate("""(()=>{S.settings.privacy.names=true;const sp=sprint(),m=S.team[0];const d=workingDays(sp).find(d=>!(sp.att[m.id]||{})[d]);const before=capHours(sp,m);
+          m.leave=[{id:'lvt1',from:d,to:d,half:false}];save();const after=capHours(sp,m),c=code(sp,m.id,d);
+          sp.att[m.id]=sp.att[m.id]||{};sp.att[m.id][d]='O';save();const over=code(sp,m.id,d);delete sp.att[m.id][d];m.leave=[];save();
+          return [Math.round((before-after)*10)/10,Math.round(S.settings.focusHours*pctFor(sp,m)/100*10)/10,c,over];})()""")
+        check("planned leave counts in the sprint it falls in, and a mark in the sprint overrides it", res[2] == "P" and res[3] == "O" and res[0] > 0, str(res))
+        res = await PX.evaluate("""(()=>{const m=S.team[0];const x=JSON.parse(J(S));x.teams.find(t=>t.id===S.active).team[0].leave=[{from:'2027-03-01',to:'2027-03-05'},{from:'2027-03-10',to:'2027-03-10',half:true},{from:'2027-03-09',to:'2027-03-01'},{from:'bad'},{from:'2027-01-01',to:'2027-12-31'}];
+          const a=J(wrap(x)),b=J(wrap(JSON.parse(a)));const t=JSON.parse(a).teams.find(t=>t.id===S.active).team[0].leave;return [a===b,t.length,t.map(l=>l.half)];})()""")
+        check("planned leave is validated on load and loading twice gives the same data", res[0] is True and res[1] == 2 and res[2] == [False, True], str(res))
+        res = await PX.evaluate("""(()=>{tab='team';render();const m=S.team[1],sp=sprint();const d=workingDays(sp).find(d=>!(sp.att[m.id]||{})[d]);
+          document.querySelector('#plWho').value=m.id;document.querySelector('#plFrom').value=d;document.querySelector('#plTo').value=d;document.querySelector('#plHalf').checked=true;document.querySelector('[data-act=addPlanned]').click();
+          const ok1=m.leave.length===1&&m.leave[0].half&&code(sp,m.id,d)==='HD'&&!!document.querySelector('.att button.planned');
+          document.querySelector('#plWho').value=m.id;document.querySelector('#plFrom').value=d;document.querySelector('#plTo').value=d;document.querySelector('[data-act=addPlanned]').click();const dup=m.leave.length===1;
+          document.querySelector('[data-act=delPlanned]').click();return [ok1,dup,m.leave.length];})()""")
+        check("planned leave can be added from Team and leave, overlapping dates are refused, and it can be removed", res == [True, True, 0], str(res))
+        res = await PX.evaluate("""(()=>{tab='settings';render();document.querySelector('#calNew').value='Pune office';document.querySelector('#calCopy').checked=false;document.querySelector('[data-act=addCal]').click();
+          const c=S.settings.calendars.find(c=>c.name==='Pune office');const sp=sprint(),m=S.team[2];const before=capHours(sp,m),d0=workingDays(sp).find(d=>!(sp.att[m.id]||{})[d]);
+          c.holidays=[{date:d0,name:'Local festival'}];m.cal=c.id;save();const after=capHours(sp,m);tab='team';render();
+          const sel=!!document.querySelector('#cal-'+CSS.escape(m.id)),hol=[...document.querySelectorAll('#main td.hol')].some(td=>td.title==='Local festival');
+          tab='settings';render();document.querySelector('[data-act=delCal]').click();return [after<before,sel,hol,m.cal,S.settings.calendars.length];})()""")
+        check("a person on another holiday calendar gets their own holidays, and deleting the calendar moves them back", res == [True, True, True, "", 0], str(res))
+        xl = """(names)=>{S.settings.privacy.names=names;const u=buildXlsx(excelSheets());const t=new TextDecoder('latin1').decode(u);
+          const nm=S.teams.flatMap(t=>t.team.map(m=>m.name));return [u[0]===0x50&&u[1]===0x4b,t.includes('xl/workbook.xml'),t.includes('name="Summary"'),nm.filter(n=>t.includes(n)).length];}"""
+        res = await PX.evaluate(xl, True)
+        check("the Excel export is a workbook with a Summary sheet and names when names are shown", res[:3] == [True, True, True] and res[3] > 0, str(res))
+        res = await PX.evaluate(xl, False)
+        check("with names hidden, the Excel export holds no team member's name", res[:3] == [True, True, True] and res[3] == 0, str(res))
+        res = await PX.evaluate("""(()=>{S.settings.privacy.names=false;const sh=excelSheets().find(s=>/role/.test(s.name));return sh?sh.rows.slice(1).map(r=>r[1]):null;})()""")
+        check("with names hidden, no row in the Excel export describes fewer than 3 people", res is not None and all(n >= 3 for n in res), str(res))
+        res = await PX.evaluate("""(()=>{S.settings.privacy.names=true;S.teams[0].name='A<b>&"c\u0001';const u=buildXlsx(excelSheets());const t=new TextDecoder().decode(u);S.teams[0].name='Payments';return [t.includes('A&lt;b&gt;&amp;&quot;c'),t.includes('&quot;c\u0001')];})()""")
+        check("text in the Excel export is escaped and control characters are dropped", res == [True, False], str(res))
+        await PX.evaluate("S.settings.privacy.names=true;save();render()")
+        # review fixes: pruning, past sprints, tiny teams, linked people
+        res = await PX.evaluate("""(()=>{const x=JSON.parse(J(S)),t=x.teams.find(t=>t.id===S.active),sp=t.sprints.slice().sort((a,b)=>a.start<b.start?-1:1)[0],m=t.team[0];
+          const ww=x.settings.workWeek,hol=new Set(x.settings.holidays.map(h=>h.date));const days=[];let d=sp.start;while(d<=sp.end){if(ww.includes(parseIso(d).getDay())&&!hol.has(d))days.push(d);d=addDays(d,1);}
+          sp.att={};sp.att[m.id]={};sp.att[m.id][days[0]]='P';sp.att[m.id][days[3]]='O';sp.attSum={};delete sp.pruned;
+          m.leave=[{id:'a',from:days[0],to:days[1]},{id:'b',from:days[3],to:days[3]}];x.settings.retention=6;
+          const cut=addDays(sp.end,1);applyRetention(x,cut);const a=sp.attSum[m.id]||{};const again=J(applyRetention(JSON.parse(J(x)),cut).teams.find(t=>t.id===S.active).sprints.find(s=>s.id===sp.id).attSum);
+          return [a.P,a.HD,m.leave.length,again===J(sp.attSum)];})()""")
+        check("pruning old sprints counts planned leave once, keeps overrides, and drops the old dates", res == [2, 0, 0, True], str(res))
+        res = await PX.evaluate("""(()=>{const past=S.sprints.filter(x=>sprintStatus(x)==='finished').sort((a,b)=>a.start<b.start?1:-1)[0];const keep=S.current;S.current=past.id;
+          const sh=excelSheets(),sum=Object.fromEntries(sh[0].rows.slice(1));S.current=keep;return [sum.Sprint===past.name,typeof sum['Done (points)']==='number'];})()""")
+        check("the Excel export describes the sprint that's selected, past ones included", res == [True, True], str(res))
+        res = await PX.evaluate("""(()=>{S.settings.privacy.names=false;const keep=S.team.map(m=>m.archived);S.team.forEach((m,i)=>m.archived=i>=2);
+          const sh=excelSheets(),p=sh.find(s=>/People/.test(s.name)),sum=Object.fromEntries(sh[0].rows.slice(1));S.team.forEach((m,i)=>m.archived=keep[i]);S.settings.privacy.names=true;
+          return [p.rows.length,String(sum['People over capacity']).startsWith('hidden')];})()""")
+        check("with names hidden, a team under 3 people gets no people rows in the Excel export", res == [2, True], str(res))
+        res = await PX.evaluate("""(()=>{const from=S.teams[0],to=S.teams[1],m=from.team.find(p=>!p.archived);S.active=from.id;
+          const sp=to.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0];const day=addDays(sp.start,1);
+          m.leave=[{id:'lk',from:day,to:day,half:false}];m.link=m.link||m.id;to.team.push({id:'copy1',name:m.name,role:m.role,company:'',pct:50,aliases:[],archived:false,link:m.link,leave:[],cal:''});save();
+          const c=code(sp,'copy1',day);to.team=to.team.filter(p=>p.id!=='copy1');m.leave=[];save();return c;})()""")
+        check("planned leave entered on one team's copy of a person counts in their other team too", res == "P", str(res))
+
         # passphrase lock (optional, off by default)
         ctx = await b.new_context(viewport={"width": 1280, "height": 900}); L1 = await ctx.new_page(); L1.on("pageerror", lambda e: errors.append(str(e))); L1.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await L1.goto(APP); await L1.click("[data-act=setupDemo]")

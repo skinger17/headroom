@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XL2q7wRSW0uUGEOoRCjzHFQGoV0RihAC+RGN10Ld8qI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Oq4IuTN1U9Nw+WLFCoZ4Ez6gG9raWK3wzHqIf2FFx/Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -114,6 +114,8 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .code-{background:transparent;color:var(--muted)}
 .code-O{background:var(--ok-bg);color:var(--ok)}
 .code-HD{background:var(--warn-bg);color:var(--warn)}
+/* planned leave from Team and leave: a dashed outline, so it reads as planned rather than marked */
+.att button.planned{outline:2px dashed currentColor;outline-offset:-4px}
 .code-P{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
 .brush button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
 .flag{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -190,6 +192,7 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
     09 colours           brand palette with WCAG contrast adjustment
     10 sharing           File System Access sync with three-way merge; watched read-only files
     11 report            the downloadable leadership report
+    11 xlsx              Excel export: a real .xlsx, one-way, following the privacy settings
     12 leadership        cross-team stats, companies, the Leadership tab
     13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
     14 drill             drill-down from a program number to teams (L2) and to stories, people or blockers (L3)
@@ -476,13 +479,21 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
   attSum:isObj(x.attSum)?Object.fromEntries(Object.keys(x.attSum).filter(okKey).filter(k=>isObj(x.attSum[k])).map(k=>[k,{P:Math.round(num(x.attSum[k].P,0,0,400)),HD:Math.round(num(x.attSum[k].HD,0,0,400)),ev:num(x.attSum[k].ev,0,0,5000)}])):{},
   standups:arr(x.standups).filter(r=>isObj(r)&&isoOr(r.date,null)).slice(-200).map(r=>({id:sid(r.id),date:r.date,start:typeof r.start==="string"&&!isNaN(Date.parse(r.start))?r.start:new Date(0).toISOString(),end:typeof r.end==="string"&&!isNaN(Date.parse(r.end))?r.end:"",mode:r.mode==="story"?"story":"person",
    entries:arr(r.entries).filter(isObj).slice(0,400).map(e=>({id:sid(e.id),pid:typeof e.pid==="string"&&okKey(e.pid)?e.pid:"",story:storyId(e.story),did:str(e.did,300),next:str(e.next,300),status:["ok","help","blocker"].includes(e.status)?e.status:"ok",blocker:typeof e.blocker==="string"&&okKey(e.blocker)?e.blocker:"",blk:str(e.blk,300),same:e.same===true,tag:["ok","same","test","done","help","blocked"].includes(e.tag)?e.tag:"",...keepExtra(e,["id","pid","story","did","next","status","blocker","blk","same","tag","at","by"]),at:typeof e.at==="string"&&!isNaN(Date.parse(e.at))?e.at:"",by:str(e.by,80)}))})),
-  ...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum"])};}
+  pruned:!!x.pruned,...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned"])};}
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
+/* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
+function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
+ if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const id=typeof x.id==="string"&&x.id.trim()?sid(x.id):"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
+ if(seen.has(id))return null;seen.add(id);return {id,from,to,half:!!x.half&&from===to};}).filter(Boolean).sort((a,b)=>a.from<b.from?1:-1).slice(0,200).reverse();}
+const cleanHols=h=>arr(h).filter(x=>isObj(x)&&isoOr(x.date,null)).map(x=>({date:x.date,name:str(x.name,100)})).slice(0,400);
+/* holiday calendars for other locations; the main list (settings.holidays) is the default calendar */
+function cleanCals(a){const seen=new Set();return arr(a).filter(isObj).map(c=>{const id=typeof c.id==="string"&&/^[\w.:-]{1,80}$/.test(c.id)&&okKey(c.id)?c.id:"";
+ if(!id||seen.has(id))return null;seen.add(id);return {id,name:str(c.name,60)||"Calendar",holidays:cleanHols(c.holidays)};}).filter(Boolean).slice(0,20);}
 function keepExtra(o,known){const k=new Set(known),out={};Object.keys(o).forEach(x=>{if(!k.has(x)&&okKey(x)&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(x))out[x]=o[x];});return out;}
 /* one team with its people, sprints, actions, blockers and cross-team answers validated */
 function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Object.fromEntries(FIELDS.map(([k])=>[k,Math.round(num(t.mapping.map[k],-1,-1,500))])),preset:str(t.mapping.preset,20),headers:arr(t.mapping.headers).map(h=>str(h,200))}:null;
  return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
-  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link"])})),
+  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
   reserve:num(t.reserve,0,0,90),moduleVal:str(t.moduleVal,120),ignore:[...new Set(arr(t.ignore).map(x=>str(x,120)).filter(Boolean))].slice(0,500),
@@ -500,8 +511,8 @@ function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(
   workWeek:ww.length?ww.sort():D.workWeek,staleDays:Math.round(num(s.staleDays,D.staleDays,1,60)),ceremonyHours:num(s.ceremonyHours,0,0,200),dateOrder:s.dateOrder==="MDY"?"MDY":"DMY",
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
   blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
-  holidays:Array.isArray(s.holidays)?s.holidays.filter(h=>isObj(h)&&isoOr(h.date,null)).map(h=>({date:h.date,name:str(h.name,100)})):D.holidays,
-  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","estimation","privacy","features","rules"]),
+  holidays:Array.isArray(s.holidays)?cleanHols(s.holidays):D.holidays,calendars:cleanCals(s.calendars),
+  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","estimation","privacy","features","rules"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
@@ -516,15 +527,26 @@ function purgeDeleted(d){const D=d.deleted||{},gone=id=>Object.prototype.hasOwnP
  d.log=arr(d.log).filter(l=>!gone(l.id));return d;}
 /* data minimisation: after the chosen number of months, a finished sprint keeps only each person's count of days off
    and half days. Capacity, hours off and trends still add up; which day someone was off is gone. */
-function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo)return d;
+/* the cut-off last applied: sprints that ended before it hold counts only, so planned leave no longer applies to them */
+let RETCUT="";
+function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo){RETCUT="";return d;}
  /* months counted as 30.44 days, so the cut-off never jumps a month at the end of a long month */
- const cut=cutAt||addDays(today(),-Math.round(mo*30.44)),st=d.settings||{},ww=arr(st.workWeek),hol={};arr(st.holidays).forEach(h=>{if(h&&h.date)hol[h.date]=1;});
- arr(d.teams).forEach(t=>arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||!isObj(x.att)||!Object.keys(x.att).length)return;
-  const working=day=>day>=x.start&&day<=x.end&&ww.includes(parseIso(day).getDay())&&!hol[day],evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);
-  x.attSum=isObj(x.attSum)?x.attSum:{};Object.keys(x.att).forEach(pid=>{const r=x.att[pid]||{},a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
-   Object.keys(r).forEach(day=>{if(!working(day))return;if(r[day]==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(r[day]==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}});
-   if(!a.P&&!a.HD)delete x.attSum[pid];});
-  x.att={};x.confirm={};}));return d;}
+ const cut=cutAt||addDays(today(),-Math.round(mo*30.44)),st=d.settings||{},ww=arr(st.workWeek),hol={};arr(st.holidays).forEach(h=>{if(h&&h.date)hol[h.date]=1;});RETCUT=cut;
+ const cals={};arr(st.calendars).forEach(c=>{if(isObj(c)&&typeof c.id==="string"){const o={};arr(c.holidays).forEach(h=>{if(isObj(h)&&h.date)o[h.date]=1;});cals[c.id]=o;}});
+ /* planned leave by link group, so a person in two teams has one set of leave */
+ const grp={};arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(!isObj(m))return;const k=m.link||m.id;(grp[k]=grp[k]||[]).push(...arr(m.leave).filter(isObj));}));
+ const plan=(m,day)=>{for(const x of grp[m.link||m.id]||[]){if(typeof x.from==="string"&&x.from<=day&&day<=(x.to||x.from))return x.half?"HD":"P";}return "";};
+ arr(d.teams).forEach(t=>{const ppl=arr(t.team).filter(isObj),byId={};ppl.forEach(m=>byId[m.id]=m);
+  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||x.pruned)return;const hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
+   if(!hasAtt&&!hasPlan)return;
+   const evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);x.att=isObj(x.att)?x.att:{};
+   x.attSum=isObj(x.attSum)?x.attSum:{};new Set([...Object.keys(x.att),...ppl.map(m=>m.id)]).forEach(pid=>{if(!okKey(pid))return;const m=byId[pid],r=x.att[pid]||{},h=m&&m.cal&&cals[m.cal]||hol,a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
+    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
+    if(!a.P&&!a.HD)delete x.attSum[pid];});
+   x.att={};x.confirm={};x.pruned=true;});});
+ /* the exact dates of old leave go too: only the counts above remain */
+ arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(isObj(m)&&Array.isArray(m.leave))m.leave=m.leave.filter(l=>!isObj(l)||typeof l.to!=="string"||l.to>=cut);}));
+ return d;}
 function tomb(...ids){S.deleted=S.deleted||{};const at=new Date().toISOString();ids.filter(okKey).forEach(id=>S.deleted[id]=at);}
 function hashId(txt){let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))|0;return (h>>>0).toString(36);}
 /* a watched (read-only) team file: validated, version-checked, with stable ids for items that lack one */
@@ -553,7 +575,7 @@ const MAXFILE=25*1024*1024; /* files read into memory (exports, backups, shared 
 function ownerAsk(){const e=extOf(activeT()),pv=e&&e.settings&&e.settings.privacy;return e&&e.owner&&!(pv&&pv.names===false&&!myId())?"Ask "+e.owner+" (who updates this file)":"Ask the person who manages this file";}
 /* true while the selected team comes from a watched file, so nothing may be edited */
 function ro(){const T=activeT();return !!T&&isExt(T);}
-const RO_SAFE=new Set(["summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
+const RO_SAFE=new Set(["summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
 let EXTC=null;
 /* teams from watched files, minus any this browser owns; cached until the next render */
 function extTeams(){if(EXTC)return EXTC;const own=new Set(S.teams.map(t=>t.id)),seen=new Set();const out=[];EXT.forEach(e=>(e.teams||[]).forEach(t=>{if(!own.has(t.id)&&!seen.has(t.id)){seen.add(t.id);out.push(t);}}));EXTC=out;return out;}
@@ -652,6 +674,24 @@ function activeTeam(){return S.team.filter(m=>!m.archived);}
 /* calendar days in sprint, flagged */
 function sprintDays(sp){return memo("days",sp.start+"|"+sp.end,()=>{const out=[],hol=holidayMap(),ww=S.settings.workWeek;let d=sp.start,g=0;
  while(d<=sp.end&&g++<800){const wd=parseIso(d).getDay();if(ww.includes(wd))out.push({date:d,holiday:hol[d]||null});d=addDays(d,1);}return out;});}
+/* reads a holiday list typed one per line as "YYYY-MM-DD Name" */
+function parseHol(txt){const out=[],bad=[],seen=new Set();String(txt||"").split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+ if(m&&isoOr(m[1],null)){if(!seen.has(m[1])){seen.add(m[1]);out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});}}else bad.push(l.slice(0,40));});return {out,bad};}
+/* everyone across all teams by id (for planned leave and calendars) */
+function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>m.set(p.id,p)));(S.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);});return m;});}
+/* the holiday calendar a person follows: one of Settings → calendars, or null for the default list */
+function calFor(m){const id=m&&m.cal;return id?(S.settings.calendars||[]).find(c=>c.id===id)||null:null;}
+/* a person's holidays as date → name */
+function personHol(m){const c=calFor(m);if(!c)return holidayMap();return memo("phol",c.id,()=>{const o={};c.holidays.forEach(h=>o[h.date]=h.name);return o;});}
+/* the days a person can work in a sprint: the work week less their own calendar's holidays */
+function personDays(sp,m){const c=calFor(m);if(!c)return workingDays(sp);const hol=personHol(m);
+ return memo("pd",c.id+"|"+sp.start+"|"+sp.end,()=>{const out=[],ww=S.settings.workWeek;let d=sp.start,g=0;while(d<=sp.end&&g++<800){if(ww.includes(parseIso(d).getDay())&&!hol[d])out.push(d);d=addDays(d,1);}return out;});}
+/* one person can sit in several teams (Also add, Move): their copies share a link, and planned leave entered on any copy counts for all */
+function linked(m){if(!m)return [];const k=m.link||m.id;return memo("lnk","",()=>{const g=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);g.get(kk).push(p);}));return g;}).get(k)||[m];}
+/* a change to someone's planned leave reopens their leave confirmation in the sprints it touches */
+function unconfirm(m,from,to){linked(m).forEach(p=>S.teams.forEach(t=>{if(!t.team.includes(p))return;(t.sprints||[]).forEach(sp=>{if(sp.start<=to&&sp.end>=from&&sp.confirm)delete sp.confirm[p.id];});}));}
+/* planned leave that covers a day: Not available, or Half day */
+function planCode(m,d){if(!m)return "";for(const p of linked(m)){const l=p.leave;if(!l||!l.length)continue;for(const x of l){if(x.from<=d&&d<=x.to)return x.half?"HD":"P";}}return "";}
 /* callers must not change the returned arrays: they are shared within one render */
 function workingDays(sp){return memo("wd",sp.start+"|"+sp.end,()=>sprintDays(sp).filter(x=>!x.holiday).map(x=>x.date));}
 /* the end date for a sprint of len working days, skipping weekends and holidays */
@@ -661,10 +701,13 @@ function endFromLength(start,len){let d=start,n=0,hol=holidayMap(),ww=S.settings
 /* ---------- capacity ---------- */
 function pctFor(sp,m){const o=sp.pct&&sp.pct[m.id];return o==null||o===""?(m.pct==null?100:m.pct):o;}
 /* a person's attendance code on a day ('' means working) */
-function code(sp,pid,d){return (sp.att[pid]||{})[d]||"";}
+/* a mark in the sprint wins; with no mark, planned leave on the person counts */
+function code(sp,pid,d){const c=(sp.att[pid]||{})[d];if(c)return c;if(RETCUT&&sp.end<RETCUT)return "";return planCode(personIdx().get(pid),d);}
+/* true when a day's status comes from planned leave rather than a mark in the sprint */
+function fromPlan(sp,pid,d){return !(sp.att[pid]||{})[d]&&!(RETCUT&&sp.end<RETCUT)&&!!planCode(personIdx().get(pid),d);}
 /* a person's focus hours in a sprint (from fromDate if given): attendance × focus hours × % on team, minus team events, Scrum events and the unplanned-work reserve unless gross */
 function capHours(sp,m,fromDate,gross){const st=S.settings,pct=pctFor(sp,m)/100;let h=0,avail=0;
- const days=workingDays(sp);
+ const days=personDays(sp,m);
  days.forEach(d=>{if(fromDate&&d<fromDate)return;const v=DAYVAL[code(sp,m.id,d)]??1;avail+=v;let dh=v*st.focusHours;
    (sp.events||[]).forEach(e=>{if(e.date===d)dh-=Math.min(dh,(Number(e.hours)||0)*v);});h+=Math.max(0,dh)*pct;});
  const sm=!fromDate&&sp.attSum&&sp.attSum[m.id];if(sm){const off=(sm.P||0)+(sm.HD||0)*0.5;avail-=off;h-=off*st.focusHours*pct;h+=(sm.ev||0)*pct;}
@@ -694,7 +737,7 @@ function dataAge(sp){if(!sp||sprintStatus(sp)!=="active")return null;if(!(sp.sto
 function staleTxt(a){return a===-1?"No stories pasted yet this sprint":a>=2?"Stories last pasted "+a+" working days ago":"";}
 /* chips for a person's availability in a sprint (days off, half days, part-time) */
 function leaveSummary(sp,m){let p=0,hd=0;const t=today();let offToday=false;
- workingDays(sp).forEach(d=>{const c=code(sp,m.id,d);if(c==="P"){p++;if(d===t)offToday=true;}if(c==="HD")hd++;});
+ personDays(sp,m).forEach(d=>{const c=code(sp,m.id,d);if(c==="P"){p++;if(d===t)offToday=true;}if(c==="HD")hd++;});
  const sm=sp.attSum&&sp.attSum[m.id];if(sm){p+=sm.P||0;hd+=sm.HD||0;}
  const out=[];if(offToday)out.push(["Not available today","c-bad"]);
  if(p)out.push(["Not available "+p+"d","c-acc"]);if(hd)out.push(["Half day ×"+hd,"c-warn"]);
@@ -741,7 +784,7 @@ function scope(sp){const a=added(sp),c=committedPts(sp),ch=sp.changes||[];const 
 function spill(sp){if(sprintStatus(sp)!=="finished")return null;const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)),all=sum(live,s=>s.points);
  return {n:open.length,pts:sum(open,s=>s.points),rate:all?sum(open,s=>s.points)/all:0,stories:open};}
 /* focus hours lost to one attendance code across the team */
-function lostHours(sp,codeWanted){return sum(S.team,m=>{const pct=pctFor(sp,m)/100,sm=sp.attSum&&sp.attSum[m.id];return (sum(workingDays(sp).filter(d=>code(sp,m.id,d)===codeWanted),()=>1)+(sm&&sm[codeWanted]||0))*S.settings.focusHours*pct;});}
+function lostHours(sp,codeWanted){return sum(S.team,m=>{const pct=pctFor(sp,m)/100,sm=sp.attSum&&sp.attSum[m.id];return (sum(personDays(sp,m).filter(d=>code(sp,m.id,d)===codeWanted),()=>1)+(sm&&sm[codeWanted]||0))*S.settings.focusHours*pct;});}
 const GOAL={"":"Not recorded",met:"Met",partly:"Partly met",missed:"Not met"};
 const GOALC={met:"c-ok",partly:"c-warn",missed:"c-bad"};
 /* how many sprint goals were met, partly met or missed */
@@ -1042,6 +1085,125 @@ function downloadReport(){const R=liveTeams().map(teamStats),NM=S.settings.priva
  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Headroom report ${today()}</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E"><style>${(document.querySelector("style").textContent+light).replace(/<\/?(style|script)/gi,"")}</style></head><body><header class="rep"><div><h1>${LOGO(28)} Scrum teams report</h1><div class="muted small-t">${esc(spN.length===1&&withSp.length===R.length?spN[0]:"Current sprint of each team")} · ${R.length} team${R.length===1?"":"s"} · ${podModel().people.length} people${asOf?" · "+esc(asOf):""}</div></div><div class="muted small-t" style="text-align:right">${esc(new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"}))}<br>${NM?"Internal: contains names":"Names hidden · counts only"}</div></header><main>${box.innerHTML}</main><footer>Read-only snapshot from Headroom ${VERSION}, made ${esc(new Date().toLocaleString())}. Numbers are as of each team's last story export.</footer></body></html>`;
  downloadText(html,"text/html","headroom-report-"+today()+".html");}
 
+/* ---------- Excel export: a one-way snapshot, never read back ----------
+   A real .xlsx built here with no library: a zip (stored, not compressed) of a few small XML files.
+   It follows the privacy settings: with names hidden there are no names, people are grouped by role
+   (groups under MINCO fold together) and story titles go through hideNames. Stand-ups appear as counts only. */
+const CRCT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRCT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/* a zip with every file stored as is; names are UTF-8 */
+function zipStore(files) {
+  const enc = new TextEncoder(), parts = [], cent = []; let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dosT, true); h.setUint16(12, dosD, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dosT, true); c.setUint16(14, dosD, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cent.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + data.length;
+  });
+  const cSize = cent.reduce((n, p) => n + p.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+  const all = parts.concat(cent, [new Uint8Array(e.buffer)]), out = new Uint8Array(all.reduce((n, p) => n + p.length, 0)); let p = 0;
+  all.forEach(a => { out.set(a, p); p += a.length; }); return out;
+}
+/* text safe for XML: escaped, with characters XML can't hold removed */
+const xx = v => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "$1").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const colName = i => { let s = ""; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+/* styles: 0 plain, 1 bold, 2 percent, 3 one decimal */
+const XS = { b: 1, pct: 2, dec: 3 };
+/* one worksheet: rows of cells; a cell is text, a number, null, or {v, s} with s one of XS. Strings are never formulas in this format */
+function sheetXml(rows, widths) {
+  let x = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
+  if (widths && widths.length) x += `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`;
+  x += `<sheetData>`;
+  rows.forEach((r, ri) => {
+    x += `<row r="${ri + 1}">`;
+    r.forEach((c, ci) => {
+      const ref = colName(ci) + (ri + 1), o = c != null && typeof c === "object" ? c : { v: c }, s = ri === 0 ? XS.b : (XS[o.s] || 0), sa = s ? ` s="${s}"` : "";
+      if (o.v == null || o.v === "") return;
+      if (typeof o.v === "number" && isFinite(o.v)) x += `<c r="${ref}"${sa}><v>${o.v}</v></c>`;
+      else x += `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${xx(String(o.v).slice(0, 32000))}</t></is></c>`;
+    });
+    x += `</row>`;
+  });
+  return x + `</sheetData></worksheet>`;
+}
+/* a workbook from [{name, rows, widths}] */
+function buildXlsx(sheets) {
+  const nm = new Set(), names = sheets.map(s => { let n = String(s.name).replace(/[\[\]:*?\/\\]/g, " ").slice(0, 31).trim() || "Sheet", b = n, k = 2; while (nm.has(n.toLowerCase())) n = (b.slice(0, 28) + " " + k++); nm.add(n.toLowerCase()); return n; });
+  const files = [
+    { name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>` },
+    { name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xx(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>` },
+    { name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="9" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` }
+  ].concat(sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s.rows, s.widths) })));
+  return zipStore(files);
+}
+const xr1 = v => v == null || !isFinite(v) ? null : Math.round(v * 10) / 10;
+const xpc = v => v == null || !isFinite(v) ? null : { v: Math.round(v * 1000) / 1000, s: "pct" };
+const LVTXT = ["On track", "At risk", "Off track"];
+/* the workbook for the selected team's current sprint, plus every team when Leadership is on */
+function excelSheets() {
+  const T = activeT(), sp = sprint(), NM = withTeam(T, () => S.settings.privacy.names), sheets = [];
+  const live = sp ? liveStories(sp) : [], team = activeTeam(), small = !NM && team.length < MINCO;
+  /* the selected sprint: the live one carries the full health check; another one gets its own numbers */
+  let r = sp ? teamStats(T) : null;
+  if (sp && r && r.sp !== sp) { const st = sprintStatus(sp), wd = workingDays(sp), t = today(), planned = sum(live, s => s.points), cap = sum(team, m => capPts(sp, m));
+    r = { sp, status: st, wd, day: wd.filter(d => d <= t).length, level: -1, why: [], cap, capH: sum(team, m => capHours(sp, m)), planned, committed: committedPts(sp), done: donePts(sp), sc: scope(sp), sayDo: sayDo(sp),
+      over: team.filter(m => sum(personStories(sp, m.id), s => s.points) - capPts(sp, m) > 0.5), blockers: r.blockers, lateBlockers: r.lateBlockers }; }
+  const sum0 = [["Item", "Value"], ["Team", T ? T.name : ""], ["Exported", today()], ["Headroom version", VERSION], ["Names", NM ? "shown" : "hidden (Settings → Privacy)"]];
+  if (sp && r && r.sp === sp) {
+    sum0.push(["Sprint", sp.name], ["Dates", sp.start + " to " + sp.end], ["Working day", r.wd.length ? r.day + " of " + r.wd.length : ""], ["Sprint goal", hideNames(sp.goal || "", T)],
+      ["Status", r.level >= 0 ? LVTXT[r.level] : r.status === "finished" ? "Finished" : r.status === "upcoming" ? "Not started" : "Not judged yet"], ["Why", r.why.map(w => hideNames(w, T)).join("; ")],
+      ["Capacity (points)", xr1(r.cap)], ["Capacity (focus hours)", xr1(r.capH)], ["Planned (points)", xr1(r.planned)], ["Committed at start (points)", xr1(r.committed)],
+      ["Done (points)", xr1(r.done)], ["Done of planned", xpc(r.planned ? r.done / r.planned : null)], ["Load (planned ÷ capacity)", xpc(r.cap ? r.planned / r.cap : null)],
+      ["Added mid-sprint (points)", xr1(r.sc && r.sc.aPts)], ["Added without approval (points)", xr1(r.sc && r.sc.unPts)], [r.sp === liveSprint() ? "Say/do, last sprints" : "Say/do, this sprint", xpc(r.sayDo)],
+      ["People over capacity", small ? "hidden: fewer than " + MINCO + " people and names are hidden" : r.over.length], ["Open blockers", r.blockers == null ? null : r.blockers], ["Overdue blockers", r.lateBlockers ? r.lateBlockers.length : null],
+      ["Stand-ups held this sprint", (sp.standups || []).length]);
+  } else sum0.push(["Sprint", "No sprint yet"]);
+  sheets.push({ name: "Summary", rows: sum0, widths: [32, 60] });
+  if (sp) {
+    const per = team.map(m => { const ss = personStories(sp, m.id), cap = capPts(sp, m), asg = sum(ss, s => s.points); let p = 0, hd = 0;
+      personDays(sp, m).forEach(d => { const c = code(sp, m.id, d); if (c === "P") p++; if (c === "HD") hd++; });
+      const sm = sp.attSum && sp.attSum[m.id]; if (sm) { p += sm.P || 0; hd += sm.HD || 0; }
+      return { m, role: m.role || "No role", cap, capH: capHours(sp, m), asg, days: personDays(sp, m).length - p - hd / 2, p, hd }; });
+    if (NM) sheets.push({ name: "People", widths: [26, 18, 18, 10, 12, 10, 10, 12, 12, 12, 10], rows: [["Person", "Role", "Company", "% on team", "Days available", "Days off", "Half days", "Focus hours", "Capacity (points)", "Assigned (points)", "Load"]]
+      .concat(per.map(x => [x.m.name, x.m.role || "", x.m.company || "", pctFor(sp, x.m), xr1(x.days), x.p, x.hd, xr1(x.capH), xr1(x.cap), xr1(x.asg), xpc(x.cap ? x.asg / x.cap : null)])) });
+    else if (small) sheets.push({ name: "People by role", widths: [70], rows: [["Note"], ["Not included: this team has fewer than " + MINCO + " people and names are hidden, so any row would describe one or two people."]] });
+    else {
+      /* names hidden: by role, and roles with fewer than MINCO people fold into one row so no row describes one or two people */
+      const g = Object.create(null); per.forEach(x => { (g[x.role] = g[x.role] || []).push(x); });
+      const rows = [], other = []; Object.keys(g).sort().forEach(k => { if (g[k].length >= MINCO) rows.push([k, g[k]]); else other.push(...g[k]); });
+      /* a folded group still under MINCO would describe one or two people, and the total minus the other rows would too: show everyone as one row */
+      if (other.length && other.length < MINCO) { rows.length = 0; rows.push(["Everyone", per]); } else if (other.length) rows.push(["Other roles", other]);
+      sheets.push({ name: "People by role", widths: [22, 10, 14, 12, 12, 12, 10], rows: [["Role", "People", "Days available", "Focus hours", "Capacity (points)", "Assigned (points)", "Load"]]
+        .concat(rows.map(([k, xs]) => { const cap = sum(xs, x => x.cap), asg = sum(xs, x => x.asg); return [k, xs.length, xr1(sum(xs, x => x.days)), xr1(sum(xs, x => x.capH)), xr1(cap), xr1(asg), xpc(cap ? asg / cap : null)]; })) });
+    }
+    const added = new Set(sp.committed ? live.filter(s => !sp.committed.includes(s.id)).map(s => s.id) : []);
+    const head = ["Story", "Title", "Points", "State", "Status"].concat(NM ? ["Assigned to"] : [], ["Added mid-sprint", "Approval"]);
+    sheets.push({ name: "Stories", widths: [14, 60, 8, 18, 10].concat(NM ? [24] : [], [14, 12]), rows: [head].concat(live.map(s => [s.id, hideNames(s.title, T), xr1(s.points), s.state || "", stState(s) === "done" ? "Done" : "Open"]
+      .concat(NM ? [s.assignee || ""] : [], [added.has(s.id) ? "Yes" : "", added.has(s.id) ? (appr(sp, s.id).status || "pending") : ""]))) });
+  }
+  if (on("multiTeam")) {
+    const R = allTeams().filter(x => !x.archived).map(teamStats);
+    sheets.push({ name: "All teams", widths: [22, 18, 10, 12, 10, 10, 10, 12, 12, 10, 10], rows: [["Team", "Sprint", "Day", "Status", "Done of planned", "Load", "Say/do", "Added (pts)", "Unapproved (pts)", "Open blockers", "People"]]
+      .concat(R.map(x => [x.T.name, x.sp ? x.sp.name : "No sprint", x.sp && x.wd ? x.day + " of " + x.wd.length : "", x.sp ? (x.level >= 0 ? LVTXT[x.level] : x.status === "finished" ? "Finished" : "Not judged") : "",
+        xpc(x.planned ? x.done / x.planned : null), xpc(x.cap ? x.planned / x.cap : null), xpc(x.sayDo), xr1(x.sc && x.sc.aPts), xr1(x.sc && x.sc.unPts), x.blockers == null ? null : x.blockers, x.people])) });
+  }
+  return sheets;
+}
+function downloadExcel() {
+  const T = activeT(), data = buildXlsx(excelSheets()), safe = String(T ? T.name : "headroom").replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "headroom";
+  const u = URL.createObjectURL(new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })), l = document.createElement("a");
+  l.href = u; l.download = "headroom-" + safe + "-" + today() + ".xlsx"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
 /* ---------- leadership ---------- */
 function liveSprint(){const t=today();return S.sprints.find(x=>x.start<=t&&x.end>=t)||sprint()||S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* everything the Leadership tab shows for one team's current sprint, including its health and the reasons for it */
@@ -1081,7 +1243,7 @@ function companyStats(){const C=Object.create(null),get=n=>C[n]=C[n]||{name:n,pp
  liveTeams().forEach(T=>withTeam(T,()=>{const co=m=>(m.company||"").trim(),byId={};S.team.forEach(m=>{if(co(m))byId[m.id]=co(m);});
   const sp=liveSprint(),fh=S.settings.focusHours,tw={};
   if(sp)activeTeam().forEach(m=>{const c=co(m);if(!c)return;const x=get(c);x.ppl.add(norm(m.name));x.teams.add(T.name);const pct=pctFor(sp,m)/100;let ph=0;
-   workingDays(sp).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
+   personDays(sp,m).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
    const st=sprintStatus(sp);if(st!=="finished"){const open=sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
   /* ratios are worked out inside each team, in that team's own points, then averaged across teams by the company's hours there */
   const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc=Object.create(null);
@@ -1253,7 +1415,7 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
  const R=liveTeams().map(teamStats);const withSp=R.filter(r=>r.sp);
  const tot=(f)=>sum(withSp,f);const cap=tot(r=>r.cap),planned=tot(r=>r.planned),done=tot(r=>r.done),un=tot(r=>r.sc.unPts),added=tot(r=>r.sc.aPts),com=tot(r=>r.committed);
  const cnt=l=>R.filter(r=>r.level===l).length;const sdR=R.filter(r=>r.sayDo!=null);
- h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="print">Print</button></div></div>
+ h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="excel" title="A spreadsheet of every team. It follows your privacy settings">Download Excel</button><button data-act="print">Print</button></div></div>
 ${leadKpis(R)}`;
  h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies"+(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?" ("+n+")":"";})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","PODs"]]:[]).concat([["risks","Risks across teams"]])));
  if(({deps:"deps",epics:"epics",companies:"companies"})[sub.lead]&&!on(sub.lead)){sub.lead="overview";}
@@ -1726,7 +1888,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
  let h=banner();
  h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">${esc(sp.name)}</div>
   <div class="muted small-t">${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
-  <div class="row noprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="go" data-tab="stories">Paste export</button><button data-act="print">Print</button></div></div>`;
+  <div class="row noprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Download Excel</button><button data-act="go" data-tab="stories">Paste export</button><button data-act="print">Print</button></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → Privacy."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  h+=`<div class="grid metrics">
@@ -1992,7 +2154,7 @@ function sprintSummary(sp){const T=activeT(),r0=teamStats(T),r=r0.sp===sp?r0:nul
  if(r&&r.level>=0){const w=r.why.join("; ");L.push("Status: "+LEVEL[r.level][0]+(w?". "+w.charAt(0).toUpperCase()+w.slice(1)+".":"."));}else if(st==="finished")L.push("Status: ended"+(sp.goalStatus?", goal "+(GOAL[sp.goalStatus]||"").toLowerCase():"")+".");
  L.push("Goal: "+(sp.goal||"not set"));
  L.push("Capacity: "+fmt(cap)+" pts ("+fmt(capH)+" focus hours after leave). Planned: "+fmt(planned)+" pts ("+pc(planned,cap)+" of capacity). Done: "+fmt(done)+" pts ("+pc(done,planned)+" of planned).");
- let off=0,half=0;team.forEach(m=>wd.forEach(d=>{const c=code(sp,m.id,d);if(c==="P")off++;else if(c==="HD")half++;}));
+ let off=0,half=0;team.forEach(m=>personDays(sp,m).forEach(d=>{const c=code(sp,m.id,d);if(c==="P")off++;else if(c==="HD")half++;}));
  L.push("Availability: "+(off||half?[off?off+" day"+(off===1?"":"s")+" off":"",half?half+" half day"+(half===1?"":"s"):""].filter(Boolean).join(" and ")+" across the team":"everyone available")+(S.settings.holidays.some(h=>wd.includes(h.date))?", plus public holidays":"")+".");
  if(sc&&sc.a.length){L.push("");L.push("Added mid-sprint: "+fmt(sc.aPts)+" pts ("+pctTxt(sc.pct)+" of the commitment)");sc.a.forEach(x=>{const ap=appr(sp,x.id);L.push("- "+x.id+" "+x.title+" ("+fmt(x.points)+" pts): "+(ap.status==="approved"?"approved"+(ap.trade?", "+tradeTxt(sp,ap):""):ap.status==="rejected"?"not approved":"waiting for a decision"));});}
  const bl=blockersFor(T).filter(b=>b.status==="open");
@@ -2115,40 +2277,67 @@ function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT(
  /* a person in several teams: their % on each should add up to 100 or less */
  const share=Object.create(null);S.teams.filter(x=>!x.archived).forEach(x=>x.team.filter(p=>!p.archived).forEach(p=>{const k=p.link||p.id,o=share[k]=share[k]||{pct:0,teams:[]};o.pct+=p.pct==null?100:p.pct;o.teams.push(x.name);}));
  if(S.team.length>5)h+=`<div class="row" style="margin-bottom:8px"><label for="pplFind" class="sr">Find a person</label><input id="pplFind" type="search" placeholder="Find a person by name, role or company" style="min-width:280px" value="${esc(PPLFIND)}"><span class="muted small-t" id="pplCount" aria-live="polite"></span></div>`;
- if(S.team.length){h+=`<div class="scroll"><table id="pplTable"><thead><tr><th>Name</th><th>Role</th>${on("companies")?"<th>Company</th>":""}<th>Usual % on this team</th><th>Other names in exports</th><th></th></tr></thead><tbody>`;
+ if(S.team.length){h+=`<div class="scroll"><table id="pplTable"><thead><tr><th>Name</th><th>Role</th>${on("companies")?"<th>Company</th>":""}<th>Usual % on this team</th>${CALS().length?"<th>Holidays</th>":""}<th>Other names in exports</th><th></th></tr></thead><tbody>`;
   S.team.forEach((m,ix)=>{h+=`<tr data-find="${esc(norm([m.name,m.role,m.company].concat(m.aliases||[]).join(" ")))}" style="${m.archived?"opacity:.6":""}"><td><input aria-label="Name" value="${esc(m.name)}" data-act="pf" data-id="${esc(m.id)}" data-f="name"></td>
    <td><input aria-label="Role" value="${esc(m.role||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="role" list="roles" style="width:140px;${!m.role&&!m.archived?"border-color:var(--warn)":""}" placeholder="Add role">${!m.role&&!m.archived?' <span class="chip c-warn" style="margin:0">check</span>':""}</td>
    ${on("companies")?`<td><input aria-label="Company" value="${esc(m.company||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="company" list="companies" placeholder="${ix===0?"Optional":""}" style="width:120px"></td>`:""}
    <td><input aria-label="Percent on team" type="number" min="0" max="100" step="5" value="${esc(m.pct==null?100:m.pct)}" data-act="pf" data-id="${esc(m.id)}" data-f="pct">${(()=>{const o=share[m.link||m.id];return o&&o.teams.length>1&&!m.archived?`<div class="small-t ${o.pct>100?"":"muted"}" ${o.pct>100?'style="color:var(--bad)"':""}>${o.teams.length} teams, ${fmt(o.pct)}% in total${o.pct>100?". Lower it so capacity isn't counted twice.":""}</div>`:"";})()}</td>
+   ${CALS().length?`<td><label class="sr" for="cal-${esc(m.id)}">Holiday calendar for ${esc(m.name)}</label><select id="cal-${esc(m.id)}" data-act="pf" data-id="${esc(m.id)}" data-f="cal" style="width:auto"><option value="">Default</option>${CALS().map(c=>`<option value="${esc(c.id)}"${m.cal===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select></td>`:""}
    <td><input aria-label="Aliases" value="${esc((m.aliases||[]).join("; "))}" placeholder="${ix===0?"Rao, Ananya; ananya.r":""}" data-act="pf" data-id="${esc(m.id)}" data-f="aliases"></td>
    <td class="row">${others.length&&!m.archived?`<label class="sr" for="mv-${esc(m.id)}">Team to move ${esc(m.name)} to</label><select class="small" id="mv-${esc(m.id)}" style="width:auto"><option value="">Move to…</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select><button class="small" data-act="movePerson" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)}">Move</button><button class="small" data-act="copyPerson" data-id="${esc(m.id)}" aria-label="Also add ${esc(m.name)} to that team" title="Keep them here and add them there too, for people who support several teams">Also add</button>`:""}<button class="small" data-act="archive" data-id="${esc(m.id)}">${m.archived?"Restore":"Archive"}</button><button class="small danger" data-act="delPerson" data-id="${esc(m.id)}" title="Delete permanently">Delete…</button></td></tr>`;});
   h+=`</tbody></table></div><datalist id="roles">${["Developer","QA","Tester","Business analyst","Designer","Tech lead","Product Owner","Scrum Master"].map(r=>`<option value="${r}">`).join("")}</datalist><datalist id="companies">${[...new Set(allTeams().flatMap(t=>t.team.map(m=>(m.company||"").trim())).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join("")}</datalist><p class="muted small-t">Company is optional: fill it in when several companies supply people to the program, and Leadership → Companies compares them. Archive someone who left: past sprints keep their leave, stories and numbers, and Restore brings them back. Delete removes them and their leave everywhere, for good. Use "other names" when an export spells a name differently, separated by semicolons.</p>`;}
  h+=`</div>`;
  if(!sp)return h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ h+=viewPlanned();
  h+=leaveGrid(sp,true);
  h+=`<div class="card"><h2>Team events this sprint</h2><p class="muted small-t">Workshops, offsites or town halls that take time from everyone.</p>
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
  (sp.events||[]).forEach((e,i)=>{h+=`<div class="flag">${niceDate(e.date)} · ${esc(e.label)} · ${fmt(e.hours)} h <button class="small danger" data-act="delEvent" data-i="${i}">Remove</button></div>`;});
  return h+`</div>`;}
 
+const CALS=()=>S.settings.calendars||[];
+/* planned leave: dates off entered once on a person, counted in whichever sprint they fall in */
+function viewPlanned(){const t0=today(),ppl=activeTeam(),cur=sprint(),t=cur&&cur.start<t0?cur.start:t0;
+ /* listed from the start of the current sprint, so leave earlier in this sprint can still be corrected */
+ /* leave entered on this person's copy in another team (Also add, Move) shows here too */
+ const rows=ppl.flatMap(m=>linked(m).flatMap(p=>(p.leave||[]).filter(x=>x.to>=t).map(x=>({m,x,p})))).filter((r,i,a)=>a.findIndex(o=>o.x.id===r.x.id&&o.p===r.p)===i).sort((a,b)=>a.x.from<b.x.from?-1:a.x.from>b.x.from?1:0);
+ const past=ppl.reduce((n,m)=>n+(m.leave||[]).filter(x=>x.to<t).length,0),home=p=>(S.teams.find(x=>x.team.includes(p))||{}).name||"";
+ const inSprint=x=>S.sprints.filter(sp=>sp.start<=x.to&&sp.end>=x.from).map(sp=>sp.name);
+ let h=`<div class="card"><h2>Planned leave</h2><p class="muted small-t">Enter days off as soon as you know them, even for a sprint that doesn't exist yet. They count in whichever sprint they fall in, as Not available or Half day. A mark in the sprint calendar below overrides them. No reason is recorded.</p>`;
+ if(!ppl.length)return h+`<p class="muted" style="margin:0">Add people first.</p></div>`;
+ h+=`<div class="row"><label for="plWho">Person</label><select id="plWho" style="width:auto">${ppl.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</select>
+  <label for="plFrom">From</label><input type="date" id="plFrom" value="${esc(t0)}"><label for="plTo">To</label><input type="date" id="plTo" value="${esc(t0)}">
+  <label class="row" style="gap:4px"><input type="checkbox" id="plHalf"> Half day</label><button data-act="addPlanned">Add leave</button></div>`;
+ if(rows.length){h+=`<div class="scroll"><table style="margin-top:10px"><thead><tr><th>Person</th><th>Dates</th><th>Working days</th><th>Sprint</th><th></th></tr></thead><tbody>`;
+  rows.slice(0,60).forEach(({m,x,p})=>{const wd=workDaysIn(m,x),sps=inSprint(x),elsewhere=p!==m;
+   h+=`<tr><td>${esc(m.name)}${elsewhere?`<div class="muted small-t">entered in ${esc(home(p))}</div>`:""}</td><td>${x.from===x.to?niceDate(x.from):niceDate(x.from)+" to "+niceDate(x.to)}${x.half?" · half day":""}</td><td>${fmt(x.half?wd/2:wd)}</td><td class="small-t">${sps.length?esc(sps.join(", ")):'<span class="muted">No sprint yet</span>'}</td>
+   <td><button class="small danger" data-act="delPlanned" data-id="${esc(p.id)}" data-lv="${esc(x.id)}" aria-label="Remove ${esc(m.name)}'s leave from ${esc(niceDate(x.from))}">Remove</button></td></tr>`;});
+  h+=`</tbody></table></div>`;}
+ else h+=`<p class="muted small-t" style="margin:8px 0 0">No planned leave from ${t<t0?"the start of this sprint":"today"} on.</p>`;
+ if(past)h+=`<p class="muted small-t" style="margin:6px 0 0">${past} earlier ${past===1?"entry is":"entries are"} kept for past sprints.</p>`;
+ return h+`</div>`;}
+/* working days a leave entry covers for one person (their work week, less their own holidays) */
+function workDaysIn(m,x){const hol=personHol(m),ww=S.settings.workWeek;let n=0,d=x.from,g=0;while(d<=x.to&&g++<400){if(ww.includes(parseIso(d).getDay())&&!hol[d])n++;d=addDays(d,1);}return n;}
 /* the sprint calendar: used on Team and leave and at the top of Dashboard → Capacity */
-function leaveGrid(sp,full){const t=today(),days=sprintDays(sp),team=activeTeam(),n=team.length;
+function leaveGrid(sp,full){const t=today(),days=sprintDays(sp),team=activeTeam(),n=team.length,cals=(S.settings.calendars||[]).length>0;
+ /* a day off for one person: their own calendar's holiday (people on the default calendar share the grey columns) */
+ const hol=(m,d)=>personHol(m)[d.date]||null;
  let h=`<div class="card"><h2>${full?"Leave and attendance":"Team calendar"} · ${esc(sp.name)}</h2>
   <div class="row brush noprint" role="group" aria-label="What to mark" style="margin-bottom:10px"><span class="small-t muted">Pick, then tap days:</span>
   ${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k?TAG[k]+" "+CODES[k]:"Clear"}</button>`).join("")}</div>`;
  if(!n)return h+`<p class="muted" style="margin:0">Add people under Team and leave first.</p></div>`;
- h+=`<div class="scroll"><table class="att"><thead><tr><th class="name">Person</th>${days.map(d=>`<th class="${d.holiday?"hol":""} ${d.date===t?"today":""}" title="${esc(d.holiday||"")}">${dayLabel(d.date)}</th>`).join("")}${full?"<th>% this sprint</th>":""}<th>Capacity</th><th></th></tr></thead><tbody>`;
+ h+=`<div class="scroll"><table class="att"><thead><tr><th class="name">Person</th>${days.map(d=>{const all=team.length&&team.every(m=>hol(m,d));return `<th class="${all?"hol":""} ${d.date===t?"today":""}" title="${esc(all?d.holiday||hol(team[0],d)||"":d.holiday?d.holiday+" (default calendar)":"")}">${dayLabel(d.date)}</th>`;}).join("")}${full?"<th>% this sprint</th>":""}<th>Capacity</th><th></th></tr></thead><tbody>`;
  team.forEach(m=>{h+=`<tr><td class="name">${esc(m.name)}</td>`;
-  days.forEach(d=>{if(d.holiday){h+=`<td class="hol" title="${esc(d.holiday)}">Hol</td>`;return;}const c=code(sp,m.id,d.date);
-   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}" aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||""))}">${TAG[c]||"·"}</button></td>`;});
+  days.forEach(d=>{const hn=hol(m,d);if(hn){h+=`<td class="hol" title="${esc(hn)}">Hol</td>`;return;}const c=code(sp,m.id,d.date),pl=fromPlan(sp,m.id,d.date);
+   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}${pl?" planned":""}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}"${pl?` title="Planned leave"`:""} aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||"")+(pl?" (planned leave)":""))}">${TAG[c]||"·"}</button></td>`;});
   const ov=sp.pct&&sp.pct[m.id]!=null?sp.pct[m.id]:"";
   if(full)h+=`<td><input type="number" min="0" max="100" step="5" aria-label="Percent this sprint for ${esc(m.name)}" placeholder="${esc(m.pct==null?100:m.pct)}" value="${esc(ov)}" data-act="spct" data-id="${esc(m.id)}" style="width:70px"></td>`;
   h+=`<td style="white-space:nowrap;padding:4px 8px">${fmt(capPts(sp,m))} pts<div class="muted small-t">${fmt(capHours(sp,m))} h</div></td>
-  <td><div class="row" style="flex-wrap:nowrap">${t>=sp.start&&t<=sp.end&&!holidayMap()[t]&&S.settings.workWeek.includes(parseIso(t).getDay())?`<button class="small" data-act="offToday" data-id="${esc(m.id)}">${code(sp,m.id,t)==="P"?"Mark available":"Not available today"}</button>`:""}${confirmed(sp,m)?`<span class="chip c-ok" title="Leave confirmed">✓ confirmed</span>`:`<button class="small" data-act="confirmFor" data-id="${esc(m.id)}" title="Confirm ${esc(m.name)}'s leave for this sprint">Confirm</button>`}</div></td></tr>`;});
+  <td><div class="row" style="flex-wrap:nowrap">${t>=sp.start&&t<=sp.end&&!personHol(m)[t]&&S.settings.workWeek.includes(parseIso(t).getDay())?`<button class="small" data-act="offToday" data-id="${esc(m.id)}">${code(sp,m.id,t)==="P"?"Mark available":"Not available today"}</button>`:""}${confirmed(sp,m)?`<span class="chip c-ok" title="Leave confirmed">✓ confirmed</span>`:`<button class="small" data-act="confirmFor" data-id="${esc(m.id)}" title="Confirm ${esc(m.name)}'s leave for this sprint">Confirm</button>`}</div></td></tr>`;});
  /* people available each day; a thin day shows in red */
- h+=`<tr><th class="name">Available</th>${days.map(d=>{if(d.holiday)return `<td class="hol">–</td>`;const a=sum(team,m=>DAYVAL[code(sp,m.id,d.date)]??1);const low=a<n*0.6;
-   return `<td class="${d.date===t?"today":""}" style="font-size:12px;font-weight:600;${low?"color:var(--bad);background:var(--bad-bg)":""}" title="${esc(fmt(a)+" of "+n+" people")}">${fmt(a)}/${n}</td>`;}).join("")}${full?"<td></td>":""}<td style="white-space:nowrap;padding:4px 8px;font-weight:600">${fmt(sum(team,m=>capPts(sp,m)))} pts</td><td class="small-t">${team.filter(m=>confirmed(sp,m)).length}/${n} confirmed</td></tr>`;
- h+=`</tbody></table></div><p class="muted small-t" style="margin-bottom:0">✓ available counts as a full day, ½ half day as half, ✕ not available as zero, and · not marked as available. Grey days are public holidays. The Available row turns red when fewer than 60% of people are in. Each working day gives ${fmt(S.settings.focusHours)} focus hours${S.settings.estimation==="relative"?"; points per hour are learned from finished sprints":"; "+fmt(S.settings.hoursPerPoint)+" hours = 1 point"}.</p></div>`;
+ h+=`<tr><th class="name">Available</th>${days.map(d=>{const on=team.filter(m=>!hol(m,d)),nd=on.length;if(!nd)return `<td class="hol">–</td>`;const a=sum(on,m=>DAYVAL[code(sp,m.id,d.date)]??1);const low=a<nd*0.6;
+   return `<td class="${d.date===t?"today":""}" style="font-size:12px;font-weight:600;${low?"color:var(--bad);background:var(--bad-bg)":""}" title="${esc(fmt(a)+" of "+nd+" people")}">${fmt(a)}/${nd}</td>`;}).join("")}${full?"<td></td>":""}<td style="white-space:nowrap;padding:4px 8px;font-weight:600">${fmt(sum(team,m=>capPts(sp,m)))} pts</td><td class="small-t">${team.filter(m=>confirmed(sp,m)).length}/${n} confirmed</td></tr>`;
+ h+=`</tbody></table></div><p class="muted small-t" style="margin-bottom:0">✓ available counts as a full day, ½ half day as half, ✕ not available as zero, and · not marked as available. A dashed outline is planned leave from Team and leave; mark the day to override it. Grey days are public holidays${cals?", from each person's own calendar":""}. The Available row turns red when fewer than 60% of people are in. Each working day gives ${fmt(S.settings.focusHours)} focus hours${S.settings.estimation==="relative"?"; points per hour are learned from finished sprints":"; "+fmt(S.settings.hoursPerPoint)+" hours = 1 point"}.</p></div>`;
  return h;}
 /* new sprint and edit sprint forms */
 function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b)=>a.end<b.end?1:-1)[0];
@@ -2309,6 +2498,15 @@ function viewSettings(){const st=S.settings;const wdN=["Sun","Mon","Tue","Wed","
  h+=`<div class="card"><h2>Public holidays</h2><p class="muted small-t">One per line: date (YYYY-MM-DD), a space, then the name. Loaded with India's 2027 central government gazetted list (DoPT). Add your state or office holidays and remove ones your office works through.</p>
   <label class="sr" for="hol">Holidays</label><textarea id="hol">${esc(st.holidays.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>x.date+" "+x.name).join("\n"))}</textarea>
   <div class="row" style="margin-top:8px"><button class="primary" data-act="saveHol">Save holidays</button><button data-act="indiaHol">Add India 2027 list</button></div></div>`;
+ /* calendars for other locations: people in another state, country or vendor office */
+ const holTxt=l=>l.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>x.date+" "+x.name).join("\n");
+ h+=`<div class="card"><h2>Holiday calendars for other locations</h2><p class="muted small-t">The list above is the default calendar. When some people follow different holidays, for example another state or a vendor's office, add a calendar here and pick it for them under Team and leave → Holidays. Their capacity then uses their own holidays.</p>`;
+ (st.calendars||[]).forEach(c=>{const n=allTeams().reduce((k,t)=>k+(t.team||[]).filter(m=>m.cal===c.id&&!m.archived).length,0);
+  h+=`<details style="margin-top:8px"><summary><b>${esc(c.name)}</b> · ${c.holidays.length} holidays · ${n} ${n===1?"person":"people"}</summary>
+   <div style="margin-top:8px"><label for="cn-${esc(c.id)}">Name</label> <input id="cn-${esc(c.id)}" value="${esc(c.name)}" style="width:220px">
+   <label class="sr" for="ch-${esc(c.id)}">Holidays for ${esc(c.name)}</label><textarea id="ch-${esc(c.id)}" style="margin-top:6px">${esc(holTxt(c.holidays))}</textarea>
+   <div class="row" style="margin-top:8px"><button class="primary" data-act="saveCal" data-id="${esc(c.id)}">Save ${esc(c.name)}</button><button class="danger" data-act="delCal" data-id="${esc(c.id)}">Delete calendar</button></div></div></details>`;});
+ h+=`<div class="row" style="margin-top:10px"><label for="calNew">New calendar</label><input id="calNew" placeholder="Bengaluru office" style="width:220px"><label class="row" style="gap:4px"><input type="checkbox" id="calCopy" checked> Start from the default list</label><button data-act="addCal">Add calendar</button></div></div>`;
  h+=`<div class="card"><h2>Keeping data</h2><label>Keep day-by-day availability for <select data-act="retention">${[[0,"as long as the sprint exists"],[6,"6 months"],[12,"12 months"],[24,"24 months"]].map(([v,l])=>`<option value="${v}" ${st.retention===v?"selected":""}>${l}</option>`).join("")}</select></label>
   <p class="muted small-t" style="margin-bottom:0">After that, a finished sprint keeps only each person's number of days off and half days, so capacity and trends still add up but nobody can see which day someone was off. This can't be undone for the sprints it trims.</p></div>
  <div class="card"><h2>Health rules (red, amber, green)</h2><p class="small-t" style="margin-top:0">When a number turns amber or red on the Dashboard, the Leadership tab and the report. The rules are saved in this file, so everyone sharing it uses the same ones, and they judge every team shown here, including watched teams, so teams compare fairly. Start with the defaults, then tune them after a few sprints so red means "act now", not "normal for us".</p>
@@ -2665,7 +2863,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(!m||m.archived)return;if(!to){msg={err:"Pick the team to add "+m.name+" to first."};render();return;}
    const ex=to.team.find(x=>norm(x.name)===norm(m.name));if(ex&&!ex.archived){msg={ok:m.name+" is already in "+to.name+"."};render();return;}
    const half=Math.floor((m.pct==null?100:m.pct)/2);m.link=m.link||m.id;pinPct(from,m);
-   if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=half;}else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:half,aliases:(m.aliases||[]).slice(),archived:false,link:m.link});
+   if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=half;}else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:half,aliases:(m.aliases||[]).slice(),archived:false,link:m.link,cal:m.cal||""});
    m.pct=(m.pct==null?100:m.pct)-half;logChange("Added "+m.name+" to "+to.name+" as well, split "+m.pct+"% / "+half+"%");save();
    msg={ok:m.name+" is now in "+from.name+" ("+m.pct+"%) and "+to.name+" ("+half+"%). Change the split under Usual % on each team if it's different."};render();break;}
  case "movePerson":{const from=activeT(),m=from&&from.team.find(x=>x.id===b.dataset.id),sel=document.getElementById("mv-"+b.dataset.id),to=sel&&S.teams.find(x=>x.id===sel.value&&x.id!==from.id&&!x.archived);
@@ -2673,7 +2871,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(!confirm("Move "+m.name+" to "+to.name+"? They're archived in "+from.name+", so its past sprints keep their stories and leave. Leave already marked in "+from.name+" doesn't move with them."))return;
    const ex=to.team.find(x=>norm(x.name)===norm(m.name));
    if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=m.pct==null?100:m.pct;}
-   else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false,link:m.link||m.id});
+   else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false,link:m.link||m.id,cal:m.cal||""});
+   /* planned leave travels through the link: keep it on the archived copy and point it at the same person */
+   if(!m.link)m.link=m.id;
    m.archived=true;PPLFIND="";logChange("Moved "+m.name+" from "+from.name+" to "+to.name);save();
    msg={ok:m.name+" moved to "+to.name+". Stories assigned to them in "+from.name+"'s current sprint stay there; paste "+to.name+"'s own export into its sprint to pick them up."};render();break;}
  case "trackBlk":{const s0=sp&&liveStories(sp).find(x=>x.id===b.dataset.id);if(!s0)return;const T=activeT();T.blockers=T.blockers||[];
@@ -2764,7 +2964,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    /* someone else changed this person's planned leave: they should check it again */
    if(sp.confirm&&sp.confirm[id]&&(["P","HD"].includes(cur)||["P","HD"].includes(nv)))delete sp.confirm[id];logChange("Updated the team calendar for "+sp.name);save();render();
    const nb=document.querySelector(`[data-act="cell"][data-id="${CSS.escape(id)}"][data-d="${CSS.escape(d)}"]`);if(nb)nb.focus();break;}
- case "offToday":{const id=b.dataset.id,t=today();sp.att[id]=sp.att[id]||{};if(sp.att[id][t]==="P")delete sp.att[id][t];else sp.att[id][t]="P";logChange("Updated today's attendance");save();render();break;}
+ case "offToday":{const id=b.dataset.id,t=today();sp.att[id]=sp.att[id]||{};
+   /* back to available: clear the mark, and if planned leave still says off, mark the day available to override it */
+   if(code(sp,id,t)==="P"){if(sp.att[id][t]==="P")delete sp.att[id][t];if(code(sp,id,t)==="P")sp.att[id][t]="O";}else sp.att[id][t]="P";logChange("Updated today's attendance");save();render();break;}
  case "addEvent":{const d=$("#evd").value,l=$("#evl").value.trim(),hh=parseFloat($("#evh").value);if(!d||!l||!(hh>0)){msg={err:"Enter a date inside the sprint, a name and the hours."};render();return;}
    if(d<sp.start||d>sp.end){msg={err:"That date is outside "+sp.name+"."};render();return;}sp.events=sp.events||[];sp.events.push({date:d,label:l,hours:hh});logChange("Added team event "+l+" on "+niceDate(d));save();render();break;}
  case "delEvent":sp.events.splice(+b.dataset.i,1);logChange("Removed a team event");save();render();break;
@@ -2783,8 +2985,29 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "cancelImport":importDraft=null;render();break;
+ case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;
+   if(!m||!from){msg={err:"Pick a person and a start date."};render();return;}
+   if(to<from){msg={err:"The end date is before the start date."};render();return;}
+   if((parseIso(to)-parseIso(from))/864e5>180){msg={err:"Planned leave can cover up to 180 days at a time. Add longer leave in parts."};render();return;}
+   if(half&&from!==to){msg={err:"A half day is one date: set From and To to the same day."};render();return;}
+   m.leave=Array.isArray(m.leave)?m.leave:[];if(linked(m).some(p=>(p.leave||[]).some(x=>x.from<=to&&x.to>=from))){msg={err:m.name+" already has leave on some of those days. Remove it first to change it."};render();return;}
+   if(!workDaysIn(m,{from,to})){msg={err:"Those dates are all weekends or holidays for "+m.name+"."};render();return;}
+   m.leave.push({id:uid(),from,to,half:!!half});m.leave.sort((a,b)=>a.from<b.from?-1:1);unconfirm(m,from,to);logChange("Planned leave for "+m.name);save();msg={ok:"Leave added for "+m.name+"."};render();break;}
+ case "delPlanned":{const m=personIdx().get(b.dataset.id);if(!m||!Array.isArray(m.leave)||!S.teams.some(t=>t.team.includes(m)))return;const x0=m.leave.find(x=>x.id===b.dataset.lv);if(x0)unconfirm(m,x0.from,x0.to);m.leave=m.leave.filter(x=>x.id!==b.dataset.lv);logChange("Removed planned leave for "+m.name);save();msg={ok:"Leave removed."};render();break;}
+ case "addCal":{const name=$("#calNew").value.trim().slice(0,60);if(!name){msg={err:"Give the calendar a name, for example the office or state."};render();$("#calNew").focus();return;}
+   S.settings.calendars=S.settings.calendars||[];if(S.settings.calendars.length>=20){msg={err:"Up to 20 calendars."};render();return;}
+   if(S.settings.calendars.some(c=>c.name.toLowerCase()===name.toLowerCase())){msg={err:"There's already a calendar called "+name+"."};render();return;}
+   S.settings.calendars.push({id:"cal"+uid(),name,holidays:$("#calCopy").checked?S.settings.holidays.map(h=>({date:h.date,name:h.name})):[]});
+   logChange("Added the holiday calendar "+name);save();msg={ok:name+" added. Edit its holidays below, then pick it for people under Team and leave."};render();break;}
+ case "saveCal":{const c=(S.settings.calendars||[]).find(x=>x.id===b.dataset.id);if(!c)return;const r=parseHol($("#ch-"+CSS.escape(c.id)).value);
+   if(r.bad.length){msg={err:"Couldn't read: "+r.bad.slice(0,3).join(" | ")+". Use YYYY-MM-DD Name."};render();return;}
+   const nm=$("#cn-"+CSS.escape(c.id)).value.trim().slice(0,60);if(nm)c.name=nm;c.holidays=r.out;logChange("Saved the holiday calendar "+c.name);save();msg={ok:c.name+": "+r.out.length+" holidays saved."};render();break;}
+ case "delCal":{const c=(S.settings.calendars||[]).find(x=>x.id===b.dataset.id);if(!c)return;const n=allTeams().reduce((k,t)=>k+(t.team||[]).filter(m=>m.cal===c.id).length,0);
+   if(!confirm("Delete the calendar "+c.name+"?"+(n?" "+n+(n===1?" person moves":" people move")+" to the default calendar.":"")))return;
+   S.teams.forEach(t=>t.team.forEach(m=>{if(m.cal===c.id)m.cal="";}));S.settings.calendars=S.settings.calendars.filter(x=>x!==c);logChange("Deleted the holiday calendar "+c.name);save();msg={ok:c.name+" deleted."};render();break;}
+ case "excel":try{downloadExcel();msg={ok:"Excel file downloaded. It's a snapshot: changes in it don't come back into Headroom."+(withTeam(activeT(),()=>S.settings.privacy.names)?"":" Names are hidden in it, as in Headroom.")};}catch(e){console.warn(e);msg={err:"Couldn't build the Excel file ("+e.message+")."};}render();break;
  case "saveHol":{const lines=$("#hol").value.split(/\n/).map(x=>x.trim()).filter(Boolean);const out=[],bad=[];
-   lines.forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);if(m)out.push({date:m[1],name:m[2]||"Holiday"});else bad.push(l);});
+   lines.forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);if(m&&isoOr(m[1],null))out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});else bad.push(l);});
    if(bad.length){msg={err:"Couldn't read: "+bad.slice(0,3).join(" | ")+". Use YYYY-MM-DD Name."};render();return;}S.settings.holidays=out;logChange("Saved "+out.length+" holidays");save();msg={ok:out.length+" holidays saved."};render();break;}
  case "indiaHol":{const have=new Set(S.settings.holidays.map(h=>h.date));INDIA.forEach(([d,n])=>{if(!have.has(d))S.settings.holidays.push({date:d,name:n});});logChange("Added the India 2027 holiday list");save();msg={ok:"India 2027 list added."};render();break;}
  case "backup":downloadJson(S,"headroom-backup-"+today()+".json");break;
@@ -2867,8 +3090,8 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(!a)return;const sp=sprint();
  if(a==="pf"){const m=member(el.dataset.id),f=el.dataset.f;if(!m)return;if(f==="pct"){const v=Math.max(0,Math.min(100,parseFloat(el.value)));m.pct=isNaN(v)?100:v;}
    else if(f==="aliases")m.aliases=el.value.split(";").map(x=>x.trim()).filter(Boolean);
-   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else return;
-   relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f));save();rerender();}
+   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else if(f==="cal"){const v=el.value;m.cal=(S.settings.calendars||[]).some(c=>c.id===v)?v:"";}else return;
+   relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f==="cal"?"holiday calendar":f));save();rerender();}
  if(a==="spct"){sp.pct=sp.pct||{};const v=parseFloat(el.value);if(el.value===""||isNaN(v))delete sp.pct[el.dataset.id];else sp.pct[el.dataset.id]=Math.max(0,Math.min(100,v));logChange(((member(el.dataset.id)||{}).name||"Someone")+"'s % for "+sp.name+" set to "+(el.value===""?"usual":el.value+"%"));save();rerender();}
  if(a==="rule"){const k=el.dataset.k;if(!RULEDEF.some(([x])=>x===k))return;const v=parseFloat(el.value);if(!(v>=0&&v<=300)){msg={err:"Enter a number from 0 to 300."};render();return;}
    const nx=Object.assign({},RL(),{[k]:Math.round(v)}),bad=RULEPAIRS.find(([a,b])=>nx[a]>nx[b]);

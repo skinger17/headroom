@@ -47,6 +47,8 @@ A team is off track when more than 25% of its commitment is behind the ideal bur
 
 Add your team on the page, then mark each day on a 10-day calendar as Available, Half day or Not available. A day nobody marks counts as available. An unplanned absence is one tap ("Not available today"). Headroom records only whether someone is available, never where they work or why they're out. The same calendar sits at the top of the Dashboard, with an Available row showing how many people are in each day. Public holidays come off automatically, and you can set a person's share of time on the team (80% if they split time with another team) or add a town hall that takes two hours from everyone.
 
+Leave you know about ahead of time goes under Team and leave → Planned leave: pick the person and the dates, whole days or one half day. It counts in whichever sprint the dates fall in, including sprints you haven't created yet, and shows in the calendar with a dashed outline. Marking the day in the sprint calendar overrides it.
+
 ### Capacity against allocation
 
 Paste the stories export from your Scrum tool and Headroom compares each person's assigned points with their capacity. Mid-sprint it also compares open work with the time each person has left, and it suggests stories to move from people who are behind to people with spare time.
@@ -198,6 +200,8 @@ When something has to go for good, you can delete it. Deleting a person or a tea
 
 Settings ships with India's 2027 central government gazetted holidays (DoPT list) and Christmas 2026. Office and state holidays differ, so edit the list to match yours. Each line is a date and a name, such as `2027-01-26 Republic Day`. Teams in other countries can replace the list with their own.
 
+When some people follow different holidays, for example a vendor's office in another state, add a calendar under Settings → Holiday calendars for other locations. "Start from the default list" copies the main list for you to edit. Then pick the calendar for those people under Team and leave → Holidays. Their capacity uses their own holidays, the calendar greys out their holidays only, and the Available row counts each day against the people who are working that day.
+
 ## Colours
 
 Settings → Colours sets five colours: primary, soft, alert, good and secondary. The default palette is #6367FF, #FFDBFD, #810B38, #005461 and #5A9CB5, and two other presets are included. Enter your brand's hex codes and the whole app follows, charts included. Where a brand colour is too light or too dark to read as text, Headroom shifts its shade just enough to keep WCAG AA contrast (4.5:1 for text, 3:1 for bars and lines), in light and dark mode.
@@ -205,6 +209,12 @@ Settings → Colours sets five colours: primary, soft, alert, good and secondary
 ## Leadership report
 
 The Leadership tab has a Download report button. It saves a single HTML file with the team cards, the comparison table and charts, and the cross-team risks, as of that moment. The file has no scripts and no data beyond what is on screen, so it can go out by email or onto a SharePoint page, and opens in any browser.
+
+## Excel export
+
+Download Excel, on the Dashboard and on Leadership, saves a spreadsheet: a summary of the sprint, capacity, the stories, and one row per team when Leadership is on. It's a snapshot. Changes made in Excel don't come back into Headroom.
+
+It follows your privacy setting. With names hidden, the file has no names: people are grouped by role, and a role with fewer than three people is folded in, so no row describes one or two people. Story titles go through the same name filter as the rest of Headroom. Stand-ups appear only as a count.
 
 ## Your data
 

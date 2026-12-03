@@ -40,6 +40,24 @@ function activeTeam(){return S.team.filter(m=>!m.archived);}
 /* calendar days in sprint, flagged */
 function sprintDays(sp){return memo("days",sp.start+"|"+sp.end,()=>{const out=[],hol=holidayMap(),ww=S.settings.workWeek;let d=sp.start,g=0;
  while(d<=sp.end&&g++<800){const wd=parseIso(d).getDay();if(ww.includes(wd))out.push({date:d,holiday:hol[d]||null});d=addDays(d,1);}return out;});}
+/* reads a holiday list typed one per line as "YYYY-MM-DD Name" */
+function parseHol(txt){const out=[],bad=[],seen=new Set();String(txt||"").split(/\n/).map(x=>x.trim()).filter(Boolean).forEach(l=>{const m=l.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+ if(m&&isoOr(m[1],null)){if(!seen.has(m[1])){seen.add(m[1]);out.push({date:m[1],name:(m[2]||"Holiday").slice(0,100)});}}else bad.push(l.slice(0,40));});return {out,bad};}
+/* everyone across all teams by id (for planned leave and calendars) */
+function personIdx(){return memo("pidx","",()=>{const m=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>m.set(p.id,p)));(S.team||[]).forEach(p=>{if(!m.has(p.id))m.set(p.id,p);});return m;});}
+/* the holiday calendar a person follows: one of Settings → calendars, or null for the default list */
+function calFor(m){const id=m&&m.cal;return id?(S.settings.calendars||[]).find(c=>c.id===id)||null:null;}
+/* a person's holidays as date → name */
+function personHol(m){const c=calFor(m);if(!c)return holidayMap();return memo("phol",c.id,()=>{const o={};c.holidays.forEach(h=>o[h.date]=h.name);return o;});}
+/* the days a person can work in a sprint: the work week less their own calendar's holidays */
+function personDays(sp,m){const c=calFor(m);if(!c)return workingDays(sp);const hol=personHol(m);
+ return memo("pd",c.id+"|"+sp.start+"|"+sp.end,()=>{const out=[],ww=S.settings.workWeek;let d=sp.start,g=0;while(d<=sp.end&&g++<800){if(ww.includes(parseIso(d).getDay())&&!hol[d])out.push(d);d=addDays(d,1);}return out;});}
+/* one person can sit in several teams (Also add, Move): their copies share a link, and planned leave entered on any copy counts for all */
+function linked(m){if(!m)return [];const k=m.link||m.id;return memo("lnk","",()=>{const g=new Map();allTeams().forEach(t=>(t.team||[]).forEach(p=>{const kk=p.link||p.id;if(!g.has(kk))g.set(kk,[]);g.get(kk).push(p);}));return g;}).get(k)||[m];}
+/* a change to someone's planned leave reopens their leave confirmation in the sprints it touches */
+function unconfirm(m,from,to){linked(m).forEach(p=>S.teams.forEach(t=>{if(!t.team.includes(p))return;(t.sprints||[]).forEach(sp=>{if(sp.start<=to&&sp.end>=from&&sp.confirm)delete sp.confirm[p.id];});}));}
+/* planned leave that covers a day: Not available, or Half day */
+function planCode(m,d){if(!m)return "";for(const p of linked(m)){const l=p.leave;if(!l||!l.length)continue;for(const x of l){if(x.from<=d&&d<=x.to)return x.half?"HD":"P";}}return "";}
 /* callers must not change the returned arrays: they are shared within one render */
 function workingDays(sp){return memo("wd",sp.start+"|"+sp.end,()=>sprintDays(sp).filter(x=>!x.holiday).map(x=>x.date));}
 /* the end date for a sprint of len working days, skipping weekends and holidays */

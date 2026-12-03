@@ -22,7 +22,7 @@ function sprintSummary(sp){const T=activeT(),r0=teamStats(T),r=r0.sp===sp?r0:nul
  if(r&&r.level>=0){const w=r.why.join("; ");L.push("Status: "+LEVEL[r.level][0]+(w?". "+w.charAt(0).toUpperCase()+w.slice(1)+".":"."));}else if(st==="finished")L.push("Status: ended"+(sp.goalStatus?", goal "+(GOAL[sp.goalStatus]||"").toLowerCase():"")+".");
  L.push("Goal: "+(sp.goal||"not set"));
  L.push("Capacity: "+fmt(cap)+" pts ("+fmt(capH)+" focus hours after leave). Planned: "+fmt(planned)+" pts ("+pc(planned,cap)+" of capacity). Done: "+fmt(done)+" pts ("+pc(done,planned)+" of planned).");
- let off=0,half=0;team.forEach(m=>wd.forEach(d=>{const c=code(sp,m.id,d);if(c==="P")off++;else if(c==="HD")half++;}));
+ let off=0,half=0;team.forEach(m=>personDays(sp,m).forEach(d=>{const c=code(sp,m.id,d);if(c==="P")off++;else if(c==="HD")half++;}));
  L.push("Availability: "+(off||half?[off?off+" day"+(off===1?"":"s")+" off":"",half?half+" half day"+(half===1?"":"s"):""].filter(Boolean).join(" and ")+" across the team":"everyone available")+(S.settings.holidays.some(h=>wd.includes(h.date))?", plus public holidays":"")+".");
  if(sc&&sc.a.length){L.push("");L.push("Added mid-sprint: "+fmt(sc.aPts)+" pts ("+pctTxt(sc.pct)+" of the commitment)");sc.a.forEach(x=>{const ap=appr(sp,x.id);L.push("- "+x.id+" "+x.title+" ("+fmt(x.points)+" pts): "+(ap.status==="approved"?"approved"+(ap.trade?", "+tradeTxt(sp,ap):""):ap.status==="rejected"?"not approved":"waiting for a decision"));});}
  const bl=blockersFor(T).filter(b=>b.status==="open");

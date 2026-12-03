@@ -1,10 +1,13 @@
 /* ---------- capacity ---------- */
 function pctFor(sp,m){const o=sp.pct&&sp.pct[m.id];return o==null||o===""?(m.pct==null?100:m.pct):o;}
 /* a person's attendance code on a day ('' means working) */
-function code(sp,pid,d){return (sp.att[pid]||{})[d]||"";}
+/* a mark in the sprint wins; with no mark, planned leave on the person counts */
+function code(sp,pid,d){const c=(sp.att[pid]||{})[d];if(c)return c;if(RETCUT&&sp.end<RETCUT)return "";return planCode(personIdx().get(pid),d);}
+/* true when a day's status comes from planned leave rather than a mark in the sprint */
+function fromPlan(sp,pid,d){return !(sp.att[pid]||{})[d]&&!(RETCUT&&sp.end<RETCUT)&&!!planCode(personIdx().get(pid),d);}
 /* a person's focus hours in a sprint (from fromDate if given): attendance × focus hours × % on team, minus team events, Scrum events and the unplanned-work reserve unless gross */
 function capHours(sp,m,fromDate,gross){const st=S.settings,pct=pctFor(sp,m)/100;let h=0,avail=0;
- const days=workingDays(sp);
+ const days=personDays(sp,m);
  days.forEach(d=>{if(fromDate&&d<fromDate)return;const v=DAYVAL[code(sp,m.id,d)]??1;avail+=v;let dh=v*st.focusHours;
    (sp.events||[]).forEach(e=>{if(e.date===d)dh-=Math.min(dh,(Number(e.hours)||0)*v);});h+=Math.max(0,dh)*pct;});
  const sm=!fromDate&&sp.attSum&&sp.attSum[m.id];if(sm){const off=(sm.P||0)+(sm.HD||0)*0.5;avail-=off;h-=off*st.focusHours*pct;h+=(sm.ev||0)*pct;}
@@ -34,7 +37,7 @@ function dataAge(sp){if(!sp||sprintStatus(sp)!=="active")return null;if(!(sp.sto
 function staleTxt(a){return a===-1?"No stories pasted yet this sprint":a>=2?"Stories last pasted "+a+" working days ago":"";}
 /* chips for a person's availability in a sprint (days off, half days, part-time) */
 function leaveSummary(sp,m){let p=0,hd=0;const t=today();let offToday=false;
- workingDays(sp).forEach(d=>{const c=code(sp,m.id,d);if(c==="P"){p++;if(d===t)offToday=true;}if(c==="HD")hd++;});
+ personDays(sp,m).forEach(d=>{const c=code(sp,m.id,d);if(c==="P"){p++;if(d===t)offToday=true;}if(c==="HD")hd++;});
  const sm=sp.attSum&&sp.attSum[m.id];if(sm){p+=sm.P||0;hd+=sm.HD||0;}
  const out=[];if(offToday)out.push(["Not available today","c-bad"]);
  if(p)out.push(["Not available "+p+"d","c-acc"]);if(hd)out.push(["Half day ×"+hd,"c-warn"]);

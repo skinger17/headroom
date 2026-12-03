@@ -55,13 +55,21 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
   attSum:isObj(x.attSum)?Object.fromEntries(Object.keys(x.attSum).filter(okKey).filter(k=>isObj(x.attSum[k])).map(k=>[k,{P:Math.round(num(x.attSum[k].P,0,0,400)),HD:Math.round(num(x.attSum[k].HD,0,0,400)),ev:num(x.attSum[k].ev,0,0,5000)}])):{},
   standups:arr(x.standups).filter(r=>isObj(r)&&isoOr(r.date,null)).slice(-200).map(r=>({id:sid(r.id),date:r.date,start:typeof r.start==="string"&&!isNaN(Date.parse(r.start))?r.start:new Date(0).toISOString(),end:typeof r.end==="string"&&!isNaN(Date.parse(r.end))?r.end:"",mode:r.mode==="story"?"story":"person",
    entries:arr(r.entries).filter(isObj).slice(0,400).map(e=>({id:sid(e.id),pid:typeof e.pid==="string"&&okKey(e.pid)?e.pid:"",story:storyId(e.story),did:str(e.did,300),next:str(e.next,300),status:["ok","help","blocker"].includes(e.status)?e.status:"ok",blocker:typeof e.blocker==="string"&&okKey(e.blocker)?e.blocker:"",blk:str(e.blk,300),same:e.same===true,tag:["ok","same","test","done","help","blocked"].includes(e.tag)?e.tag:"",...keepExtra(e,["id","pid","story","did","next","status","blocker","blk","same","tag","at","by"]),at:typeof e.at==="string"&&!isNaN(Date.parse(e.at))?e.at:"",by:str(e.by,80)}))})),
-  ...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum"])};}
+  pruned:!!x.pruned,...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned"])};}
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
+/* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
+function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
+ if(!from||to<from||(parseIso(to)-parseIso(from))/864e5>180)return null;const id=typeof x.id==="string"&&x.id.trim()?sid(x.id):"lv"+from.replace(/-/g,"")+to.replace(/-/g,"");
+ if(seen.has(id))return null;seen.add(id);return {id,from,to,half:!!x.half&&from===to};}).filter(Boolean).sort((a,b)=>a.from<b.from?1:-1).slice(0,200).reverse();}
+const cleanHols=h=>arr(h).filter(x=>isObj(x)&&isoOr(x.date,null)).map(x=>({date:x.date,name:str(x.name,100)})).slice(0,400);
+/* holiday calendars for other locations; the main list (settings.holidays) is the default calendar */
+function cleanCals(a){const seen=new Set();return arr(a).filter(isObj).map(c=>{const id=typeof c.id==="string"&&/^[\w.:-]{1,80}$/.test(c.id)&&okKey(c.id)?c.id:"";
+ if(!id||seen.has(id))return null;seen.add(id);return {id,name:str(c.name,60)||"Calendar",holidays:cleanHols(c.holidays)};}).filter(Boolean).slice(0,20);}
 function keepExtra(o,known){const k=new Set(known),out={};Object.keys(o).forEach(x=>{if(!k.has(x)&&okKey(x)&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(x))out[x]=o[x];});return out;}
 /* one team with its people, sprints, actions, blockers and cross-team answers validated */
 function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Object.fromEntries(FIELDS.map(([k])=>[k,Math.round(num(t.mapping.map[k],-1,-1,500))])),preset:str(t.mapping.preset,20),headers:arr(t.mapping.headers).map(h=>str(h,200))}:null;
  return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
-  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link"])})),
+  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
   reserve:num(t.reserve,0,0,90),moduleVal:str(t.moduleVal,120),ignore:[...new Set(arr(t.ignore).map(x=>str(x,120)).filter(Boolean))].slice(0,500),
@@ -79,8 +87,8 @@ function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(
   workWeek:ww.length?ww.sort():D.workWeek,staleDays:Math.round(num(s.staleDays,D.staleDays,1,60)),ceremonyHours:num(s.ceremonyHours,0,0,200),dateOrder:s.dateOrder==="MDY"?"MDY":"DMY",
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
   blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
-  holidays:Array.isArray(s.holidays)?s.holidays.filter(h=>isObj(h)&&isoOr(h.date,null)).map(h=>({date:h.date,name:str(h.name,100)})):D.holidays,
-  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","estimation","privacy","features","rules"]),
+  holidays:Array.isArray(s.holidays)?cleanHols(s.holidays):D.holidays,calendars:cleanCals(s.calendars),
+  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","estimation","privacy","features","rules"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
@@ -95,15 +103,26 @@ function purgeDeleted(d){const D=d.deleted||{},gone=id=>Object.prototype.hasOwnP
  d.log=arr(d.log).filter(l=>!gone(l.id));return d;}
 /* data minimisation: after the chosen number of months, a finished sprint keeps only each person's count of days off
    and half days. Capacity, hours off and trends still add up; which day someone was off is gone. */
-function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo)return d;
+/* the cut-off last applied: sprints that ended before it hold counts only, so planned leave no longer applies to them */
+let RETCUT="";
+function applyRetention(d,cutAt){const mo=(d.settings||{}).retention||0;if(!mo){RETCUT="";return d;}
  /* months counted as 30.44 days, so the cut-off never jumps a month at the end of a long month */
- const cut=cutAt||addDays(today(),-Math.round(mo*30.44)),st=d.settings||{},ww=arr(st.workWeek),hol={};arr(st.holidays).forEach(h=>{if(h&&h.date)hol[h.date]=1;});
- arr(d.teams).forEach(t=>arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||!isObj(x.att)||!Object.keys(x.att).length)return;
-  const working=day=>day>=x.start&&day<=x.end&&ww.includes(parseIso(day).getDay())&&!hol[day],evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);
-  x.attSum=isObj(x.attSum)?x.attSum:{};Object.keys(x.att).forEach(pid=>{const r=x.att[pid]||{},a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
-   Object.keys(r).forEach(day=>{if(!working(day))return;if(r[day]==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(r[day]==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}});
-   if(!a.P&&!a.HD)delete x.attSum[pid];});
-  x.att={};x.confirm={};}));return d;}
+ const cut=cutAt||addDays(today(),-Math.round(mo*30.44)),st=d.settings||{},ww=arr(st.workWeek),hol={};arr(st.holidays).forEach(h=>{if(h&&h.date)hol[h.date]=1;});RETCUT=cut;
+ const cals={};arr(st.calendars).forEach(c=>{if(isObj(c)&&typeof c.id==="string"){const o={};arr(c.holidays).forEach(h=>{if(isObj(h)&&h.date)o[h.date]=1;});cals[c.id]=o;}});
+ /* planned leave by link group, so a person in two teams has one set of leave */
+ const grp={};arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(!isObj(m))return;const k=m.link||m.id;(grp[k]=grp[k]||[]).push(...arr(m.leave).filter(isObj));}));
+ const plan=(m,day)=>{for(const x of grp[m.link||m.id]||[]){if(typeof x.from==="string"&&x.from<=day&&day<=(x.to||x.from))return x.half?"HD":"P";}return "";};
+ arr(d.teams).forEach(t=>{const ppl=arr(t.team).filter(isObj),byId={};ppl.forEach(m=>byId[m.id]=m);
+  arr(t.sprints).forEach(x=>{if(!x.end||x.end>=cut||x.pruned)return;const hasAtt=isObj(x.att)&&Object.keys(x.att).length,hasPlan=ppl.some(m=>(grp[m.link||m.id]||[]).some(l=>l.from<=x.end&&(l.to||l.from)>=x.start));
+   if(!hasAtt&&!hasPlan)return;
+   const evOn=day=>sum(arr(x.events).filter(e=>e.date===day),e=>Number(e.hours)||0);x.att=isObj(x.att)?x.att:{};
+   x.attSum=isObj(x.attSum)?x.attSum:{};new Set([...Object.keys(x.att),...ppl.map(m=>m.id)]).forEach(pid=>{if(!okKey(pid))return;const m=byId[pid],r=x.att[pid]||{},h=m&&m.cal&&cals[m.cal]||hol,a=x.attSum[pid]=x.attSum[pid]||{P:0,HD:0,ev:0};
+    let day=x.start,g=0;while(day<=x.end&&g++<800){if(ww.includes(parseIso(day).getDay())&&!h[day]){const c=r[day]||(m?plan(m,day):"");if(c==="P"){a.P++;a.ev=(a.ev||0)+evOn(day);}else if(c==="HD"){a.HD++;a.ev=(a.ev||0)+evOn(day)*0.5;}}day=addDays(day,1);}
+    if(!a.P&&!a.HD)delete x.attSum[pid];});
+   x.att={};x.confirm={};x.pruned=true;});});
+ /* the exact dates of old leave go too: only the counts above remain */
+ arr(d.teams).forEach(t=>arr(t.team).forEach(m=>{if(isObj(m)&&Array.isArray(m.leave))m.leave=m.leave.filter(l=>!isObj(l)||typeof l.to!=="string"||l.to>=cut);}));
+ return d;}
 function tomb(...ids){S.deleted=S.deleted||{};const at=new Date().toISOString();ids.filter(okKey).forEach(id=>S.deleted[id]=at);}
 function hashId(txt){let h=5381;for(let i=0;i<txt.length;i++)h=((h<<5)+h+txt.charCodeAt(i))|0;return (h>>>0).toString(36);}
 /* a watched (read-only) team file: validated, version-checked, with stable ids for items that lack one */
@@ -132,7 +151,7 @@ const MAXFILE=25*1024*1024; /* files read into memory (exports, backups, shared 
 function ownerAsk(){const e=extOf(activeT()),pv=e&&e.settings&&e.settings.privacy;return e&&e.owner&&!(pv&&pv.names===false&&!myId())?"Ask "+e.owner+" (who updates this file)":"Ask the person who manages this file";}
 /* true while the selected team comes from a watched file, so nothing may be edited */
 function ro(){const T=activeT();return !!T&&isExt(T);}
-const RO_SAFE=new Set(["summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
+const RO_SAFE=new Set(["summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
 let EXTC=null;
 /* teams from watched files, minus any this browser owns; cached until the next render */
 function extTeams(){if(EXTC)return EXTC;const own=new Set(S.teams.map(t=>t.id)),seen=new Set();const out=[];EXT.forEach(e=>(e.teams||[]).forEach(t=>{if(!own.has(t.id)&&!seen.has(t.id)){seen.add(t.id);out.push(t);}}));EXTC=out;return out;}

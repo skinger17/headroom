@@ -15,6 +15,7 @@
     09 colours           brand palette with WCAG contrast adjustment
     10 sharing           File System Access sync with three-way merge; watched read-only files
     11 report            the downloadable leadership report
+    11 xlsx              Excel export: a real .xlsx, one-way, following the privacy settings
     12 leadership        cross-team stats, companies, the Leadership tab
     13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
     14 drill             drill-down from a program number to teams (L2) and to stories, people or blockers (L3)
