@@ -76,7 +76,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "copyPerson":{const from=activeT(),m=from&&from.team.find(x=>x.id===b.dataset.id),sel=document.getElementById("mv-"+b.dataset.id),to=sel&&S.teams.find(x=>x.id===sel.value&&x.id!==from.id&&!x.archived);
    if(!m||m.archived)return;if(!to){msg={err:"Pick the team to add "+m.name+" to first."};render();return;}
    const ex=to.team.find(x=>norm(x.name)===norm(m.name));if(ex&&!ex.archived){msg={ok:m.name+" is already in "+to.name+"."};render();return;}
-   const half=Math.round((m.pct==null?100:m.pct)/2);m.link=m.link||m.id;pinPct(from,m);
+   const half=Math.floor((m.pct==null?100:m.pct)/2);m.link=m.link||m.id;pinPct(from,m);
    if(ex){pinPct(to,ex);mergeInto(ex,m);ex.pct=half;}else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:half,aliases:(m.aliases||[]).slice(),archived:false,link:m.link});
    m.pct=(m.pct==null?100:m.pct)-half;logChange("Added "+m.name+" to "+to.name+" as well, split "+m.pct+"% / "+half+"%");save();
    msg={ok:m.name+" is now in "+from.name+" ("+m.pct+"%) and "+to.name+" ("+half+"%). Change the split under Usual % on each team if it's different."};render();break;}

@@ -726,13 +726,22 @@ async def main():
         txt = await PD.inner_text("#main")
         names = await PD.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
         check("the PODs tab shows how PODs are made up and who helps whom", "How the PODs are made up" in txt and "Who gives time to whom" in txt)
-        check("with names hidden, help across PODs shows roles and counts only", "from Platform gave 12 h to" in txt.replace("\n"," ") or "developer from" in txt and not any(n in txt for n in names))
+        flat = txt.replace("\n", " ")
+        check("with names hidden, help across PODs shows counts only", "1 person from Platform gave 12 h to Mobile" in flat and "1 person from Payments helped Mobile" in flat and not any(n in txt for n in names))
         res = await PD.evaluate("(()=>{const L=podLinks();return [podModel().people.length, L.filter(x=>x.planned).length, L.filter(x=>!x.planned&&(x.doneNow||x.done3)).length];})()")
         check("a person in two teams counts once, with planned and unplanned help found", res == [18, 1, 1], str(res))
         check("the Leadership header counts each person once", "18 people" in txt)
         await PD.evaluate("S.settings.privacy.names=true;render()")
         txt = await PD.inner_text("#main")
         check("with names shown, people can be thanked by name", "Vikram Bose" in txt and "Unplanned help" in txt)
+        res = await PD.evaluate("""(()=>{const [PA,MO]=S.teams;const m=PA.team.find(x=>x.name==='Ananya Rao');m.archived=true;MO.team.push({id:'mv1',name:m.name,role:m.role,pct:100,aliases:[],company:'',archived:false,link:''});render();
+          return podLinks().filter(x=>x.p.name==='Ananya Rao').length;})()""")
+        check("moving someone doesn't turn their old team's work into help", res == 0, str(res))
+        res = await PD.evaluate("""(()=>{const [PA,MO,PL]=S.teams;const mk=(T,id,nm)=>{const e=JSON.parse(JSON.stringify(T));e.id=id;e.name=nm;e.team.forEach(m=>{m.id=id+m.id;m.link='';m.name=nm+' '+m.name;});return e;};
+          const A=mk(PL,'xa','ExtA'),B=mk(MO,'xb','ExtB');const p={id:'xs1',name:'Secret Person',role:'Dev',pct:70,aliases:[],archived:false,link:'xs1'};A.team.push(p);B.team.push(Object.assign({},p,{id:'xs2',pct:30}));
+          EXT.push({id:'e1',name:'ext.json',teams:[A,B],settings:Object.assign({},S.settings,{privacy:{names:false}}),at:Date.now(),lastMod:1,err:''});EXTC=null;S.settings.privacy.names=true;tab='lead';sub.lead='pods';render();
+          const t=document.querySelector('#main').innerText;EXT.length=0;EXTC=null;render();return t.includes('Secret Person');})()""")
+        check("a watched file that hides names keeps them hidden in PODs", res is False, str(res))
         res = await PD.evaluate("(()=>{const T=S.teams[1];T.team.find(m=>m.name==='Vikram Bose').pct=90;render();return podModel().people.find(p=>p.name==='Vikram Bose').home.name;})()")
         check("a person's home POD is where most of their time goes", res == "Mobile", str(res))
 
