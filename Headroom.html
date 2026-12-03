@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Oq4IuTN1U9Nw+WLFCoZ4Ez6gG9raWK3wzHqIf2FFx/Y='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZXJ29nG1f3HYHc055CgbE2Tad/vVLBf5KeCm+CcJP2I='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -12,7 +12,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--ink:#ecebe6;--muted:#a9a8a1;--line:#3a3a37;--accent:#85b7eb;--accent-bg:#0c2a48;--ok:#97c459;--ok-bg:#1f3309;--warn:#efb35a;--warn-bg:#3d2805;--bad:#f09595;--bad-bg:#4a1717;--hol:#2a2a28}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
-header{background:var(--card);border-bottom:1px solid var(--line);border-top:4px solid var(--pri);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
 header h1{font-size:18px;margin:0 12px 0 0;font-weight:600;display:flex;align-items:center;gap:8px}
 header h1 .wm{letter-spacing:-.01em}
 header h1 .tag{color:var(--muted);font-weight:400;font-size:13px}
@@ -39,17 +39,18 @@ button.small[aria-pressed="true"]:not([class*="code-"]){border-color:var(--pri);
 details{border-top:1px solid var(--line);padding:8px 0}details summary{cursor:pointer}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{border:0;background:none;padding:8px 9px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer;min-height:40px}
-nav button[aria-current="page"]{background:var(--accent-bg);color:var(--accent-soft,var(--accent));font-weight:600}
+nav button[aria-current="page"]{background:rgba(128,128,128,.14);background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font-weight:600}
+nav button:not([aria-current="page"]):hover{background:color-mix(in srgb,var(--ink) 4%,transparent);color:var(--ink)}
 .spacer{flex:1}
 main{max-width:1200px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
-.card h2{font-size:16px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px;letter-spacing:-.005em}
 .card h3{font-size:14px;margin:16px 0 8px}
 .grid{display:grid;gap:12px}
 .metrics{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}
-.metric{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
-.metric .l{font-size:13px;color:var(--muted)}
-.metric .v{font-size:24px;font-weight:600}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.metric .l{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.metric .v{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
 .metric .s{font-size:12px;color:var(--muted)}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px}
@@ -57,13 +58,14 @@ button:hover{border-color:var(--muted)}
 button.primary{background:var(--pri-btn,var(--pri));color:var(--on-pri);border-color:var(--pri-btn,var(--pri))}
 .row label{display:inline-flex;align-items:center;gap:4px}
 .subnav{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 16px}
-.subnav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px;min-height:42px}
-.subnav button[aria-current="true"]{color:var(--accent);border-bottom-color:var(--pri);font-weight:600}
+.subnav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px;min-height:42px}
+.subnav button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
+.subnav button:not([aria-current="true"]):hover{color:var(--ink)}
 .teams{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.tcard{border-top:4px solid var(--pri)}
-.tcard.off{border-top-color:var(--bad-fill)}.tcard.risk{border-top-color:var(--warn)}.tcard.on{border-top-color:var(--ok-fill)}
+/* team cards: status is the chip in the corner and the line under it, not a bar across the top */
+.tcard{border-top:1px solid var(--line)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:10px 0}
-.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
+.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;line-height:1.45;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
 .prog{margin-top:12px}.prog .bar{height:12px}.prog .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .prog .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
@@ -91,7 +93,7 @@ label{font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted)}
 .small-t{font-size:13px}
-.chip{display:inline-block;white-space:nowrap;font-size:12px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
 .c-warn{background:var(--warn-bg);color:var(--warn)}
 .c-bad{background:var(--bad-bg);color:var(--bad)}
 .c-ok{background:var(--ok-bg);color:var(--ok)}
@@ -123,10 +125,11 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .empty{text-align:center;padding:40px 16px}
 .empty p{max-width:520px;margin:8px auto}
 svg text{fill:var(--muted);font-size:11px}
-.exec{border-left:4px solid var(--pri)}.exec-h{font-size:19px;font-weight:650;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
-.strip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.strip span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line)}.strip i{width:9px;height:9px;border-radius:50%;display:inline-block}.strip em{font-style:normal;font-weight:600}
+.exec{border-left:1px solid var(--line)}.exec-h{font-size:19px;font-weight:650;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.strip span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line)}.strip i{width:9px;height:9px;border-radius:50%;display:inline-block}.strip em{font-style:normal;font-weight:600;background:none}
 .asks{margin:4px 0 0;padding-left:22px}.asks li{margin:5px 0;font-size:14px;line-height:1.4}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--warn)}.dot.bad{background:var(--bad-fill)}
-.metric.t-bad{border-left:4px solid var(--bad-fill)}.metric.t-warn{border-left:4px solid var(--warn)}.metric.t-ok{border-left:4px solid var(--ok-fill)}
+.metric.t-bad .l::before,.metric.t-warn .l::before,.metric.t-ok .l::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok-fill)}
+.metric.t-bad .l::before{background:var(--bad-fill)}.metric.t-warn .l::before{background:var(--warn)}
 .bar.mini{height:6px;margin:4px 0 2px;overflow:visible}.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .hb{display:grid;gap:9px}.hb-r{display:grid;grid-template-columns:minmax(70px,130px) 1fr 108px;gap:10px;align-items:center;font-size:13px}.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb-t{position:relative;height:14px;background:var(--hol);border-radius:4px}.hb-t b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.hb-m,.hb-m2{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px}.hb-m{background:var(--muted)}.hb-m2{background:var(--ink)}
@@ -143,7 +146,7 @@ svg text{fill:var(--muted);font-size:11px}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .grid>*,.card{min-width:0}
-.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .l,.metric .v,.metric .s{display:block}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
+.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .v,.metric .s{display:block}.metric .l{display:flex}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
 .cellbtn{background:none;border:0;padding:2px;margin:-2px;font:inherit;color:inherit;cursor:pointer;border-radius:6px;text-align:left}.cellbtn:hover{background:var(--hol)}
 .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
 .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
@@ -459,7 +462,7 @@ function deepClean(x,depth){if(depth>14)return null;if(Array.isArray(x))return x
  if(x&&typeof x==="object"){const o={};Object.keys(x).forEach(k=>{if(!BADK.has(k))o[k]=deepClean(x[k],depth+1);});return o;}return x;}
 /* one story from storage or a file, with every field typed and length-limited */
 function cleanStory(x){return {id:storyId(x.id),title:str(x.title,300),assignee:str(x.assignee,120),pid:typeof x.pid==="string"?x.pid:null,points:num(x.points,0,0,1000),unpointed:!!x.unpointed,
- state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null),blocked:!!x.blocked};}
+ state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null),stateSince:isoOr(x.stateSince,null),blocked:!!x.blocked};}
 /* one sprint, validated; returns null for impossible dates so a bad record can't break the views */
 function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if(!start||!end||end<start||(parseIso(end)-parseIso(start))/864e5>400)return null;
  const att={};if(isObj(x.att))Object.keys(x.att).filter(okKey).forEach(pid=>{const row=x.att[pid];if(!isObj(row))return;const r={};Object.keys(row).forEach(d=>{const c=Object.prototype.hasOwnProperty.call(OLDCODE,row[d])?OLDCODE[row[d]]:row[d];/* older files: sick becomes not available; office, home and remote become available */if(ISO.test(d)&&typeof c==="string"&&c&&Object.prototype.hasOwnProperty.call(CODES,c))r[d]=c;});att[pid]=r;});
@@ -507,12 +510,12 @@ function cleanRules(x){const r=isObj(x)?x:{},out=Object.fromEntries(RULEDEF.map(
 function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(s.palette)?s.palette:{};
  const ww=[...new Set(arr(s.workWeek).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];
  return {palette:Object.fromEntries(PSLOTS.map(([k])=>[k,typeof pal[k]==="string"&&HEX.test(pal[k])?pal[k].toUpperCase():PALETTES.brand[k]])),
-  focusHours:num(s.focusHours,D.focusHours,0.5,24),hoursPerPoint:num(s.hoursPerPoint,D.hoursPerPoint,0.1,100),sprintDays:Math.round(num(s.sprintDays,D.sprintDays,1,60)),
+  testShare:num(s.testShare,15,0,100),focusHours:num(s.focusHours,D.focusHours,0.5,24),hoursPerPoint:num(s.hoursPerPoint,D.hoursPerPoint,0.1,100),sprintDays:Math.round(num(s.sprintDays,D.sprintDays,1,60)),
   workWeek:ww.length?ww.sort():D.workWeek,staleDays:Math.round(num(s.staleDays,D.staleDays,1,60)),ceremonyHours:num(s.ceremonyHours,0,0,200),dateOrder:s.dateOrder==="MDY"?"MDY":"DMY",
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
   blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
   holidays:Array.isArray(s.holidays)?cleanHols(s.holidays):D.holidays,calendars:cleanCals(s.calendars),
-  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","estimation","privacy","features","rules"]),
+  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","testShare","estimation","privacy","features","rules"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
@@ -716,6 +719,18 @@ function capHours(sp,m,fromDate,gross){const st=S.settings,pct=pctFor(sp,m)/100;
  /* time set aside for incidents and support work that never becomes a story */
  if(!gross&&on("unplanned")){const rs=(activeT()||{}).reserve||0;h*=1-rs/100;}
  return Math.max(0,h);}
+/* the share of a story in test that still counts against its developer, for fixes that come back from testing */
+function testShare(){const v=S.settings.testShare;return (v==null?15:v)/100;}
+/* points a person still has to deliver: a story in test counts only that share for a developer (in full for a tester, and in full again once it goes back to in progress) */
+function openWork(sp,m){const own=sum(personStories(sp,m.id).filter(s=>!doneBy(s,sp)),s=>inTest(s)&&!isQA(m)?s.points*testShare():s.points);return isQA(m)?own+qaQueue(sp,m):own;}
+/* testers carry the part of the test queue that no longer counts against developers, split by the time each has left */
+function qaQueue(sp,m){const team=activeTeam(),qa=team.filter(isQA);if(!qa.length)return 0;const byId=new Map(team.map(p=>[p.id,p]));
+ const q=sum(liveStories(sp).filter(s=>inTest(s)&&!doneBy(s,sp)&&!(byId.get(s.pid)&&isQA(byId.get(s.pid)))),s=>s.points*(1-testShare()));if(!q)return 0;
+ const t=sprintStatus(sp)==="active"?today():null,left=qa.map(p=>capPts(sp,p,t)),tot=sum(left);const i=qa.indexOf(m);return tot>0?q*left[i]/tot:q/qa.length;}
+/* people with room for more work in the rest of an active sprint: at least a working day free, after their open work */
+function roomFor(sp){if(!sp||sprintStatus(sp)!=="active")return [];const t=today();
+ return activeTeam().map(m=>{const left=capPts(sp,m,t),free=left-openWork(sp,m),nd=personDays(sp,m).length,day=nd?capPts(sp,m)/nd:0;return {m,free,left,day,days:day?free/day:0};})
+  .filter(x=>x.left>0&&x.day>0&&x.free>=x.day-0.05).sort((a,b)=>b.free-a.free);}
 let PPH={};
 /* points per focus hour: fixed by Settings, or learned from the team's finished sprints in relative mode */
 function pointsPerHour(){const st=S.settings;if(st.estimation!=="relative")return 1/st.hoursPerPoint;const k=S.active;if(PPH[k]!=null)return PPH[k];
@@ -801,6 +816,12 @@ function velocity(){const fin=sortedSprints().filter(x=>sprintStatus(x)==="finis
 /* a 0–1 ratio as a whole percentage, or – when unknown */
 function pctTxt(v){return v==null||isNaN(v)?"–":Math.round(v*100)+"%";}
 /* working days after a up to and including b */
+/* working days a story has sat in its current state in this sprint: never counted from before the sprint started,
+   so a story pulled in after months in the backlog starts at zero */
+function stateStart(s,sp){if(s.stateSince)return s.stateSince>sp.start?s.stateSince:sp.start;
+ /* no record yet (data from before 2.14): the state can't be older than the last edit in the sprint */
+ const c=[s.updated,s.firstSeen].filter(x=>x&&x>sp.start).sort();return c.length?c.pop():sp.start;}
+function stateAge(s,sp,end){return workDaysBetween(stateStart(s,sp),end||today());}
 function workDaysBetween(a,b){if(!a||!b||a>=b)return 0;let n=0,d=a,ww=S.settings.workWeek,hol=holidayMap(),g=0;while(d<b&&g++<500){d=addDays(d,1);if(ww.includes(parseIso(d).getDay())&&!hol[d])n++;}return n;}
 
 /* ---------- import parsing ---------- */
@@ -865,7 +886,12 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";render();return;}
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
- fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;});
+ fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
+  /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
+     First seen: the export's Updated date if it falls in the sprint (the state can't be older than the last edit), else the sprint start */
+  if(o&&norm(o.state)===norm(s.state))s.stateSince=stateStart(o,sp);
+  else if(o)s.stateSince=seenDay;
+  else{const u=s.updated&&s.updated>sp.start?s.updated:sp.start;s.stateSince=u<seenDay?u:seenDay;}});
  /* scope-change log: compare with the previous import of this sprint */
  const overlap=fresh.some(s=>oldM.has(s.id));sp.changes=overlap?(sp.changes||[]):[];
  if(overlap){const ids=new Set(fresh.map(s=>s.id)),log=(c)=>{const ex=sp.changes.find(x=>x.type===c.type&&x.id===c.id&&x.date===c.date);if(!ex)sp.changes.push(c);else if(c.type==="reestimated")ex.to=c.to;};
@@ -886,10 +912,10 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
 
 /* ---------- rebalance ---------- */
 function suggestions(sp){const t=today(),from=sprintStatus(sp)==="active"?t:null;
- const ppl=activeTeam().map(m=>{const open=personStories(sp,m.id).filter(s=>stState(s)==="open");return {m,cap:capPts(sp,m,from),work:sum(open,s=>s.points),open};});
+ const ppl=activeTeam().map(m=>{const open=personStories(sp,m.id).filter(s=>stState(s)==="open");return {m,cap:capPts(sp,m,from),work:from?openWork(sp,m):sum(open,s=>s.points),open};});
  ppl.forEach(p=>p.spare=p.cap-p.work);const out=[];
  ppl.filter(p=>p.spare<-0.5).sort((a,b)=>a.spare-b.spare).forEach(p=>{
-  const cands=p.open.slice().sort((a,b)=>(startedLike(a)-startedLike(b))||(a.points-b.points));
+  const cands=p.open.filter(s=>!inTest(s)).sort((a,b)=>(startedLike(a)-startedLike(b))||(a.points-b.points));
   for(const s of cands){if(p.spare>=-0.5||out.length>=6)break;if(!s.points)continue;
    const rec=ppl.filter(q=>q!==p&&q.spare>=s.points).sort((a,b)=>b.spare-a.spare)[0];
    if(rec){out.push({s,from:p.m,to:rec.m,started:startedLike(s)});p.spare+=s.points;rec.spare-=s.points;}}});
@@ -1211,7 +1237,7 @@ function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp
  const st=sprintStatus(sp),t=today(),from=st==="active"?t:null,team=activeTeam(),live=liveStories(sp);
  r.status=st;r.wd=workingDays(sp);r.day=r.wd.filter(d=>d<=t).length;r.cap=sum(team,m=>capPts(sp,m));r.capH=sum(team,m=>capHours(sp,m));
  r.planned=sum(live,s=>s.points);r.done=donePts(sp);r.committed=committedPts(sp);r.sc=scope(sp);r.flags=flagsOf(sp).length;
- r.over=team.filter(m=>{const ss=personStories(sp,m.id),open=sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
+ r.over=team.filter(m=>{const ss=personStories(sp,m.id),open=from?openWork(sp,m):sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
  const hist=history(sp,3);const sds=hist.map(sayDo).filter(v=>v!=null);r.sayDo=sds.length?sum(sds)/sds.length:null;
  /* projected shortfall: open work the remaining people-time can't cover, at the rate the team usually delivers.
     It doesn't assume stories close evenly through the sprint, so teams that finish late aren't flagged early. */
@@ -1244,7 +1270,7 @@ function companyStats(){const C=Object.create(null),get=n=>C[n]=C[n]||{name:n,pp
   const sp=liveSprint(),fh=S.settings.focusHours,tw={};
   if(sp)activeTeam().forEach(m=>{const c=co(m);if(!c)return;const x=get(c);x.ppl.add(norm(m.name));x.teams.add(T.name);const pct=pctFor(sp,m)/100;let ph=0;
    personDays(sp,m).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
-   const st=sprintStatus(sp);if(st!=="finished"){const open=sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
+   const st=sprintStatus(sp);if(st!=="finished"){const open=st==="active"?openWork(sp,m):sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
   /* ratios are worked out inside each team, in that team's own points, then averaged across teams by the company's hours there */
   const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc=Object.create(null);
   ended.forEach(e=>{const cset=e.committed?new Set(e.committed):null,wd=workingDays(e),from=wd.length>=3?wd[Math.floor(wd.length*0.8)]:null;
@@ -1525,14 +1551,14 @@ function drillL3(k,T,r){return withTeam(T,()=>{
   h+=`<p>${L?toneChip(L[0],["ok","warn","bad"][r.level]):""}</p>${r.why.length?`<ul class="why">${r.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`:`<p class="muted">Nothing is off.</p>`}`;
   const asks=leadSummary([r]).all;if(asks.length)h+=`<h3>What would help</h3><ol class="asks">${asks.map(a=>`<li><span class="dot ${a.tone}"></span>${a.txt}</li>`).join("")}</ol>`;
   h+=`<h3>The numbers</h3><table class="dtab"><tbody><tr><td>Planned against capacity</td><td>${fmt(r.planned)} of ${fmt(r.cap)} pts${r.cap?" ("+Math.round(r.planned/r.cap*100)+"%)":""}</td></tr><tr><td>Done</td><td>${fmt(r.done)} pts${r.planned?" ("+Math.round(r.done/r.planned*100)+"%)":""}</td></tr><tr><td>May not finish</td><td>${r.short==null?"–":r.early?"too early to tell":pctTxt(r.short)}</td></tr><tr><td>Blockers</td><td>${r.blockers} open, ${r.lateBlockers.length} overdue</td></tr><tr><td>Say/do, last 3 sprints</td><td>${pctTxt(r.sayDo)}</td></tr></tbody></table>`;}
- if(k==="done"){const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)).sort((a,b)=>(b.points||0)-(a.points||0)),age=s=>s.updated?workDaysBetween(s.updated,t):null;
+ if(k==="done"){const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)).sort((a,b)=>(b.points||0)-(a.points||0)),age=s=>stateAge(s,sp,t);
   h+=`<p>${fmt(r.done)} of ${fmt(r.planned)} pts done${r.status==="active"?", with "+Math.round(timeGone(r))+"% of the sprint gone":""}. ${open.length} open ${open.length===1?"story":"stories"}, ${fmt(sum(open,s=>s.points))} pts.</p>`;
   const byState={};open.forEach(s=>{const n=s.state||"No state";byState[n]=(byState[n]||0)+(s.points||0);});
   if(open.length)h+=`<h3>Open work by state</h3>${hbars(Object.entries(byState).sort((a,b)=>b[1]-a[1]).map(([n,p])=>({label:n,v:p,txt:fmt(p)+" pts",tone:""})),{max:Math.max(...Object.values(byState)),label:"Open points by state"})}`;
-  if(open.length)h+=`<h3>Open stories, biggest first</h3><div class="scroll"><table class="dtab"><thead><tr><th>Story</th><th>State</th><th>Points</th>${NM?"<th>Owner</th>":""}<th>Last change</th></tr></thead><tbody>${open.slice(0,40).map(s=>{const a=age(s);return `<tr><td>${id(s)} ${st(s)}${isBlocked(s)?" "+toneChip("Blocked","bad"):""}</td><td>${esc(s.state||"–")}</td><td>${fmt(s.points)}</td>${NM?`<td>${esc(ownerOf(s,who))}</td>`:""}<td ${a!=null&&a>=3?'style="color:var(--bad)"':""}>${a==null?"–":a===0?"today":a+" working day"+(a===1?"":"s")+" ago"}</td></tr>`;}).join("")}</tbody></table></div>${more(open.length,40)}`;}
+  if(open.length)h+=`<h3>Open stories, biggest first</h3><div class="scroll"><table class="dtab"><thead><tr><th>Story</th><th>State</th><th>Points</th>${NM?"<th>Owner</th>":""}<th>Days in this state</th></tr></thead><tbody>${open.slice(0,40).map(s=>{const a=age(s);return `<tr><td>${id(s)} ${st(s)}${isBlocked(s)?" "+toneChip("Blocked","bad"):""}</td><td>${esc(s.state||"–")}</td><td>${fmt(s.points)}</td>${NM?`<td>${esc(ownerOf(s,who))}</td>`:""}<td ${a>=S.settings.staleDays?'style="color:var(--bad)"':""}>${a===0?"less than a day":a+" working day"+(a===1?"":"s")}</td></tr>`;}).join("")}</tbody></table></div>${more(open.length,40)}`;}
  if(k==="load"){const now=r.status==="active"?t:null,team=activeTeam(),ids=new Set(team.map(m=>m.id));
   const rows=team.map(m=>{const ss=personStories(sp,m.id),allP=sum(ss,s=>s.points),openP=sum(ss.filter(s=>stState(s)==="open"),s=>s.points),cap=capPts(sp,m),left=now?capPts(sp,m,now):null,pc=cap>0?allP/cap*100:(allP>0?Infinity:0);
-   return {m,allP,openP,cap,left,pc,overNow:now?openP-left>0.5:allP-cap>0.5,hrs:capHours(sp,m)};}).sort((a,b)=>b.pc-a.pc);
+   return {m,allP,openP,cap,left,pc,overNow:now?openWork(sp,m)-left>0.5:allP-cap>0.5,hrs:capHours(sp,m)};}).sort((a,b)=>b.pc-a.pc);
   const elsewhere=sum(liveStories(sp).filter(s=>!ids.has(s.pid)),s=>s.points);
   h+=`<p>${fmt(r.planned)} pts planned against ${fmt(r.cap)} pts of capacity for the sprint (${fmt(Math.round(r.capH))} focus hours after leave). ${r.over.length?r.over.length+(r.over.length===1?" person has":" people have")+" more open work than "+(now?"time left":"capacity")+".":"Nobody has more work than time."}${elsewhere?" "+fmt(elsewhere)+" pts belong to nobody on the team (not assigned, or someone who isn't a member).":""}</p>`;
   if(!NM){const R2=RL(),b=[["Over capacity",x=>x.pc!==Infinity&&Math.round(x.pc)>R2.loadBad,"bad"],["Close to capacity",x=>x.pc!==Infinity&&Math.round(x.pc)>R2.loadWarn&&Math.round(x.pc)<=R2.loadBad,"warn"],["Room to spare",x=>Math.round(x.pc)<=R2.loadWarn,"ok"],["Work but no capacity",x=>x.pc===Infinity,"bad"]].map(([l,f,tn])=>({label:l,v:rows.filter(f).length,txt:rows.filter(f).length+(rows.filter(f).length===1?" person":" people"),tone:tn})).filter(x=>x.v);
@@ -1604,6 +1630,55 @@ function podLinks(){const M=podModel(),links=new Map();
  return [...links.values()];}
 /* a name may show only if the viewer and every team involved allow names */
 function podNamesOk(x){return S.settings.privacy.names&&x.p.seats.every(st=>withTeam(st.T,()=>S.settings.privacy.names))&&withTeam(x.to,()=>S.settings.privacy.names);}
+/* the POD map: each POD a box with its people (names only where allowed, otherwise roles with counts),
+   arrows for time given to another POD: solid when planned (a % on that team), dashed when nobody planned it */
+function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
+ const W=960,bw=n<=4?200:170,cut=(x,k)=>x.length>k?x.slice(0,k-1)+"…":x,
+  /* a name shows only when the viewer and every team the person sits in allow names */
+  nmOk=p=>S.settings.privacy.names&&p.seats.every(st=>withTeam(st.T,()=>S.settings.privacy.names)),
+  lines=T=>{const home=M.people.filter(p=>p.home===T),nm=home.length>0&&home.every(nmOk);
+   if(nm){const out=home.slice(0,7).map(p=>cut(p.name,20)+(p.seats.length>1?" ↗":""));if(home.length>7)out.push("+"+(home.length-7)+" more");return out;}
+   const r={};home.forEach(p=>{const k=p.role||"Team member";r[k]=(r[k]||0)+1;});const big=Object.entries(r).filter(([,c])=>c>=MINCO),small=sum(Object.entries(r).filter(([,c])=>c<MINCO),([,c])=>c);
+   return (small&&small<MINCO&&big.length?[home.length+" people"]:big.map(([k,c])=>c+" "+cut(plural(c,k),18)).concat(small?[small+" in other roles"]:[])).slice(0,6);};
+ const nodes=teams.map((T,i)=>{const ls=lines(T),bh=46+ls.length*17;return {T,ls,bh};});
+ const bhMax=Math.max(...nodes.map(x=>x.bh));
+ /* two to four PODs sit in a row; more go round a circle */
+ let H;const row=n<=4,lift=d=>40+0.22*d;
+ if(row){const gap=(W-n*bw)/(n+1);nodes.forEach((x,i)=>{x.cx=gap+bw/2+i*(bw+gap);});const arc=lift(nodes[n-1].cx-nodes[0].cx)+24;H=bhMax+2*arc;nodes.forEach(x=>x.cy=H/2);}
+ else{const R=Math.min(330,110+n*30);H=2*R+bhMax+60;const rx=W/2-bw/2-12;nodes.forEach((x,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;x.cx=W/2+rx*Math.cos(a);x.cy=H/2+R*Math.sin(a);});}
+ const at=new Map(nodes.map(x=>[x.T.id,x]));
+ const pairs=new Map();L.forEach(x=>{const k=x.from.id+">"+x.to.id+(x.planned?"":"~");const a=pairs.get(k)||{from:x.from,to:x.to,ppl:new Set(),h:0,d:0,planned:x.planned};a.ppl.add(x.p.key);a.h+=x.hours;a.d+=x.doneNow+x.done3;pairs.set(k,a);});
+ const maxW=Math.max(1,...[...pairs.values()].map(a=>a.h+a.d*4));
+ /* where a line from the box centre towards (tx,ty) leaves the box */
+ const edge=(x,tx,ty)=>{const dx=tx-x.cx,dy=ty-x.cy,sx=dx?(bw/2+6)/Math.abs(dx):Infinity,sy=dy?(x.bh/2+6)/Math.abs(dy):Infinity,s=Math.min(sx,sy);return [x.cx+dx*s,x.cy+dy*s];};
+ let arrows="",labels="";const used={},spots=[];
+ [...pairs.values()].forEach(a=>{const f=at.get(a.from.id),t=at.get(a.to.id);if(!f||!t)return;const both=pairs.has(a.to.id+">"+a.from.id)||pairs.has(a.to.id+">"+a.from.id+"~");const slot=(side,id)=>{const k=id+side;used[k]=(used[k]||0)+1;return used[k]-1;};
+  let x1,y1,x2,y2,qx,qy;
+  if(row){/* in a row: left to right arcs over the top, right to left under the bottom, so they never cross a box */
+   const up=t.cx>f.cx,dist=Math.abs(t.cx-f.cx),k=up?-1:1,yf=f.cy+k*f.bh/2,yt=t.cy+k*t.bh/2;
+   const sf=slot(up?"t":"b",f.T.id),st=slot(up?"t":"b",t.T.id),dir=up?1:-1;
+   x1=f.cx+dir*(bw*0.12+sf*18);y1=yf;x2=t.cx-dir*(bw*0.12+st*18);y2=yt+k*4;qx=(x1+x2)/2;qy=(up?Math.min(yf,yt):Math.max(yf,yt))+k*2*(lift(dist)+sf*14);}
+  else{/* round a circle: a curve bent to one side, so two-way help shows as two arrows */
+   const mx=(f.cx+t.cx)/2,my=(f.cy+t.cy)/2,dx=t.cx-f.cx,dy=t.cy-f.cy,len=Math.hypot(dx,dy)||1,bend=both?70:40;qx=mx-dy/len*bend;qy=my+dx/len*bend;[x1,y1]=edge(f,qx,qy);[x2,y2]=edge(t,qx,qy);}
+  const w=1.5+3.5*Math.min(1,(a.h+a.d*4)/maxW);
+  const lab=a.ppl.size+" "+(a.ppl.size===1?"person":"people")+(a.h?" · "+fmt(Math.round(a.h))+" h":"")+(a.d?" · "+fmt(a.d)+" pts":"");
+  arrows+=`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${a.planned?"var(--accent)":"var(--muted)"}" stroke-width="${w.toFixed(1)}"${a.planned?"":` stroke-dasharray="6 5"`} marker-end="url(#pm-${a.planned?"p":"u"})"><title>${esc(a.from.name+" gives time to "+a.to.name+": "+lab+(a.planned?"":" (not planned)"))}</title></path>`;
+  let lx=(x1+2*qx+x2)/4,ly=(y1+2*qy+y2)/4;const tw=lab.length*6.3+14;
+  /* move a label clear of labels already placed and of the boxes */
+  for(let g=0;g<12;g++){const hit=spots.some(o=>Math.abs(o[0]-lx)<(o[2]+tw)/2+4&&Math.abs(o[1]-ly)<24)||nodes.some(b=>Math.abs(b.cx-lx)<bw/2+tw/2&&Math.abs(b.cy-ly)<b.bh/2+12);if(!hit)break;ly+=(ly<H/2?-1:1)*14;}
+  ly=Math.max(14,Math.min(H-14,ly));spots.push([lx,ly,tw]);
+  labels+=`<g><rect x="${(lx-tw/2).toFixed(1)}" y="${(ly-11).toFixed(1)}" width="${tw.toFixed(1)}" height="22" rx="11" fill="var(--card)" stroke="var(--line)"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle" font-size="12" style="fill:var(--ink)">${esc(lab)}</text></g>`;});
+ const boxes=nodes.map(x=>{const helps=L.some(l=>l.from===x.T),gets=L.some(l=>l.to===x.T),home=M.people.filter(p=>p.home===x.T).length;
+  return `<g><rect x="${(x.cx-bw/2).toFixed(1)}" y="${(x.cy-x.bh/2).toFixed(1)}" width="${bw}" height="${x.bh}" rx="10" fill="var(--card)" stroke="${helps||gets?"var(--accent)":"var(--line)"}" stroke-width="1.5"/>
+   <text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="14" font-weight="650" style="fill:var(--ink)">${esc(cut(x.T.name,20))}</text>
+   <text x="${(x.cx+bw/2-14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="12" text-anchor="end" style="fill:var(--muted)">${home}</text>
+   ${x.ls.map((l,i)=>`<text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+46+i*17).toFixed(1)}" font-size="12" style="fill:var(--muted)">${esc(cut(l,bw>180?24:20))}</text>`).join("")}</g>`;}).join("");
+ const flows=[...pairs.values()],sumTxt=n+" PODs; "+(flows.length?flows.map(a=>a.from.name+" to "+a.to.name+": "+a.ppl.size+(a.ppl.size===1?" person":" people")+(a.planned?"":" (not planned)")).join("; "):"no POD gives time to another");
+ return `<div class="card"><h2>POD map</h2><p class="muted small-t" style="margin-top:0">Each box is a POD, with its people${S.settings.privacy.names?" (↗ also works in another POD)":" by role"}. Arrows show time given to another POD: solid when it's planned as a % on that team, dashed when stories show help nobody planned. Thicker arrows carry more hours and points.</p>
+  <div class="scroll"><svg class="podmap" viewBox="0 0 ${W} ${Math.round(H)}" role="img" aria-label="${esc(sumTxt)}" style="width:100%;min-width:640px;height:auto;display:block">
+  <defs><marker id="pm-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="pm-u" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  ${arrows}${boxes}${labels}</svg></div>
+  <div class="row small-t muted" style="gap:16px;margin-top:6px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--accent)" stroke-width="3"/></svg> planned</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/></svg> not planned</span></div></div>`;}
 function plural(n,w){return n===1?w:/s$/i.test(w)?w:w+"s";}
 
 function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
@@ -1612,8 +1687,11 @@ function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
  const tile=(l,v,s)=>`<div class="metric"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
  let h=`<p class="muted small-t" style="margin-top:0">Each team is a POD. A person belongs to the POD where most of their time goes. Time they give to other PODs shows here, planned (their % on another team) and actual (another POD's stories with their name). To change who's in a POD, use Move or Also add on Team and leave.</p>
  <div class="grid metrics">${tile("PODs",teams.length,"one per team")}${tile("People",ppl.length,(ppl.length-helpers.size)+" work in one POD only")}${tile("Help other PODs",helpers.size,helpers.size===1?"person this sprint or recently":"people this sprint or recently")}${tile("Hours given",fmt(Math.round(hrs)),"planned for other PODs this sprint")}${tile("Help nobody planned",unpl.length,unpl.length?"done for another POD without a split":"none found")}</div>`;
- /* POD map */
+ h+=podMap(M,L);
+ /* POD cards */
  h+=`<h2 style="margin:18px 0 8px">How the PODs are made up</h2><div class="grid teams">${teams.map(T=>{const home=ppl.filter(p=>p.home===T),roles={};home.forEach(p=>{const r=p.role||"Team member";roles[r]=(roles[r]||0)+1;});
+  /* names hidden: a role with fewer than MINCO people folds into "other roles" */
+  if(!S.settings.privacy.names){let o=0;Object.keys(roles).forEach(k=>{if(roles[k]<MINCO){o+=roles[k];delete roles[k];}});if(o&&o<MINCO&&Object.keys(roles).length){Object.keys(roles).forEach(k=>delete roles[k]);roles["Team member"]=home.length;}else if(o)roles["in other role"]=o;}
   const out=L.filter(x=>x.from===T),inn=L.filter(x=>x.to===T),agg=(arr,side)=>{const g=new Map();arr.forEach(x=>{const o=side==="to"?x.to:x.from;const a=g.get(o.id)||{T:o,n:new Set(),h:0,d:0};a.n.add(x.p.key);a.h+=x.hours;a.d+=x.doneNow+x.done3;g.set(o.id,a);});return [...g.values()];};
   const line=(a,verb)=>`<li><b>${esc(a.T.name)}</b>: ${a.n.size} ${a.n.size===1?"person":"people"}${a.h?", "+fmt(Math.round(a.h))+" h planned":""}${a.d?", "+fmt(a.d)+" pts done":""}</li>`;
   return `<div class="card pod"><h3>${esc(T.name)}</h3><p class="small-t muted" style="margin:0 0 6px">${home.length} ${home.length===1?"person":"people"} at home${withTeam(T,()=>{const sp=liveSprint();return sp?" · "+fmt(Math.round(sum(activeTeam(),m=>capHours(sp,m))))+" focus hours this sprint":"";})}</p>
@@ -1739,7 +1817,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <h3>Burndown and burnup</h3>${F("scope on a day = points of stories in the sprint by that day\ndone on a day = points of stories finished by that day\nremaining = scope − done\nideal = committed points falling in a straight line to 0 on the last working day")}
   <h3>Focus factor</h3>${F("focus factor = points done × hours per point ÷ capacity hours")}
   <p>Example: 48 points done × ${fmt(st.hoursPerPoint)} h = ${fmt(48*st.hoursPerPoint)} h, against ${fmt(full*6)} capacity hours for 6 people: ${pctTxt(48*st.hoursPerPoint/(full*6))}.</p>
-  <h3>Flags</h3><ul><li>Too big: more than half a person's full sprint, which is ${fmt(st.sprintDays*st.focusHours*pointsPerHour()/2)} points for the selected team.</li><li>Stale: open, and the Updated date is ${st.staleDays} or more working days ago.</li><li>Data out of date: the sprint is running and stories were last pasted 2 or more working days ago.</li><li>Carried over: open, and the same story ID was in an earlier sprint.</li></ul>
+  <h3>Flags</h3><ul><li>Too big: more than half a person's full sprint, which is ${fmt(st.sprintDays*st.focusHours*pointsPerHour()/2)} points for the selected team.</li><li>Stale: open, and in the same state for ${st.staleDays} or more working days of this sprint. The count starts when the state last changed between your pastes, and never before the sprint started, so a story pulled in from an old backlog starts at zero.</li><li>Data out of date: the sprint is running and stories were last pasted 2 or more working days ago.</li><li>Carried over: open, and the same story ID was in an earlier sprint.</li></ul>
   <h3>Team health (Leadership)</h3>${F("delivery rate = average say/do of the last 3 sprints, kept between 50% and 100% (85% with no history)\nprojected shortfall = (open points − time-left capacity in points × delivery rate) ÷ planned points")}
   <p>This asks whether the people-time left can cover the open work, so a team that closes stories late in the sprint isn't flagged on day 5. During the first 30% of a sprint (at least 2 days) the shortfall isn't judged, only the plan.</p>
   <ul><li>Off track: projected shortfall over ${RL().offShort}%.</li><li>At risk: shortfall over ${RL().riskShort}%, anyone over capacity, any unapproved addition, planned above ${RL().loadBad}% of capacity, say/do under ${RL().sdBad}% over the last 3 sprints, stories last pasted 2 or more working days ago, an overdue blocker, unplanned work more than 20% above the reserve (or over 10% of capacity with no reserve), or planned work with no capacity at all (off track).</li><li>On track: none of these.</li></ul><p>These numbers are your health rules. Change them in Settings → Health rules, or let Headroom suggest them from your last sprints.</p>
@@ -1756,7 +1834,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
    <li>Repeat spillover: open stories that were in an earlier sprint (strong above 2).</li>
    <li>Too big and unestimated stories, as in the flags.</li>
    <li>Late finishing: at least half of the finished points (5 or more) closed in the last 20% of the sprint. Uses only the Closed dates from your export.</li>
-   <li>Stale: 3 or more open stories without an update for the stale period.</li>
+   <li>Stale: 3 or more open stories in the same state for the stale period.</li>
    <li>Impediments open more than 2 working days (strong for 2 or more), and dependencies past their needed-by date.</li>
    <li>Unplanned work above 120% of the reserve, over 10% of focus hours with no reserve, or under half the reserve in a finished sprint.</li>
    <li>Uneven load: someone above 130% of capacity while someone else is under 60%.</li>
@@ -1883,7 +1961,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
  const planned=sum(live.filter(s=>s.pid),s=>s.points),unassigned=live.filter(s=>!s.pid),allPts=sum(live,s=>s.points);
  const dn=donePts(sp),wd=workingDays(sp),dayN=wd.filter(d=>d<=t).length,left=wd.filter(d=>d>=t).length,leftTxt=from?"in the "+left+" working day"+(left===1?"":"s")+" left":"for the sprint";
  const hist=history(sp,3).map(sayDo).filter(v=>v!=null),ratio=hist.length?sum(hist)/hist.length:null;
- const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:a-d};});
+ const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:from?openWork(sp,m):a-d};});
  const over=rows.filter(r=>(from?r.open-r.remC:r.a-r.c)>0.5),spare=sum(rows,r=>Math.max(0,from?r.remC-r.open:r.c-r.a));
  let h=banner();
  h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">${esc(sp.name)}</div>
@@ -1959,8 +2037,10 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"scope","Scope changes");
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");
  const late=blockersFor(T).filter(bLate);it(!late.length,late.length?`${late.length} blocker${late.length>1?"s":""} overdue`:"No overdue blockers",late.map(b=>b.text).slice(0,3).join(" · "),"blockers","Blockers");
- if(st==="active"){const over=team.filter(m=>{const open=sum(personStories(sp,m.id).filter(s=>!doneBy(s,sp)),s=>s.points);return open-capPts(sp,m,t)>0.5;});
+ if(st==="active"){const over=team.filter(m=>openWork(sp,m)-capPts(sp,m,t)>0.5);
   it(!over.length,over.length?`${over.length} ${over.length===1?"person has":"people have"} more open work than time left`:"Nobody is overloaded",over.map(m=>m.name).join(", "),"cap","Capacity");
+  /* someone has room for more: worth pulling in work, for the Scrum Master and Product Owner */
+  const room=roomFor(sp);if(room.length)it(false,`${room.length} ${room.length===1?"person has":"people have"} room for more work`,room.slice(0,4).map(x=>`${x.m.name}: about ${fmt(x.free)} pts free`).join(" · ")+(testShare()<1?`. Stories in test count ${Math.round(testShare()*100)}% against their developer.`:""),"cap","Capacity");
   const qa=team.filter(isQA),q=sum(liveStories(sp).filter(inTest),s=>s.points),qc=sum(qa,m=>capPts(sp,m,t));if(on("qa")&&qa.length&&q)it(q<=qc+0.5,`${fmt(q)} pts waiting for or in test`,`QA has about ${fmt(qc)} pts of time left.`,"cap","Capacity");
   const left=wd.filter(d=>d>t).length;if(left<=2)it(!!sp.goalStatus,left?`${left} working day${left>1?"s":""} left: prepare the review and retro`:"Last day: review and retro",sp.goalStatus?"Goal recorded.":"Record whether the goal was met, and look at the suggested retro actions.","retro","Retro");}
  if(on("standup")&&st==="active"&&wd.includes(t)){const r=todaysStandup(sp),run=suRunning(sp),dn=r&&!run&&r.entries.length;it(!!dn,dn?`Stand-up done in ${mmss(suDur(r))} with ${r.entries.length} updates`:run?"Stand-up is running":"Run today's stand-up",dn?"":"15 minutes, story by story. Blockers raised there show up here and on Leadership.","standup","Stand-up");}
@@ -1974,11 +2054,11 @@ function viewMe(){const T=activeT();let h=banner();if(!T)return h+(EXT.length?`<
  h+=`<div class="card"><h2>My sprint</h2><label>I am <select data-act="setMe"><option value="">Pick your name</option>${team.map(x=>`<option value="${esc(x.id)}" ${x.id===id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
   <p class="muted small-t" style="margin-bottom:0">Remembered in this browser. Your name not listed? Ask your Scrum Master to add you on the Team and leave page.</p></div>`;
  if(!m||!sp)return h+(sp?"":`<div class="card"><p class="muted">No sprint yet.</p></div>`);
- const mine=personStories(sp,m.id),load=sum(mine,s=>s.points),cap=capPts(sp,m),open=sum(mine.filter(s=>!doneBy(s,sp)),s=>s.points),left=sprintStatus(sp)==="active"?capPts(sp,m,t):cap;
+ const mine=personStories(sp,m.id),load=sum(mine,s=>s.points),cap=capPts(sp,m),open=openWork(sp,m),left=sprintStatus(sp)==="active"?capPts(sp,m,t):cap;
  const sprints=[sp,nextSprintOf(sp)].filter(Boolean);
  h+=`<div class="grid metrics"><div class="metric"><div class="l">My capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capHours(sp,m))} focus hours in ${esc(sp.name)}</div></div>
   <div class="metric"><div class="l">My stories</div><div class="v" ${load>cap+0.5?'style="color:var(--warn)"':""}>${fmt(load)} pts</div><div class="s">${!cap?"":load>cap+0.5?"more than my capacity: agree with your Scrum Master what could move":pctTxt(load/cap)+" of my capacity"}</div></div>
-  <div class="metric"><div class="l">Open, against time left</div><div class="v" ${open>left+0.5?'style="color:var(--warn)"':""}>${fmt(open)} / ${fmt(left)} pts</div><div class="s">${open>left+0.5?"worth raising at the stand-up":"looks doable"}</div></div></div>`;
+  <div class="metric"><div class="l">Open, against time left</div><div class="v" ${open>left+0.5?'style="color:var(--warn)"':""}>${fmt(open)} / ${fmt(left)} pts</div><div class="s">${open>left+0.5?"worth raising at the stand-up":"looks doable"}${!isQA(m)&&mine.some(s=>inTest(s)&&!doneBy(s,sp))&&testShare()<1?` · stories in test count ${Math.round(testShare()*100)}%`:""}</div></div></div>`;
  if(ro()){const e=extOf(T),who=e&&e.owner&&!(e.settings&&e.settings.privacy&&e.settings.privacy.names===false&&!myId())?e.owner:"there";
   h+=`<div class="card"><h2>Need a change?</h2><p class="small-t" style="margin-top:0">Your Scrum Master keeps this team's data. Edit the message, copy it and send it to them in chat or email.</p>
    <textarea id="askMsg" aria-label="Message to your Scrum Master" rows="3" style="width:100%">Hi ${esc(who)}, please mark me as off on: (dates) in ${esc(sp.name)}. Thanks, ${esc(m.name)}</textarea>
@@ -2094,8 +2174,8 @@ function suggestRetro(sp){const out=[],st=S.settings,T=activeT(),team=activeTeam
  if(big.length)add("big","Stories",1,`${pl(big.length,"story is","stories are")} bigger than half a person's sprint (${fmt(half)} pts).`,`Split anything over ${fmt(Math.floor(half))} pts at refinement so it can finish inside one sprint.`,"big");
  const unp=live.filter(s=>s.unpointed&&stState(s)!=="done");if(unp.length)add("unpointed","Stories",1,`${pl(unp.length,"story was","stories were")} in the sprint without points.`,"Estimate every story at refinement; unestimated work can't be counted against capacity.","");
  const ls=lateShare(sp);if(ls!=null&&ls>=0.5)add("late","Flow",1,`${pctTxt(ls)} of the finished points closed in the last 20% of the sprint.`,"Limit work in progress (for example 2 stories per person) and finish stories before starting new ones, so work lands steadily.","late");
- const end=fin?sp.end:today(),stale=live.filter(s=>stState(s)==="open"&&s.updated&&workDaysBetween(s.updated,end)>=st.staleDays);
- if(stale.length>=3)add("stale","Flow",1,`${stale.length} open stories went ${st.staleDays} or more working days without an update.`,"Walk the board at stand-up and raise anything stuck as a blocker the same day.","");
+ const end=fin?sp.end:today(),stale=live.filter(s=>stState(s)==="open"&&stateAge(s,sp,end)>=st.staleDays);
+ if(stale.length>=3)add("stale","Flow",1,`${stale.length} open stories sat in the same state for ${st.staleDays} or more working days.`,"Walk the board at stand-up and raise anything stuck as a blocker the same day.","");
  const bl=blockersFor(T).filter(b=>b.raised&&b.raised>=sp.start&&b.raised<=sp.end),slow=bl.filter(b=>b.kind==="impediment"&&bAge(b)>2);
  if(slow.length)add("imped","Blockers",slow.length>1?2:1,`${pl(slow.length,"impediment","impediments")} stayed open more than 2 working days (longest ${Math.max(...slow.map(bAge))}).`,"Escalate any impediment still open after 2 working days: the Scrum Master takes it to Scrum of Scrums or management that day.","blockers");
  const lateDeps=bl.filter(b=>b.kind!=="impediment"&&b.due&&(b.status==="open"?today():b.resolvedAt||today())>b.due);
@@ -2250,7 +2330,7 @@ function flagsOf(sp){const live=liveStories(sp),st=S.settings,t=today();const ha
  live.filter(isBlocked).forEach(s=>flags.push(["c-bad","Blocked",s,"Blocked in your Scrum tool"+(s.state?" ("+esc(s.state)+")":"")+". "+(tracked.has(s.id)?"Tracked as a blocker on Dashboard → Blockers.":`Agree the next step and who takes it. <button class="small noprint" data-act="trackBlk" data-id="${esc(s.id)}">Track as a blocker</button>`)]));
  live.filter(s=>s.unpointed&&stState(s)!=="done").forEach(s=>flags.push(["c-warn","No points",s,"Estimate it before it's counted."]));
  live.filter(s=>s.points>half).forEach(s=>flags.push(["c-warn","Too big",s,fmt(s.points)+" pts is more than half a person's sprint. Split it."]));
- if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&s.updated&&workDaysBetween(s.updated,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"No update for "+workDaysBetween(s.updated,t)+" working days ("+esc(s.state||"no state")+")."]));
+ if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&stateAge(s,sp,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"In "+esc(s.state||"the same state")+" for "+stateAge(s,sp,t)+" working days this sprint."]));
  const prev=S.sprints.filter(x=>x.start<sp.start);open.forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)flags.push(["c-bad","Carried over",s,"In "+n+" earlier sprint"+(n>1?"s":"")+"."]);});
  if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-acc":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
  live.filter(s=>!s.pid).forEach(s=>flags.push(["c-warn",s.assignee?"Not on team":"Unassigned",s,s.assignee?esc(s.assignee)+" isn't in your team list. Add them or a name alias.":"Nobody owns this yet."]));
@@ -2485,13 +2565,14 @@ function viewSettings(){const st=S.settings;const wdN=["Sun","Mon","Tue","Wed","
   <label>Hours per story point<br><input type="number" min="0.5" step="0.5" data-act="set" data-k="hoursPerPoint" value="${esc(st.hoursPerPoint)}"></label>
   <label>Default sprint length (working days)<br><input type="number" min="1" max="40" data-act="set" data-k="sprintDays" value="${esc(st.sprintDays)}"></label>
   <label>Scrum event hours per person per sprint<br><input type="number" min="0" step="0.5" data-act="set" data-k="ceremonyHours" value="${esc(st.ceremonyHours)}"><div class="muted small-t">Leave at 0 if focus hours already allow for planning, stand-ups, review and retro.</div></label>
-  <label>Flag a story as stale after (working days without an update)<br><input type="number" min="1" data-act="set" data-k="staleDays" value="${esc(st.staleDays)}"></label>
+  <label>Flag a story as stale after (working days in the same state this sprint)<br><input type="number" min="1" data-act="set" data-k="staleDays" value="${esc(st.staleDays)}"></label>
   <label>Dates like 03/04/2027 mean<br><select data-act="set" data-k="dateOrder"><option value="DMY" ${st.dateOrder==="DMY"?"selected":""}>3 April (day first)</option><option value="MDY" ${st.dateOrder==="MDY"?"selected":""}>March 4 (month first)</option></select></label></div>
   <h3>How your team sizes work</h3><div class="row"><label><input type="radio" name="est" data-act="estimation" value="hours" ${st.estimation!=="relative"?"checked":""}> Points stand for hours (1 point = ${fmt(st.hoursPerPoint)} hours)</label><label><input type="radio" name="est" data-act="estimation" value="relative" ${st.estimation==="relative"?"checked":""}> Relative points, no fixed hours</label></div>
   <p class="muted small-t">${st.estimation==="relative"?(learnedRate()?"Headroom has learned about "+fmt(pointsPerHour()*st.focusHours*st.sprintDays)+" points per full person-sprint from this team's finished sprints, and turns hours into points at that rate.":"Until this team has a finished sprint, Headroom uses hours per point as a starting guess."):"Your team agrees what a point is worth in hours. Pick relative points if your team sizes stories against each other and never converts to hours; Headroom then learns the rate from finished sprints."}</p>
   <h3>Working week</h3><div class="row">${wdN.map((n,i)=>`<label><input type="checkbox" data-act="ww" data-i="${i}" ${st.workWeek.includes(i)?"checked":""}> ${n}</label>`).join("")}</div>
   <h3>States</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><label>Count as done<br><input style="width:100%" data-act="set" data-k="doneStates" value="${esc(st.doneStates)}"></label>
   <label>Waiting for or in test<br><input style="width:100%" data-act="set" data-k="testStates" value="${esc(st.testStates)}"></label>
+  <label>Share of a story in test that still counts against its developer, in %<br><input type="number" min="0" max="100" step="5" style="width:100px" data-act="set" data-k="testShare" value="${esc(st.testShare==null?15:st.testShare)}"><span class="muted small-t" style="display:block">For fixes that come back from testing. 0 frees the developer completely once a story reaches test; a story sent back to in progress counts in full again.</span></label>
   <label>Blocked<br><input style="width:100%" data-act="set" data-k="blockedStates" value="${esc(st.blockedStates)}"></label>
   <label>Point labels, for a points field that's a drop-down<br><input style="width:100%" data-act="set" data-k="pointLabels" value="${esc(st.pointLabels)}" placeholder="Trivial=1; Low=2; Med=4; High=8"></label>
   <label>Don't count at all<br><input style="width:100%" data-act="set" data-k="cancelStates" value="${esc(st.cancelStates)}"></label></div><p class="muted small-t">Comma separated, matched to the State column. Anything else counts as open.</p></div>`;
@@ -2710,9 +2791,12 @@ function viewPO(sp){const T=activeT(),st=sprintStatus(sp),t=today(),r0=teamStats
  prev.forEach(x=>liveStories(x).filter(s=>doneBy(s,x)).forEach(s=>add(s.epic||"No epic","past",s.points)));
  const rows=Object.entries(eps).sort((a,b)=>b[1].now-a[1].now||b[1].past-a[1].past);
  h+=`<div class="card"><h2>Epics and features</h2>${rows.length&&!(rows.length===1&&rows[0][0]==="No epic")?`<div class="scroll"><table><thead><tr><th>Epic</th><th>This sprint</th><th>Done</th><th>Open</th><th>Done in the ${prev.length} sprints before</th></tr></thead><tbody>${rows.map(([e,x])=>`<tr><td>${esc(e)}</td><td>${fmt(x.now)}</td><td>${fmt(x.done)}</td><td>${fmt(x.open)}</td><td>${fmt(x.past)}</td></tr>`).join("")}</tbody></table></div><p class="muted small-t" style="margin-bottom:0">Points in this team's own scale. The rate an epic moves at is the "done before" column divided by ${Math.max(1,prev.length)} sprint${prev.length===1?"":"s"}.</p>`:`<p class="muted" style="margin:0">Add an Epic or Feature column to the export to see progress by epic.</p>`}</div>`;
+ /* room for more: someone whose open work (stories in test count only partly) leaves at least a day free */
+ if(st==="active"){const room=roomFor(sp);if(room.length)h+=`<div class="card"><h2>Room for more work</h2><p class="muted small-t">Free time left this sprint after each person's open work. Stories in test count ${Math.round(testShare()*100)}% against their developer, for fixes that come back.</p>${room.slice(0,8).map(x=>`<div class="flag"><b>${esc(x.m.name)}</b> <span class="muted small-t">· about ${fmt(x.free)} pts free · ${fmt(Math.floor(x.days*2)/2)} working day${Math.floor(x.days*2)/2===1?"":"s"}</span></div>`).join("")}
+  <p class="muted small-t" style="margin-bottom:0">Pull in the next story from the backlog, or let them help a teammate. Approve it as an addition so the plan stays honest.</p></div>`;}
  /* at risk: owner has more open work than time left, or not started late in the sprint */
  if(st==="active"){const wd=workingDays(sp),late=wd.filter(d=>d>=t).length<=Math.ceil(wd.length*0.3),byP={};
-  activeTeam().forEach(m=>{byP[m.id]={left:capPts(sp,m,t),open:sum(personStories(sp,m.id).filter(s=>!doneBy(s,sp)),s=>s.points)};});
+  activeTeam().forEach(m=>{byP[m.id]={left:capPts(sp,m,t),open:openWork(sp,m)};});
   const risk=live.filter(s=>!doneBy(s,sp)&&s.points&&((s.pid&&byP[s.pid]&&byP[s.pid].open>byP[s.pid].left+0.5)||(late&&!startedLike(s)&&!inTest(s))));
   h+=`<div class="card"><h2>At risk of carrying over</h2>${risk.length?risk.sort((a,b)=>b.points-a.points).slice(0,12).map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} <span class="muted small-t">· ${fmt(s.points)} pts · ${esc(s.state||"–")}${late&&!startedLike(s)&&!inTest(s)?" · not started yet":" · its owner has more open work than time left"}</span></div>`).join(""):`<p class="muted" style="margin:0">Nothing looks at risk right now.</p>`}
    <p class="muted small-t" style="margin-bottom:0">Worth a word at the next stand-up: split it, swap it for something smaller, or agree it moves to the next sprint.</p></div>`;}
@@ -3097,7 +3181,8 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
    const nx=Object.assign({},RL(),{[k]:Math.round(v)}),bad=RULEPAIRS.find(([a,b])=>nx[a]>nx[b]);
    if(bad){const lab=x=>RULEDEF.find(r=>r[0]===x)[1];msg={err:`That would put "${lab(bad[0])}" above "${lab(bad[1])}". Change the other one first.`};render();return;}
    S.settings.rules=cleanRules(nx);logChange("Changed a health rule");save();rerender();return;}
- if(a==="set"){const k=el.dataset.k;if(["doneStates","cancelStates","testStates","blockedStates","pointLabels"].includes(k))S.settings[k]=el.value.slice(0,1000);else if(k==="dateOrder")S.settings[k]=el.value==="MDY"?"MDY":"DMY";else if(!["focusHours","hoursPerPoint","sprintDays","staleDays","ceremonyHours"].includes(k))return;else{const v=parseFloat(el.value);if(!(v>=0)){msg={err:"Enter a number."};render();return;}
+ if(a==="set"){const k=el.dataset.k;if(["doneStates","cancelStates","testStates","blockedStates","pointLabels"].includes(k))S.settings[k]=el.value.slice(0,1000);else if(k==="dateOrder")S.settings[k]=el.value==="MDY"?"MDY":"DMY";else if(!["focusHours","hoursPerPoint","sprintDays","staleDays","ceremonyHours","testShare"].includes(k))return;else{const v=parseFloat(el.value);if(!(v>=0)){msg={err:"Enter a number."};render();return;}
+   if(k==="testShare"&&v>100){msg={err:"Enter a share from 0 to 100."};render();return;}
    if((k==="focusHours"||k==="hoursPerPoint"||k==="sprintDays"||k==="staleDays")&&v<=0){msg={err:"That value must be above zero."};render();return;}S.settings[k]=v;}logChange("Changed setting: "+k);save();rerender();}
  if(a==="ww"){const i=+el.dataset.i;const w=new Set(S.settings.workWeek);el.checked?w.add(i):w.delete(i);if(!w.size){msg={err:"Keep at least one working day."};render();return;}S.settings.workWeek=[...w].sort();logChange("Changed the working week");save();rerender();}
  if(a==="apprTrade"){const id=el.dataset.id,cur=(sp.approvals||{})[id];if(!cur||cur.status!=="approved")return;const v=el.value,s0=liveStories(sp).find(x=>x.id===id);if(v&&v!=="risk"&&!(s0&&swapCandidates(sp,s0).some(x=>x.id===v))&&!(cur.trade&&cur.trade.out===v))return;cur.trade=v==="risk"?{kind:"risk",out:""}:v?{kind:"swap",out:v}:null;logChange("Trade-off for "+id+": "+(cur.trade?tradeTxt(sp,cur):"cleared"));save();rerender();return;}

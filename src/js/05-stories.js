@@ -56,5 +56,11 @@ function velocity(){const fin=sortedSprints().filter(x=>sprintStatus(x)==="finis
 /* a 0–1 ratio as a whole percentage, or – when unknown */
 function pctTxt(v){return v==null||isNaN(v)?"–":Math.round(v*100)+"%";}
 /* working days after a up to and including b */
+/* working days a story has sat in its current state in this sprint: never counted from before the sprint started,
+   so a story pulled in after months in the backlog starts at zero */
+function stateStart(s,sp){if(s.stateSince)return s.stateSince>sp.start?s.stateSince:sp.start;
+ /* no record yet (data from before 2.14): the state can't be older than the last edit in the sprint */
+ const c=[s.updated,s.firstSeen].filter(x=>x&&x>sp.start).sort();return c.length?c.pop():sp.start;}
+function stateAge(s,sp,end){return workDaysBetween(stateStart(s,sp),end||today());}
 function workDaysBetween(a,b){if(!a||!b||a>=b)return 0;let n=0,d=a,ww=S.settings.workWeek,hol=holidayMap(),g=0;while(d<b&&g++<500){d=addDays(d,1);if(ww.includes(parseIso(d).getDay())&&!hol[d])n++;}return n;}
 

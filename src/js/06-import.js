@@ -60,7 +60,12 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";render();return;}
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
- fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;});
+ fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
+  /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
+     First seen: the export's Updated date if it falls in the sprint (the state can't be older than the last edit), else the sprint start */
+  if(o&&norm(o.state)===norm(s.state))s.stateSince=stateStart(o,sp);
+  else if(o)s.stateSince=seenDay;
+  else{const u=s.updated&&s.updated>sp.start?s.updated:sp.start;s.stateSince=u<seenDay?u:seenDay;}});
  /* scope-change log: compare with the previous import of this sprint */
  const overlap=fresh.some(s=>oldM.has(s.id));sp.changes=overlap?(sp.changes||[]):[];
  if(overlap){const ids=new Set(fresh.map(s=>s.id)),log=(c)=>{const ex=sp.changes.find(x=>x.type===c.type&&x.id===c.id&&x.date===c.date);if(!ex)sp.changes.push(c);else if(c.type==="reestimated")ex.to=c.to;};

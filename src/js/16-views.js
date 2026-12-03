@@ -58,7 +58,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
  const planned=sum(live.filter(s=>s.pid),s=>s.points),unassigned=live.filter(s=>!s.pid),allPts=sum(live,s=>s.points);
  const dn=donePts(sp),wd=workingDays(sp),dayN=wd.filter(d=>d<=t).length,left=wd.filter(d=>d>=t).length,leftTxt=from?"in the "+left+" working day"+(left===1?"":"s")+" left":"for the sprint";
  const hist=history(sp,3).map(sayDo).filter(v=>v!=null),ratio=hist.length?sum(hist)/hist.length:null;
- const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:a-d};});
+ const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:from?openWork(sp,m):a-d};});
  const over=rows.filter(r=>(from?r.open-r.remC:r.a-r.c)>0.5),spare=sum(rows,r=>Math.max(0,from?r.remC-r.open:r.c-r.a));
  let h=banner();
  h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">${esc(sp.name)}</div>
@@ -134,8 +134,10 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"scope","Scope changes");
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");
  const late=blockersFor(T).filter(bLate);it(!late.length,late.length?`${late.length} blocker${late.length>1?"s":""} overdue`:"No overdue blockers",late.map(b=>b.text).slice(0,3).join(" · "),"blockers","Blockers");
- if(st==="active"){const over=team.filter(m=>{const open=sum(personStories(sp,m.id).filter(s=>!doneBy(s,sp)),s=>s.points);return open-capPts(sp,m,t)>0.5;});
+ if(st==="active"){const over=team.filter(m=>openWork(sp,m)-capPts(sp,m,t)>0.5);
   it(!over.length,over.length?`${over.length} ${over.length===1?"person has":"people have"} more open work than time left`:"Nobody is overloaded",over.map(m=>m.name).join(", "),"cap","Capacity");
+  /* someone has room for more: worth pulling in work, for the Scrum Master and Product Owner */
+  const room=roomFor(sp);if(room.length)it(false,`${room.length} ${room.length===1?"person has":"people have"} room for more work`,room.slice(0,4).map(x=>`${x.m.name}: about ${fmt(x.free)} pts free`).join(" · ")+(testShare()<1?`. Stories in test count ${Math.round(testShare()*100)}% against their developer.`:""),"cap","Capacity");
   const qa=team.filter(isQA),q=sum(liveStories(sp).filter(inTest),s=>s.points),qc=sum(qa,m=>capPts(sp,m,t));if(on("qa")&&qa.length&&q)it(q<=qc+0.5,`${fmt(q)} pts waiting for or in test`,`QA has about ${fmt(qc)} pts of time left.`,"cap","Capacity");
   const left=wd.filter(d=>d>t).length;if(left<=2)it(!!sp.goalStatus,left?`${left} working day${left>1?"s":""} left: prepare the review and retro`:"Last day: review and retro",sp.goalStatus?"Goal recorded.":"Record whether the goal was met, and look at the suggested retro actions.","retro","Retro");}
  if(on("standup")&&st==="active"&&wd.includes(t)){const r=todaysStandup(sp),run=suRunning(sp),dn=r&&!run&&r.entries.length;it(!!dn,dn?`Stand-up done in ${mmss(suDur(r))} with ${r.entries.length} updates`:run?"Stand-up is running":"Run today's stand-up",dn?"":"15 minutes, story by story. Blockers raised there show up here and on Leadership.","standup","Stand-up");}
@@ -149,11 +151,11 @@ function viewMe(){const T=activeT();let h=banner();if(!T)return h+(EXT.length?`<
  h+=`<div class="card"><h2>My sprint</h2><label>I am <select data-act="setMe"><option value="">Pick your name</option>${team.map(x=>`<option value="${esc(x.id)}" ${x.id===id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
   <p class="muted small-t" style="margin-bottom:0">Remembered in this browser. Your name not listed? Ask your Scrum Master to add you on the Team and leave page.</p></div>`;
  if(!m||!sp)return h+(sp?"":`<div class="card"><p class="muted">No sprint yet.</p></div>`);
- const mine=personStories(sp,m.id),load=sum(mine,s=>s.points),cap=capPts(sp,m),open=sum(mine.filter(s=>!doneBy(s,sp)),s=>s.points),left=sprintStatus(sp)==="active"?capPts(sp,m,t):cap;
+ const mine=personStories(sp,m.id),load=sum(mine,s=>s.points),cap=capPts(sp,m),open=openWork(sp,m),left=sprintStatus(sp)==="active"?capPts(sp,m,t):cap;
  const sprints=[sp,nextSprintOf(sp)].filter(Boolean);
  h+=`<div class="grid metrics"><div class="metric"><div class="l">My capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capHours(sp,m))} focus hours in ${esc(sp.name)}</div></div>
   <div class="metric"><div class="l">My stories</div><div class="v" ${load>cap+0.5?'style="color:var(--warn)"':""}>${fmt(load)} pts</div><div class="s">${!cap?"":load>cap+0.5?"more than my capacity: agree with your Scrum Master what could move":pctTxt(load/cap)+" of my capacity"}</div></div>
-  <div class="metric"><div class="l">Open, against time left</div><div class="v" ${open>left+0.5?'style="color:var(--warn)"':""}>${fmt(open)} / ${fmt(left)} pts</div><div class="s">${open>left+0.5?"worth raising at the stand-up":"looks doable"}</div></div></div>`;
+  <div class="metric"><div class="l">Open, against time left</div><div class="v" ${open>left+0.5?'style="color:var(--warn)"':""}>${fmt(open)} / ${fmt(left)} pts</div><div class="s">${open>left+0.5?"worth raising at the stand-up":"looks doable"}${!isQA(m)&&mine.some(s=>inTest(s)&&!doneBy(s,sp))&&testShare()<1?` · stories in test count ${Math.round(testShare()*100)}%`:""}</div></div></div>`;
  if(ro()){const e=extOf(T),who=e&&e.owner&&!(e.settings&&e.settings.privacy&&e.settings.privacy.names===false&&!myId())?e.owner:"there";
   h+=`<div class="card"><h2>Need a change?</h2><p class="small-t" style="margin-top:0">Your Scrum Master keeps this team's data. Edit the message, copy it and send it to them in chat or email.</p>
    <textarea id="askMsg" aria-label="Message to your Scrum Master" rows="3" style="width:100%">Hi ${esc(who)}, please mark me as off on: (dates) in ${esc(sp.name)}. Thanks, ${esc(m.name)}</textarea>

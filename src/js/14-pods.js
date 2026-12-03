@@ -35,6 +35,55 @@ function podLinks(){const M=podModel(),links=new Map();
  return [...links.values()];}
 /* a name may show only if the viewer and every team involved allow names */
 function podNamesOk(x){return S.settings.privacy.names&&x.p.seats.every(st=>withTeam(st.T,()=>S.settings.privacy.names))&&withTeam(x.to,()=>S.settings.privacy.names);}
+/* the POD map: each POD a box with its people (names only where allowed, otherwise roles with counts),
+   arrows for time given to another POD: solid when planned (a % on that team), dashed when nobody planned it */
+function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
+ const W=960,bw=n<=4?200:170,cut=(x,k)=>x.length>k?x.slice(0,k-1)+"…":x,
+  /* a name shows only when the viewer and every team the person sits in allow names */
+  nmOk=p=>S.settings.privacy.names&&p.seats.every(st=>withTeam(st.T,()=>S.settings.privacy.names)),
+  lines=T=>{const home=M.people.filter(p=>p.home===T),nm=home.length>0&&home.every(nmOk);
+   if(nm){const out=home.slice(0,7).map(p=>cut(p.name,20)+(p.seats.length>1?" ↗":""));if(home.length>7)out.push("+"+(home.length-7)+" more");return out;}
+   const r={};home.forEach(p=>{const k=p.role||"Team member";r[k]=(r[k]||0)+1;});const big=Object.entries(r).filter(([,c])=>c>=MINCO),small=sum(Object.entries(r).filter(([,c])=>c<MINCO),([,c])=>c);
+   return (small&&small<MINCO&&big.length?[home.length+" people"]:big.map(([k,c])=>c+" "+cut(plural(c,k),18)).concat(small?[small+" in other roles"]:[])).slice(0,6);};
+ const nodes=teams.map((T,i)=>{const ls=lines(T),bh=46+ls.length*17;return {T,ls,bh};});
+ const bhMax=Math.max(...nodes.map(x=>x.bh));
+ /* two to four PODs sit in a row; more go round a circle */
+ let H;const row=n<=4,lift=d=>40+0.22*d;
+ if(row){const gap=(W-n*bw)/(n+1);nodes.forEach((x,i)=>{x.cx=gap+bw/2+i*(bw+gap);});const arc=lift(nodes[n-1].cx-nodes[0].cx)+24;H=bhMax+2*arc;nodes.forEach(x=>x.cy=H/2);}
+ else{const R=Math.min(330,110+n*30);H=2*R+bhMax+60;const rx=W/2-bw/2-12;nodes.forEach((x,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;x.cx=W/2+rx*Math.cos(a);x.cy=H/2+R*Math.sin(a);});}
+ const at=new Map(nodes.map(x=>[x.T.id,x]));
+ const pairs=new Map();L.forEach(x=>{const k=x.from.id+">"+x.to.id+(x.planned?"":"~");const a=pairs.get(k)||{from:x.from,to:x.to,ppl:new Set(),h:0,d:0,planned:x.planned};a.ppl.add(x.p.key);a.h+=x.hours;a.d+=x.doneNow+x.done3;pairs.set(k,a);});
+ const maxW=Math.max(1,...[...pairs.values()].map(a=>a.h+a.d*4));
+ /* where a line from the box centre towards (tx,ty) leaves the box */
+ const edge=(x,tx,ty)=>{const dx=tx-x.cx,dy=ty-x.cy,sx=dx?(bw/2+6)/Math.abs(dx):Infinity,sy=dy?(x.bh/2+6)/Math.abs(dy):Infinity,s=Math.min(sx,sy);return [x.cx+dx*s,x.cy+dy*s];};
+ let arrows="",labels="";const used={},spots=[];
+ [...pairs.values()].forEach(a=>{const f=at.get(a.from.id),t=at.get(a.to.id);if(!f||!t)return;const both=pairs.has(a.to.id+">"+a.from.id)||pairs.has(a.to.id+">"+a.from.id+"~");const slot=(side,id)=>{const k=id+side;used[k]=(used[k]||0)+1;return used[k]-1;};
+  let x1,y1,x2,y2,qx,qy;
+  if(row){/* in a row: left to right arcs over the top, right to left under the bottom, so they never cross a box */
+   const up=t.cx>f.cx,dist=Math.abs(t.cx-f.cx),k=up?-1:1,yf=f.cy+k*f.bh/2,yt=t.cy+k*t.bh/2;
+   const sf=slot(up?"t":"b",f.T.id),st=slot(up?"t":"b",t.T.id),dir=up?1:-1;
+   x1=f.cx+dir*(bw*0.12+sf*18);y1=yf;x2=t.cx-dir*(bw*0.12+st*18);y2=yt+k*4;qx=(x1+x2)/2;qy=(up?Math.min(yf,yt):Math.max(yf,yt))+k*2*(lift(dist)+sf*14);}
+  else{/* round a circle: a curve bent to one side, so two-way help shows as two arrows */
+   const mx=(f.cx+t.cx)/2,my=(f.cy+t.cy)/2,dx=t.cx-f.cx,dy=t.cy-f.cy,len=Math.hypot(dx,dy)||1,bend=both?70:40;qx=mx-dy/len*bend;qy=my+dx/len*bend;[x1,y1]=edge(f,qx,qy);[x2,y2]=edge(t,qx,qy);}
+  const w=1.5+3.5*Math.min(1,(a.h+a.d*4)/maxW);
+  const lab=a.ppl.size+" "+(a.ppl.size===1?"person":"people")+(a.h?" · "+fmt(Math.round(a.h))+" h":"")+(a.d?" · "+fmt(a.d)+" pts":"");
+  arrows+=`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${a.planned?"var(--accent)":"var(--muted)"}" stroke-width="${w.toFixed(1)}"${a.planned?"":` stroke-dasharray="6 5"`} marker-end="url(#pm-${a.planned?"p":"u"})"><title>${esc(a.from.name+" gives time to "+a.to.name+": "+lab+(a.planned?"":" (not planned)"))}</title></path>`;
+  let lx=(x1+2*qx+x2)/4,ly=(y1+2*qy+y2)/4;const tw=lab.length*6.3+14;
+  /* move a label clear of labels already placed and of the boxes */
+  for(let g=0;g<12;g++){const hit=spots.some(o=>Math.abs(o[0]-lx)<(o[2]+tw)/2+4&&Math.abs(o[1]-ly)<24)||nodes.some(b=>Math.abs(b.cx-lx)<bw/2+tw/2&&Math.abs(b.cy-ly)<b.bh/2+12);if(!hit)break;ly+=(ly<H/2?-1:1)*14;}
+  ly=Math.max(14,Math.min(H-14,ly));spots.push([lx,ly,tw]);
+  labels+=`<g><rect x="${(lx-tw/2).toFixed(1)}" y="${(ly-11).toFixed(1)}" width="${tw.toFixed(1)}" height="22" rx="11" fill="var(--card)" stroke="var(--line)"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle" font-size="12" style="fill:var(--ink)">${esc(lab)}</text></g>`;});
+ const boxes=nodes.map(x=>{const helps=L.some(l=>l.from===x.T),gets=L.some(l=>l.to===x.T),home=M.people.filter(p=>p.home===x.T).length;
+  return `<g><rect x="${(x.cx-bw/2).toFixed(1)}" y="${(x.cy-x.bh/2).toFixed(1)}" width="${bw}" height="${x.bh}" rx="10" fill="var(--card)" stroke="${helps||gets?"var(--accent)":"var(--line)"}" stroke-width="1.5"/>
+   <text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="14" font-weight="650" style="fill:var(--ink)">${esc(cut(x.T.name,20))}</text>
+   <text x="${(x.cx+bw/2-14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="12" text-anchor="end" style="fill:var(--muted)">${home}</text>
+   ${x.ls.map((l,i)=>`<text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+46+i*17).toFixed(1)}" font-size="12" style="fill:var(--muted)">${esc(cut(l,bw>180?24:20))}</text>`).join("")}</g>`;}).join("");
+ const flows=[...pairs.values()],sumTxt=n+" PODs; "+(flows.length?flows.map(a=>a.from.name+" to "+a.to.name+": "+a.ppl.size+(a.ppl.size===1?" person":" people")+(a.planned?"":" (not planned)")).join("; "):"no POD gives time to another");
+ return `<div class="card"><h2>POD map</h2><p class="muted small-t" style="margin-top:0">Each box is a POD, with its people${S.settings.privacy.names?" (↗ also works in another POD)":" by role"}. Arrows show time given to another POD: solid when it's planned as a % on that team, dashed when stories show help nobody planned. Thicker arrows carry more hours and points.</p>
+  <div class="scroll"><svg class="podmap" viewBox="0 0 ${W} ${Math.round(H)}" role="img" aria-label="${esc(sumTxt)}" style="width:100%;min-width:640px;height:auto;display:block">
+  <defs><marker id="pm-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="pm-u" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  ${arrows}${boxes}${labels}</svg></div>
+  <div class="row small-t muted" style="gap:16px;margin-top:6px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--accent)" stroke-width="3"/></svg> planned</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/></svg> not planned</span></div></div>`;}
 function plural(n,w){return n===1?w:/s$/i.test(w)?w:w+"s";}
 
 function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
@@ -43,8 +92,11 @@ function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
  const tile=(l,v,s)=>`<div class="metric"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
  let h=`<p class="muted small-t" style="margin-top:0">Each team is a POD. A person belongs to the POD where most of their time goes. Time they give to other PODs shows here, planned (their % on another team) and actual (another POD's stories with their name). To change who's in a POD, use Move or Also add on Team and leave.</p>
  <div class="grid metrics">${tile("PODs",teams.length,"one per team")}${tile("People",ppl.length,(ppl.length-helpers.size)+" work in one POD only")}${tile("Help other PODs",helpers.size,helpers.size===1?"person this sprint or recently":"people this sprint or recently")}${tile("Hours given",fmt(Math.round(hrs)),"planned for other PODs this sprint")}${tile("Help nobody planned",unpl.length,unpl.length?"done for another POD without a split":"none found")}</div>`;
- /* POD map */
+ h+=podMap(M,L);
+ /* POD cards */
  h+=`<h2 style="margin:18px 0 8px">How the PODs are made up</h2><div class="grid teams">${teams.map(T=>{const home=ppl.filter(p=>p.home===T),roles={};home.forEach(p=>{const r=p.role||"Team member";roles[r]=(roles[r]||0)+1;});
+  /* names hidden: a role with fewer than MINCO people folds into "other roles" */
+  if(!S.settings.privacy.names){let o=0;Object.keys(roles).forEach(k=>{if(roles[k]<MINCO){o+=roles[k];delete roles[k];}});if(o&&o<MINCO&&Object.keys(roles).length){Object.keys(roles).forEach(k=>delete roles[k]);roles["Team member"]=home.length;}else if(o)roles["in other role"]=o;}
   const out=L.filter(x=>x.from===T),inn=L.filter(x=>x.to===T),agg=(arr,side)=>{const g=new Map();arr.forEach(x=>{const o=side==="to"?x.to:x.from;const a=g.get(o.id)||{T:o,n:new Set(),h:0,d:0};a.n.add(x.p.key);a.h+=x.hours;a.d+=x.doneNow+x.done3;g.set(o.id,a);});return [...g.values()];};
   const line=(a,verb)=>`<li><b>${esc(a.T.name)}</b>: ${a.n.size} ${a.n.size===1?"person":"people"}${a.h?", "+fmt(Math.round(a.h))+" h planned":""}${a.d?", "+fmt(a.d)+" pts done":""}</li>`;
   return `<div class="card pod"><h3>${esc(T.name)}</h3><p class="small-t muted" style="margin:0 0 6px">${home.length} ${home.length===1?"person":"people"} at home${withTeam(T,()=>{const sp=liveSprint();return sp?" · "+fmt(Math.round(sum(activeTeam(),m=>capHours(sp,m))))+" focus hours this sprint":"";})}</p>

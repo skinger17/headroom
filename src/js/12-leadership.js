@@ -5,7 +5,7 @@ function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp
  const st=sprintStatus(sp),t=today(),from=st==="active"?t:null,team=activeTeam(),live=liveStories(sp);
  r.status=st;r.wd=workingDays(sp);r.day=r.wd.filter(d=>d<=t).length;r.cap=sum(team,m=>capPts(sp,m));r.capH=sum(team,m=>capHours(sp,m));
  r.planned=sum(live,s=>s.points);r.done=donePts(sp);r.committed=committedPts(sp);r.sc=scope(sp);r.flags=flagsOf(sp).length;
- r.over=team.filter(m=>{const ss=personStories(sp,m.id),open=sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
+ r.over=team.filter(m=>{const ss=personStories(sp,m.id),open=from?openWork(sp,m):sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
  const hist=history(sp,3);const sds=hist.map(sayDo).filter(v=>v!=null);r.sayDo=sds.length?sum(sds)/sds.length:null;
  /* projected shortfall: open work the remaining people-time can't cover, at the rate the team usually delivers.
     It doesn't assume stories close evenly through the sprint, so teams that finish late aren't flagged early. */
@@ -38,7 +38,7 @@ function companyStats(){const C=Object.create(null),get=n=>C[n]=C[n]||{name:n,pp
   const sp=liveSprint(),fh=S.settings.focusHours,tw={};
   if(sp)activeTeam().forEach(m=>{const c=co(m);if(!c)return;const x=get(c);x.ppl.add(norm(m.name));x.teams.add(T.name);const pct=pctFor(sp,m)/100;let ph=0;
    personDays(sp,m).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
-   const st=sprintStatus(sp);if(st!=="finished"){const open=sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
+   const st=sprintStatus(sp);if(st!=="finished"){const open=st==="active"?openWork(sp,m):sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
   /* ratios are worked out inside each team, in that team's own points, then averaged across teams by the company's hours there */
   const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc=Object.create(null);
   ended.forEach(e=>{const cset=e.committed?new Set(e.committed):null,wd=workingDays(e),from=wd.length>=3?wd[Math.floor(wd.length*0.8)]:null;

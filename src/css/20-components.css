@@ -1,11 +1,12 @@
 .subnav{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 16px}
-.subnav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px;min-height:42px}
-.subnav button[aria-current="true"]{color:var(--accent);border-bottom-color:var(--pri);font-weight:600}
+.subnav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px;min-height:42px}
+.subnav button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
+.subnav button:not([aria-current="true"]):hover{color:var(--ink)}
 .teams{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.tcard{border-top:4px solid var(--pri)}
-.tcard.off{border-top-color:var(--bad-fill)}.tcard.risk{border-top-color:var(--warn)}.tcard.on{border-top-color:var(--ok-fill)}
+/* team cards: status is the chip in the corner and the line under it, not a bar across the top */
+.tcard{border-top:1px solid var(--line)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:10px 0}
-.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
+.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;line-height:1.45;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
 .prog{margin-top:12px}.prog .bar{height:12px}.prog .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .prog .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
@@ -33,7 +34,7 @@ label{font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted)}
 .small-t{font-size:13px}
-.chip{display:inline-block;white-space:nowrap;font-size:12px;padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:1px}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
 .c-warn{background:var(--warn-bg);color:var(--warn)}
 .c-bad{background:var(--bad-bg);color:var(--bad)}
 .c-ok{background:var(--ok-bg);color:var(--ok)}
@@ -65,10 +66,11 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .empty{text-align:center;padding:40px 16px}
 .empty p{max-width:520px;margin:8px auto}
 svg text{fill:var(--muted);font-size:11px}
-.exec{border-left:4px solid var(--pri)}.exec-h{font-size:19px;font-weight:650;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
-.strip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.strip span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line)}.strip i{width:9px;height:9px;border-radius:50%;display:inline-block}.strip em{font-style:normal;font-weight:600}
+.exec{border-left:1px solid var(--line)}.exec-h{font-size:19px;font-weight:650;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.strip span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line)}.strip i{width:9px;height:9px;border-radius:50%;display:inline-block}.strip em{font-style:normal;font-weight:600;background:none}
 .asks{margin:4px 0 0;padding-left:22px}.asks li{margin:5px 0;font-size:14px;line-height:1.4}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--warn)}.dot.bad{background:var(--bad-fill)}
-.metric.t-bad{border-left:4px solid var(--bad-fill)}.metric.t-warn{border-left:4px solid var(--warn)}.metric.t-ok{border-left:4px solid var(--ok-fill)}
+.metric.t-bad .l::before,.metric.t-warn .l::before,.metric.t-ok .l::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok-fill)}
+.metric.t-bad .l::before{background:var(--bad-fill)}.metric.t-warn .l::before{background:var(--warn)}
 .bar.mini{height:6px;margin:4px 0 2px;overflow:visible}.bar .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .hb{display:grid;gap:9px}.hb-r{display:grid;grid-template-columns:minmax(70px,130px) 1fr 108px;gap:10px;align-items:center;font-size:13px}.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hb-t{position:relative;height:14px;background:var(--hol);border-radius:4px}.hb-t b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.hb-m,.hb-m2{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px}.hb-m{background:var(--muted)}.hb-m2{background:var(--ink)}
@@ -85,7 +87,7 @@ svg text{fill:var(--muted);font-size:11px}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .grid>*,.card{min-width:0}
-.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .l,.metric .v,.metric .s{display:block}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
+.metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .v,.metric .s{display:block}.metric .l{display:flex}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
 .cellbtn{background:none;border:0;padding:2px;margin:-2px;font:inherit;color:inherit;cursor:pointer;border-radius:6px;text-align:left}.cellbtn:hover{background:var(--hol)}
 .linkish{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
 .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}

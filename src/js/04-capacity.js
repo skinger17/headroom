@@ -16,6 +16,18 @@ function capHours(sp,m,fromDate,gross){const st=S.settings,pct=pctFor(sp,m)/100;
  /* time set aside for incidents and support work that never becomes a story */
  if(!gross&&on("unplanned")){const rs=(activeT()||{}).reserve||0;h*=1-rs/100;}
  return Math.max(0,h);}
+/* the share of a story in test that still counts against its developer, for fixes that come back from testing */
+function testShare(){const v=S.settings.testShare;return (v==null?15:v)/100;}
+/* points a person still has to deliver: a story in test counts only that share for a developer (in full for a tester, and in full again once it goes back to in progress) */
+function openWork(sp,m){const own=sum(personStories(sp,m.id).filter(s=>!doneBy(s,sp)),s=>inTest(s)&&!isQA(m)?s.points*testShare():s.points);return isQA(m)?own+qaQueue(sp,m):own;}
+/* testers carry the part of the test queue that no longer counts against developers, split by the time each has left */
+function qaQueue(sp,m){const team=activeTeam(),qa=team.filter(isQA);if(!qa.length)return 0;const byId=new Map(team.map(p=>[p.id,p]));
+ const q=sum(liveStories(sp).filter(s=>inTest(s)&&!doneBy(s,sp)&&!(byId.get(s.pid)&&isQA(byId.get(s.pid)))),s=>s.points*(1-testShare()));if(!q)return 0;
+ const t=sprintStatus(sp)==="active"?today():null,left=qa.map(p=>capPts(sp,p,t)),tot=sum(left);const i=qa.indexOf(m);return tot>0?q*left[i]/tot:q/qa.length;}
+/* people with room for more work in the rest of an active sprint: at least a working day free, after their open work */
+function roomFor(sp){if(!sp||sprintStatus(sp)!=="active")return [];const t=today();
+ return activeTeam().map(m=>{const left=capPts(sp,m,t),free=left-openWork(sp,m),nd=personDays(sp,m).length,day=nd?capPts(sp,m)/nd:0;return {m,free,left,day,days:day?free/day:0};})
+  .filter(x=>x.left>0&&x.day>0&&x.free>=x.day-0.05).sort((a,b)=>b.free-a.free);}
 let PPH={};
 /* points per focus hour: fixed by Settings, or learned from the team's finished sprints in relative mode */
 function pointsPerHour(){const st=S.settings;if(st.estimation!=="relative")return 1/st.hoursPerPoint;const k=S.active;if(PPH[k]!=null)return PPH[k];

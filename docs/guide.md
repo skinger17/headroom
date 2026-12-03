@@ -49,6 +49,10 @@ Add your team on the page, then mark each day on a 10-day calendar as Available,
 
 Leave you know about ahead of time goes under Team and leave → Planned leave: pick the person and the dates, whole days or one half day. It counts in whichever sprint the dates fall in, including sprints you haven't created yet, and shows in the calendar with a dashed outline. Marking the day in the sprint calendar overrides it.
 
+### Free time when work reaches test
+
+When a developer's story moves to a testing state, only a share of it (15% by default, for fixes that come back) still counts against them; the rest becomes the testers' queue. If that leaves someone with a working day or more free, "What needs you today" and the Product Owner tab say so, for example "Karan: about 4 pts free". A story sent back to in progress counts in full again. Change the share under Settings, next to the testing states.
+
 ### Capacity against allocation
 
 Paste the stories export from your Scrum tool and Headroom compares each person's assigned points with their capacity. Mid-sprint it also compares open work with the time each person has left, and it suggests stories to move from people who are behind to people with spare time.
@@ -209,6 +213,10 @@ Settings → Colours sets five colours: primary, soft, alert, good and secondary
 ## Leadership report
 
 The Leadership tab has a Download report button. It saves a single HTML file with the team cards, the comparison table and charts, and the cross-team risks, as of that moment. The file has no scripts and no data beyond what is on screen, so it can go out by email or onto a SharePoint page, and opens in any browser.
+
+## POD map
+
+Leadership → PODs opens with a map: one box per POD with its people (names only where every team involved allows them, otherwise roles with counts) and arrows for time given to another POD. Solid arrows are planned as a % on that team; dashed ones come from stories that show help nobody planned. The table and cards under the map list the same flows as text.
 
 ## Excel export
 

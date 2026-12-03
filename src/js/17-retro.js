@@ -39,8 +39,8 @@ function suggestRetro(sp){const out=[],st=S.settings,T=activeT(),team=activeTeam
  if(big.length)add("big","Stories",1,`${pl(big.length,"story is","stories are")} bigger than half a person's sprint (${fmt(half)} pts).`,`Split anything over ${fmt(Math.floor(half))} pts at refinement so it can finish inside one sprint.`,"big");
  const unp=live.filter(s=>s.unpointed&&stState(s)!=="done");if(unp.length)add("unpointed","Stories",1,`${pl(unp.length,"story was","stories were")} in the sprint without points.`,"Estimate every story at refinement; unestimated work can't be counted against capacity.","");
  const ls=lateShare(sp);if(ls!=null&&ls>=0.5)add("late","Flow",1,`${pctTxt(ls)} of the finished points closed in the last 20% of the sprint.`,"Limit work in progress (for example 2 stories per person) and finish stories before starting new ones, so work lands steadily.","late");
- const end=fin?sp.end:today(),stale=live.filter(s=>stState(s)==="open"&&s.updated&&workDaysBetween(s.updated,end)>=st.staleDays);
- if(stale.length>=3)add("stale","Flow",1,`${stale.length} open stories went ${st.staleDays} or more working days without an update.`,"Walk the board at stand-up and raise anything stuck as a blocker the same day.","");
+ const end=fin?sp.end:today(),stale=live.filter(s=>stState(s)==="open"&&stateAge(s,sp,end)>=st.staleDays);
+ if(stale.length>=3)add("stale","Flow",1,`${stale.length} open stories sat in the same state for ${st.staleDays} or more working days.`,"Walk the board at stand-up and raise anything stuck as a blocker the same day.","");
  const bl=blockersFor(T).filter(b=>b.raised&&b.raised>=sp.start&&b.raised<=sp.end),slow=bl.filter(b=>b.kind==="impediment"&&bAge(b)>2);
  if(slow.length)add("imped","Blockers",slow.length>1?2:1,`${pl(slow.length,"impediment","impediments")} stayed open more than 2 working days (longest ${Math.max(...slow.map(bAge))}).`,"Escalate any impediment still open after 2 working days: the Scrum Master takes it to Scrum of Scrums or management that day.","blockers");
  const lateDeps=bl.filter(b=>b.kind!=="impediment"&&b.due&&(b.status==="open"?today():b.resolvedAt||today())>b.due);

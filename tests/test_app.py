@@ -814,6 +814,31 @@ async def main():
           const c=code(sp,'copy1',day);to.team=to.team.filter(p=>p.id!=='copy1');m.leave=[];save();return c;})()""")
         check("planned leave entered on one team's copy of a person counts in their other team too", res == "P", str(res))
 
+        # pilot feedback: load follows story state, free time flagged, stale by state, POD map, quieter design
+        PY = await mk(); await PY.click("[data-act=setupDemo]")
+        res = await PY.evaluate("""(()=>{const sp=sprint(),m=S.team.find(m=>!isQA(m)),ss=personStories(sp,m.id).filter(s=>!doneBy(s,sp)),tst=S.settings.testStates.split(',')[1].trim(),keep=ss.map(s=>s.state);
+          const full=sum(ss,s=>s.points);ss.forEach(s=>s.state=tst);const part=openWork(sp,m);S.settings.testShare=0;const zero=openWork(sp,m);S.settings.testShare=15;
+          ss.forEach((s,i)=>s.state=keep[i]);const back=openWork(sp,m);return [Math.round(part*100)/100,Math.round(full*0.15*100)/100,zero,back===full];})()""")
+        check("a story in test counts only the set share against its developer, and in full again once it's back in progress", res[0] == res[1] and res[2] == 0 and res[3] is True, str(res))
+        res = await PY.evaluate("""(()=>{const sp=sprint(),m=S.team.find(m=>!isQA(m)),tst=S.settings.testStates.split(',')[1].trim();personStories(sp,m.id).forEach(s=>{if(!doneBy(s,sp))s.state=tst;});
+          const r=roomFor(sp).some(x=>x.m===m);tab='dash';sub.dash='today';render();const dash=document.body.innerText.includes('room for more work');sub.dash='po';render();const po=document.body.innerText.includes('Room for more work');return [r,dash,po];})()""")
+        check("someone with free time is flagged to the Scrum Master and the Product Owner", res == [True, True, True], str(res))
+        res = await PY.evaluate("""(()=>{const sp=sprint(),s=liveStories(sp).find(s=>stState(s)==='open');s.updated='2026-04-01';delete s.stateSince;s.firstSeen=sp.start;
+          const a=stateAge(s,sp,sp.end),b=workDaysBetween(sp.start,sp.end);s.stateSince=addDays(sp.end,-1);const c=stateAge(s,sp,sp.end);return [a===b,c<=1];})()""")
+        check("stale counts days in the same state within the sprint, never from an old Updated date", res == [True, True], str(res))
+        res = await PY.evaluate("""(()=>{S.settings.privacy.names=false;tab='lead';sub.lead='pods';render();const svg=document.querySelector('svg.podmap'),t=svg?svg.outerHTML:'';
+          const nm=S.teams.flatMap(t=>t.team.map(m=>m.name)).filter(n=>t.includes(n)).length;const arrows=svg?svg.querySelectorAll('path[marker-end]').length:0;return [!!svg,nm,arrows>0,!!(svg&&svg.getAttribute('aria-label'))];})()""")
+        check("the POD map draws every POD and the help between them, with no names when names are hidden", res == [True, 0, True, True], str(res))
+        res = await PY.evaluate("""(()=>{tab='lead';sub.lead='overview';render();const m=document.querySelector('.metric.t-bad,.metric.t-warn,.metric.t-ok');return m?parseFloat(getComputedStyle(m).borderLeftWidth):-1;})()""")
+        check("status tiles carry no thick coloured bar down the side", 0 <= res <= 1, str(res))
+        res = await PY.evaluate("""(()=>{const sp=sprint(),qa=S.team.filter(isQA);if(!qa.length)return 'noqa';const tst=S.settings.testStates.split(',')[1].trim();
+          liveStories(sp).filter(s=>!doneBy(s,sp)).forEach(s=>s.state=tst);const room=roomFor(sp).map(x=>x.m);const left=sum(qa,m=>capPts(sp,m,today())),q=sum(liveStories(sp).filter(inTest),s=>s.points);
+          tab='dash';sub.dash='today';render();const tile=document.querySelector('#main').innerText;return [q>left?!qa.some(m=>room.includes(m)):true];})()""")
+        check("testers aren't shown as free while the test queue is bigger than their time", res == [True] or res == "noqa", str(res))
+        res = await PY.evaluate("""(()=>{const sp=sprint(),s=liveStories(sp).find(s=>stState(s)==='open');delete s.stateSince;s.firstSeen=sp.start;s.updated=addDays(sp.end,-2);const a=stateAge(s,sp,sp.end);
+          s.updated='2026-01-01';const b=stateAge(s,sp,sp.end);return [a<=2,b===workDaysBetween(sp.start,sp.end)];})()""")
+        check("stories from before this version count from their last edit in the sprint", res == [True, True], str(res))
+
         # passphrase lock (optional, off by default)
         ctx = await b.new_context(viewport={"width": 1280, "height": 900}); L1 = await ctx.new_page(); L1.on("pageerror", lambda e: errors.append(str(e))); L1.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
         await L1.goto(APP); await L1.click("[data-act=setupDemo]")

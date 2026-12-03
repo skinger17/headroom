@@ -35,7 +35,7 @@ function deepClean(x,depth){if(depth>14)return null;if(Array.isArray(x))return x
  if(x&&typeof x==="object"){const o={};Object.keys(x).forEach(k=>{if(!BADK.has(k))o[k]=deepClean(x[k],depth+1);});return o;}return x;}
 /* one story from storage or a file, with every field typed and length-limited */
 function cleanStory(x){return {id:storyId(x.id),title:str(x.title,300),assignee:str(x.assignee,120),pid:typeof x.pid==="string"?x.pid:null,points:num(x.points,0,0,1000),unpointed:!!x.unpointed,
- state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null),blocked:!!x.blocked};}
+ state:str(x.state,80),openedBy:str(x.openedBy,120),epic:str(x.epic,160),closed:isoOr(x.closed,""),updated:isoOr(x.updated,""),created:isoOr(x.created,""),firstSeen:isoOr(x.firstSeen,null),doneSeen:isoOr(x.doneSeen,null),stateSince:isoOr(x.stateSince,null),blocked:!!x.blocked};}
 /* one sprint, validated; returns null for impossible dates so a bad record can't break the views */
 function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if(!start||!end||end<start||(parseIso(end)-parseIso(start))/864e5>400)return null;
  const att={};if(isObj(x.att))Object.keys(x.att).filter(okKey).forEach(pid=>{const row=x.att[pid];if(!isObj(row))return;const r={};Object.keys(row).forEach(d=>{const c=Object.prototype.hasOwnProperty.call(OLDCODE,row[d])?OLDCODE[row[d]]:row[d];/* older files: sick becomes not available; office, home and remote become available */if(ISO.test(d)&&typeof c==="string"&&c&&Object.prototype.hasOwnProperty.call(CODES,c))r[d]=c;});att[pid]=r;});
@@ -83,12 +83,12 @@ function cleanRules(x){const r=isObj(x)?x:{},out=Object.fromEntries(RULEDEF.map(
 function cleanSettings(x){const D=defaults().settings,s=isObj(x)?x:{},pal=isObj(s.palette)?s.palette:{};
  const ww=[...new Set(arr(s.workWeek).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];
  return {palette:Object.fromEntries(PSLOTS.map(([k])=>[k,typeof pal[k]==="string"&&HEX.test(pal[k])?pal[k].toUpperCase():PALETTES.brand[k]])),
-  focusHours:num(s.focusHours,D.focusHours,0.5,24),hoursPerPoint:num(s.hoursPerPoint,D.hoursPerPoint,0.1,100),sprintDays:Math.round(num(s.sprintDays,D.sprintDays,1,60)),
+  testShare:num(s.testShare,15,0,100),focusHours:num(s.focusHours,D.focusHours,0.5,24),hoursPerPoint:num(s.hoursPerPoint,D.hoursPerPoint,0.1,100),sprintDays:Math.round(num(s.sprintDays,D.sprintDays,1,60)),
   workWeek:ww.length?ww.sort():D.workWeek,staleDays:Math.round(num(s.staleDays,D.staleDays,1,60)),ceremonyHours:num(s.ceremonyHours,0,0,200),dateOrder:s.dateOrder==="MDY"?"MDY":"DMY",
   testStates:typeof s.testStates==="string"?str(s.testStates,1000):D.testStates,doneStates:typeof s.doneStates==="string"?str(s.doneStates,1000):D.doneStates,cancelStates:typeof s.cancelStates==="string"?str(s.cancelStates,1000):D.cancelStates,
   blockedStates:typeof s.blockedStates==="string"?str(s.blockedStates,1000):D.blockedStates,pointLabels:typeof s.pointLabels==="string"?str(s.pointLabels,1000):"",
   holidays:Array.isArray(s.holidays)?cleanHols(s.holidays):D.holidays,calendars:cleanCals(s.calendars),
-  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","estimation","privacy","features","rules"]),
+  features:cleanFeatures(s.features),rules:cleanRules(s.rules),retention:[0,6,12,24].includes(Number(s.retention))?Number(s.retention):0,...keepExtra(s,["retention","palette","focusHours","hoursPerPoint","sprintDays","workWeek","staleDays","ceremonyHours","dateOrder","testStates","doneStates","cancelStates","blockedStates","pointLabels","holidays","calendars","testShare","estimation","privacy","features","rules"]),
   estimation:s.estimation==="relative"?"relative":"hours",privacy:{...keepExtra(isObj(s.privacy)?s.privacy:{},["names"]),names:!!(isObj(s.privacy)&&s.privacy.names)}};}
 /* small stable hash (djb2) for ids of items in watched files that have none */
 /* deleted ids -> when; kept for a year, newest 5000 */
