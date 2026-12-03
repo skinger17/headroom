@@ -33,14 +33,14 @@ function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp
  r.level=live.length&&st!=="finished"?lvl:-1;r.why=why;return r;});}
 /* per company, across every live team: supply (promised vs available), spare capacity now, and reliability over the last ended sprints.
    Never velocity: points aren't comparable across teams. */
-function companyStats(){const C={},get=n=>C[n]=C[n]||{name:n,ppl:new Set(),teams:new Set(),prom:0,avail:0,spareH:0,blk:0,blkAge:0,per:[]};
+function companyStats(){const C=Object.create(null),get=n=>C[n]=C[n]||{name:n,ppl:new Set(),teams:new Set(),prom:0,avail:0,spareH:0,blk:0,blkAge:0,per:[]};
  liveTeams().forEach(T=>withTeam(T,()=>{const co=m=>(m.company||"").trim(),byId={};S.team.forEach(m=>{if(co(m))byId[m.id]=co(m);});
   const sp=liveSprint(),fh=S.settings.focusHours,tw={};
   if(sp)activeTeam().forEach(m=>{const c=co(m);if(!c)return;const x=get(c);x.ppl.add(norm(m.name));x.teams.add(T.name);const pct=pctFor(sp,m)/100;let ph=0;
    workingDays(sp).forEach(d=>{ph+=fh*pct;x.avail+=(DAYVAL[code(sp,m.id,d)]??1)*fh*pct;});x.prom+=ph;tw[c]=(tw[c]||0)+ph;
    const st=sprintStatus(sp);if(st!=="finished"){const open=sum(personStories(sp,m.id).filter(s=>stState(s)==="open"),s=>s.points);x.spareH+=Math.max(0,capHours(sp,m,st==="active"?today():null)-open/pointsPerHour());}});
   /* ratios are worked out inside each team, in that team's own points, then averaged across teams by the company's hours there */
-  const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc={};
+  const ended=!sp?[]:sprintStatus(sp)==="finished"?[sp].concat(history(sp,2)):history(sp,3),acc=Object.create(null);
   ended.forEach(e=>{const cset=e.committed?new Set(e.committed):null,wd=workingDays(e),from=wd.length>=3?wd[Math.floor(wd.length*0.8)]:null;
    liveStories(e).forEach(s=>{const c=byId[s.pid];if(!c)return;const a=acc[c]=acc[c]||{n:0,cPts:0,cDone:0,all:0,open:0,dn:0,late:0},dn=doneBy(s,e);a.n++;a.all+=s.points;if(!dn)a.open+=s.points;
     if(!cset||cset.has(s.id)){a.cPts+=s.points;if(dn)a.cDone+=s.points;}if(dn&&s.closed&&from){a.dn+=s.points;if(s.closed>=from)a.late+=s.points;}});});

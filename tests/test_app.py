@@ -677,6 +677,15 @@ async def main():
         check("names typed into free text are hidden only when names are hidden", all(res), str(res))
         res = await HR.evaluate("""(()=>{const T=S.teams[0],sp=withTeam(T,()=>liveSprint());const old=addDays(today(),-6);sp.snaps={[old]:{done:0}};sp.importedAt=parseIso(old).getTime();const R=liveTeams().map(teamStats),r=R.find(x=>x.T===T);return [r.age,leadSummary(R).all.some(a=>a.team===T.name&&/export/i.test(a.txt))];})()""")
         check("out-of-date story data becomes a leadership ask", res[0] >= 2 and res[1], str(res))
+        # deep-test regressions: names that are also JavaScript words, and wide tables on a phone
+        DT = await mk(); await DT.click("[data-act=setupDemo]")
+        res = await DT.evaluate("""(()=>{const T=S.teams[0];T.team[0].company='constructor';T.team[1].company='__proto__';liveSprint&&withTeam(T,()=>{const sp=liveSprint();sp.stories[0].epic='toString';sp.stories[1].epic='constructor';});
+          let ok=true;try{companyStats();tab='lead';for(const k of ['companies','epics','compare','risks']){sub.lead=k;render();if(/NaN|undefined/.test(document.querySelector('#main').innerText))ok=false;}tab='dash';sub.dash='po';render();if(/NaN/.test(document.querySelector('#main').innerText))ok=false;}catch(e){ok=String(e);}return ok;})()""")
+        check("companies and epics named like JavaScript words still work", res is True, str(res))
+        await DT.set_viewport_size({"width": 390, "height": 844})
+        res = await DT.evaluate("(()=>{const o=[];for(const t of ['dash','team','stories','lead','settings']){tab=t;render();if(document.documentElement.scrollWidth>innerWidth+2)o.push(t+':'+document.documentElement.scrollWidth);}return o;})()")
+        check("no tab scrolls sideways on a phone", not res, str(res))
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

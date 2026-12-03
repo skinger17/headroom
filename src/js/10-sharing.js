@@ -84,7 +84,7 @@ async function saveWatch(){try{await kvSet("watch",EXT.map(e=>({id:e.id,fh:e.fh}
 /* re-reads one watched file if it changed; errors are kept on the entry and shown, never thrown */
 async function readExt(e,force){try{const f=await e.fh.getFile();if(!force&&f.lastModified===e.lastMod&&e.teams)return false;if(f.size>MAXFILE)throw new Error("the file is over "+(MAXFILE>>20)+" MB");const txt=await f.text();if(!txt.trim())throw new Error("the file is empty, maybe still syncing");
   const raw=JSON.parse(txt),r=parseExt(raw,e.name);
-  const cnt={};arr(isObj(raw)?raw.log:[]).slice(-200).forEach(l=>{const w=isObj(l)&&typeof l.who==="string"?l.who.slice(0,80).trim():"";if(w&&w!=="Sample data"&&w!=="Someone"&&w!==me())cnt[w]=(cnt[w]||0)+1;});e.owner=(Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]||[""])[0];EXTC=null;e.teams=r.teams;e.settings=r.settings;e.lastMod=f.lastModified;e.at=Date.now();e.err="";e.need=0;return true;}
+  const cnt=Object.create(null);arr(isObj(raw)?raw.log:[]).slice(-200).forEach(l=>{const w=isObj(l)&&typeof l.who==="string"?l.who.slice(0,80).trim():"";if(w&&w!=="Sample data"&&w!=="Someone"&&w!==me())cnt[w]=(cnt[w]||0)+1;});e.owner=(Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]||[""])[0];EXTC=null;e.teams=r.teams;e.settings=r.settings;e.lastMod=f.lastModified;e.at=Date.now();e.err="";e.need=0;return true;}
  catch(err){e.err=err&&err.message?err.message:String(err);e.need=err&&err.need||0;return true;}}
 /* adds watched (read-only) files the person picks, skipping duplicates and the shared file itself */
 async function watchAdd(given){try{const list=given||await showOpenFilePicker({types:FTYPES,multiple:true});let added=0;
