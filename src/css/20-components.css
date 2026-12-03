@@ -92,4 +92,4 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
 .crumbs{color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dtab td,.dtab th{vertical-align:middle}.dtab .bcol{width:130px}
 .why{margin:6px 0;padding-left:20px}.why li{margin:3px 0}
 details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cursor:pointer;font-weight:600}.drillrep h3{margin-top:0}
-
+.podl{margin:0;padding-left:18px}.podl li{margin:2px 0;font-size:14px}.card.pod h3{margin:0 0 2px}

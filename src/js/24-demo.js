@@ -57,6 +57,9 @@ function demo(){if(S.teams.length&&!confirm("Replace your current data with samp
    if(cur){const op=x.stories.filter(st=>st.state!=="Complete");op.slice(0,v===2?4:2).forEach(st=>{st.state="Ready for testing";});}
    wd.filter(d=>d<=today()).forEach((d,k)=>{if(cur&&k===2&&v!==1)return;const live=liveStories(x);const done=sum(live.filter(st=>doneBy(st,x)&&(doneDate(st)||"9")<=d),st=>st.points),scope=sum(live.filter(st=>addedFrom(x,st)<=d),st=>st.points);
      x.snaps[d]={done,open:Math.max(0,scope-done),scope,n:live.length,test:Math.round(Math.max(0,scope-done)*Math.min(0.6,0.05+k*0.07))};});});});
+ /* people across PODs: a Platform developer gives 20% to Mobile (planned), and a Payments tester closed a Mobile story nobody planned for */
+ {const [PA,MO,PL]=S.teams,vb=PL.team.find(m=>m.name==="Vikram Bose");if(vb){vb.link=vb.id;pinPct(PL,vb);vb.pct=80;MO.team.push({id:uid(),name:vb.name,role:vb.role,company:vb.company,pct:20,aliases:[],archived:false,link:vb.id});}
+  const cur=MO.sprints[MO.sprints.length-1],st=cur&&cur.stories.find(x=>x.state==="Complete"&&x.points>=2);if(st){st.assignee="Divya Nair";st.pid=null;}}
  S.log=[{id:uid(),at:new Date(Date.now()-36e5).toISOString(),who:"Sample data",team:"Payments",text:"Sample teams loaded"}];
  S.active=S.teams[0].id;save();msg={ok:"Sample data loaded: three teams with made-up names and numbers."};tab="lead";render();}
 

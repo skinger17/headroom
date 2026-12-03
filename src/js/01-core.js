@@ -17,6 +17,7 @@
     12 leadership        cross-team stats, companies, the Leadership tab
     13 leadership-visuals  bars, sparklines, tone rules, summary, scorecard, risks
     14 drill             drill-down from a program number to teams (L2) and to stories, people or blockers (L3)
+    14 pods              PODs: who belongs where, and who gives time to other PODs (planned and actual)
     15 help              glossary and calculations
     16 views             navigation, banners, setup, Dashboard, My sprint
     17 retro             suggested retro actions and their measured effect

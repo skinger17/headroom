@@ -137,16 +137,17 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
  const R=liveTeams().map(teamStats);const withSp=R.filter(r=>r.sp);
  const tot=(f)=>sum(withSp,f);const cap=tot(r=>r.cap),planned=tot(r=>r.planned),done=tot(r=>r.done),un=tot(r=>r.sc.unPts),added=tot(r=>r.sc.aPts),com=tot(r=>r.committed);
  const cnt=l=>R.filter(r=>r.level===l).length;const sdR=R.filter(r=>r.sayDo!=null);
- h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${sum(R,r=>r.people)} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="print">Print</button></div></div>
+ h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="print">Print</button></div></div>
 ${leadKpis(R)}`;
- h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies"+(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?" ("+n+")":"";})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat([["risks","Risks across teams"]])));
+ h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies"+(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?" ("+n+")":"";})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","PODs"]]:[]).concat([["risks","Risks across teams"]])));
  if(({deps:"deps",epics:"epics",companies:"companies"})[sub.lead]&&!on(sub.lead)){sub.lead="overview";}
  if(sub.lead==="companies")h+=viewCompanies();
  if(sub.lead==="deps")h+=viewDeps();
  if(sub.lead==="epics")h+=viewEpics();
  if(sub.lead==="compare")h+=viewCompare(R);
  else if(sub.lead==="risks")h+=viewRisks(R);
- else if(!["deps","epics","companies"].includes(sub.lead)){h+=summaryCard(R)+teamCards(R);}
+ else if(sub.lead==="pods")h+=viewPods();
+ else if(!["deps","epics","companies","pods"].includes(sub.lead)){h+=summaryCard(R)+teamCards(R);}
  if(DRILL)h=`<div inert>${h}</div>`+drillPanel(R);
  return h;}
 function teamCards(R){let h=`<div class="grid teams">`;{R.forEach(r=>{const L=r.level>=0?LEVEL[r.level]:null;

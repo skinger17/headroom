@@ -55,7 +55,7 @@ MUTATE = r"""
 """
 
 VIEWS = r"""
-()=>{const out=[];const subs={dash:['today','standup','po','plan','blockers','unplanned','retro'],lead:['overview','compare','risks','deps','epics','companies'],help:['start','glossary','calc','share','faq'],trends:['overview','sources','people','spill','table']};
+()=>{const out=[];const subs={dash:['today','standup','po','plan','blockers','unplanned','retro'],lead:['overview','compare','risks','deps','epics','companies','pods'],help:['start','glossary','calc','share','faq'],trends:['overview','sources','people','spill','table']};
  const tabs=['dash','sprint','stories','team','me','trends','lead','settings','help'];
  for(const T of S.teams){S.active=T.id;
   for(const t of tabs){const ss=subs[t]||[null];for(const s of ss){tab=t;if(s)sub[t]=s;let err=null;try{render();}catch(e){err=String(e&&e.stack||e);}

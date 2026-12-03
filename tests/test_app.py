@@ -720,6 +720,22 @@ async def main():
         check("the page behind the panel can't be reached while it's open", res)
         check("the report keeps its headline tiles", rep.count('class="metric') >= 7 and "<button" not in rep)
 
+        # PODs: each team is a POD; planned and actual help across PODs
+        PD = await mk(); await PD.click("[data-act=setupDemo]"); await PD.click("nav >> text=Leadership")
+        await PD.click("[data-act=sub][data-g=lead][data-k=pods]")
+        txt = await PD.inner_text("#main")
+        names = await PD.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
+        check("the PODs tab shows how PODs are made up and who helps whom", "How the PODs are made up" in txt and "Who gives time to whom" in txt)
+        check("with names hidden, help across PODs shows roles and counts only", "from Platform gave 12 h to" in txt.replace("\n"," ") or "developer from" in txt and not any(n in txt for n in names))
+        res = await PD.evaluate("(()=>{const L=podLinks();return [podModel().people.length, L.filter(x=>x.planned).length, L.filter(x=>!x.planned&&(x.doneNow||x.done3)).length];})()")
+        check("a person in two teams counts once, with planned and unplanned help found", res == [18, 1, 1], str(res))
+        check("the Leadership header counts each person once", "18 people" in txt)
+        await PD.evaluate("S.settings.privacy.names=true;render()")
+        txt = await PD.inner_text("#main")
+        check("with names shown, people can be thanked by name", "Vikram Bose" in txt and "Unplanned help" in txt)
+        res = await PD.evaluate("(()=>{const T=S.teams[1];T.team.find(m=>m.name==='Vikram Bose').pct=90;render();return podModel().people.find(p=>p.name==='Vikram Bose').home.name;})()")
+        check("a person's home POD is where most of their time goes", res == "Mobile", str(res))
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]
