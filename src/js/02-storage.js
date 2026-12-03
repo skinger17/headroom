@@ -61,7 +61,7 @@ function keepExtra(o,known){const k=new Set(known),out={};Object.keys(o).forEach
 /* one team with its people, sprints, actions, blockers and cross-team answers validated */
 function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Object.fromEntries(FIELDS.map(([k])=>[k,Math.round(num(t.mapping.map[k],-1,-1,500))])),preset:str(t.mapping.preset,20),headers:arr(t.mapping.headers).map(h=>str(h,200))}:null;
  return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
-  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"?sid(m.link):"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link"])})),
+  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
   reserve:num(t.reserve,0,0,90),moduleVal:str(t.moduleVal,120),ignore:[...new Set(arr(t.ignore).map(x=>str(x,120)).filter(Boolean))].slice(0,500),
@@ -170,21 +170,22 @@ const STORE={ready:true,lsFull:false,idbOk:false,idbErr:"",persist:null,usage:nu
 /* tells other open tabs that a newer copy is in the database (needed when localStorage is full and its change events stop) */
 const BC=window.BroadcastChannel?new BroadcastChannel("headroom"):null;
 function lsAt(){try{return Number(localStorage.getItem(KEY+".at"))||0;}catch(e){return 0;}}
-function load(){try{const raw=localStorage.getItem(KEY);if(raw)return wrap(JSON.parse(raw));}catch(e){console.warn(e);}
+function load(){if(lockOn()){if(window.indexedDB)STORE.ready=false;return wrap(defaults());}try{const raw=localStorage.getItem(KEY);if(raw)return wrap(JSON.parse(raw));}catch(e){console.warn(e);}
  /* nothing usable here: wait for the database before drawing, so an empty screen can't overwrite it */
  if(window.indexedDB)STORE.ready=false;return wrap(defaults());}
 /* writes the newest state to IndexedDB; a write already running picks up the latest one when it finishes */
 async function idbSave(json,at){STORE.next={json,at};if(STORE.writing||!window.indexedDB)return;STORE.writing=true;
  try{/* after "Start with empty data": move the unread copy aside before the first write replaces it */
-  if(localStorage.getItem(KEY+".keepOld")){const old=await kvGet("data");if(old){await kvSet("data-old",old);STORE.hasOld=true;}localStorage.removeItem(KEY+".keepOld");}
+  if(localStorage.getItem(KEY+".keepOld")){try{const [box,plain]=await lockRaw("data");if(box!=null||plain!=null){await kvTx("readwrite",st=>{if(box!=null)st.put(box,"data-old.s");if(plain!=null)st.put(plain,"data-old");return null;});STORE.hasOld=true;}}catch(e){console.warn(e);}finally{localStorage.removeItem(KEY+".keepOld");}}
   while(STORE.next){const n=STORE.next;STORE.next=null;await kvSet("data",n);if(BC)BC.postMessage(n.at);}STORE.idbErr="";STORE.idbOk=true;}
  catch(e){STORE.idbErr=e&&e.message?e.message:String(e);if(STORE.lsFull){msg={err:"Couldn't save ("+STORE.idbErr+"). Download a backup from Settings now."};render();}}
  finally{STORE.writing=false;}}
 /* writes the state to this browser and queues a sync to the shared file; refuses if the data came from a newer version */
-function save(){MEMO=new WeakMap();if(NEWER){msg={err:"Not saved. This data comes from a newer version of Headroom; get the latest Headroom.html to make changes."};return;}if(!STORE.ready)return;scheduleSync();const json=JSON.stringify(S),at=Date.now();STORE.at=at;
- try{localStorage.setItem(KEY,json);localStorage.setItem(KEY+".at",String(at));STORE.lsFull=false;}
- catch(e){/* too big for localStorage: keep only the save time there, and the data in the database */
-  STORE.lsFull=true;try{localStorage.removeItem(KEY);localStorage.setItem(KEY+".at",String(at));}catch(x){}
-  if(!window.indexedDB)msg={err:"Couldn't save in this browser ("+e.message+"). Download a backup from Settings."};}
+/* keeps a readable copy in localStorage when it fits and the lock is off; returns the error when it doesn't fit */
+function lsPut(json,at){if(!lockOn())try{localStorage.setItem(KEY,json);localStorage.setItem(KEY+".at",String(at));STORE.lsFull=false;return null;}catch(e){STORE.lsFull=true;try{localStorage.removeItem(KEY);localStorage.setItem(KEY+".at",String(at));}catch(x){}return e;}
+ /* locked: only the save time stays here, the data is sealed in the database */
+ STORE.lsFull=true;try{localStorage.removeItem(KEY);localStorage.setItem(KEY+".at",String(at));}catch(x){}return null;}
+function save(){MEMO=new WeakMap();if(NEWER){msg={err:"Not saved. This data comes from a newer version of Headroom; get the latest Headroom.html to make changes."};return;}if(!STORE.ready)return;if(locked()){msg={err:"Not saved: Headroom is locked in this tab. Reload and enter the passphrase."};return;}scheduleSync();const json=JSON.stringify(S),at=Date.now();STORE.at=at;
+ const e=lsPut(json,at);if(e&&!window.indexedDB)msg={err:"Couldn't save in this browser ("+e.message+"). Download a backup from Settings."};
  idbSave(json,at);}
 

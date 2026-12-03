@@ -4,6 +4,7 @@
   Source map: the source lives in src/ and tools/build.py joins it into this one file. Edit src/, not
   Headroom.html. Every src/js file shares one scope, in file-name order:
     01 core              version, release notes, constants, field presets, global state
+    02 lock              optional passphrase lock: seals what is kept in the browser database
     02 storage           state shape, validation of everything loaded (clean*), migrations (wrap), save/load
     03 helpers           dates, formatting, escaping (esc), per-render caches (memo)
     04 capacity          focus hours and points per person, reserve, leave
@@ -37,6 +38,9 @@
 "use strict";
 const VERSION = "2.12.0";
 /* DATA_VERSION goes up only when the saved data's shape changes in a way older copies can't read. Each step has a migration in wrap(). */
+/* the public demo shares its web address with other pages, so it is for sample data only */
+let DEMOOK = false; /* the demo notice was dismissed in this tab */
+const DEMOHOST = /(^|\.)github\.io$/i.test(location.hostname);
 const DATA_VERSION = 6; /* 3: company, ignore list. 4: deletes remembered. 5: features, stand-ups, unknown fields kept. 6: availability only, stand-up tags, retention totals */
 const CHANGES = [
  ["2.12.0",["Every number on Leadership opens a side panel: first the teams behind it, worst first, then the stories, people or blockers behind one team's number. Esc goes back a level, and a button opens that team's own screen.","The downloaded report has the same drill-down: team lists print, and team details open in the file.","With names hidden, a team's load shows how many people are over, close to or under capacity, rather than a row per person.","New PODs view under Leadership: each team is a POD. It shows who each POD is made of, who gives time to other PODs (planned splits and actual work found in exports), and help nobody planned, so managers can thank people.","Names in the PODs view follow your privacy setting and every team's own. With names hidden, it shows counts, and roles only for groups of 3 or more.","Also add now keeps the larger half of an odd % split with the person's original team."]],

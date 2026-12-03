@@ -39,7 +39,7 @@ async function syncNow(){if(!SYNC.fh||NEWER)return;if(SYNC.busy){SYNC.again=true
 function adopt(d){const view={a:S.active,c:{}};S.teams.forEach(t=>{view.c[t.id]=t.current;});S=wrap(JSON.parse(J(d)));
  if(allTeams().some(t=>t.id===view.a))S.active=view.a;
  S.teams.forEach(t=>{t.current=view.c[t.id]&&t.sprints.find(x=>x.id===view.c[t.id])?view.c[t.id]:(t.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0]||{}).id||null;});
- {const json=J(S),at=Date.now();STORE.at=at;try{localStorage.setItem(KEY,json);localStorage.setItem(KEY+".at",String(at));STORE.lsFull=false;}catch(e){STORE.lsFull=true;try{localStorage.removeItem(KEY);localStorage.setItem(KEY+".at",String(at));}catch(x){}}idbSave(json,at);}
+ {const json=J(S),at=Date.now();STORE.at=at;lsPut(json,at);idbSave(json,at);}
  const ae=document.activeElement;if(ae&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!["checkbox","color","button","file"].includes(ae.type)))){SYNC.pending=true;renderSync();}else rerender();}
 /* starts syncing with a file handle the person picked */
 async function connect(fh,d){SYNC.fh=fh;SYNC.saved=fh;setBase(d);SYNC.state="ok";SYNC.err="";SYNC.at=Date.now();SYNC.lastMod=(await fh.getFile()).lastModified;
@@ -78,7 +78,8 @@ function idb(){if(IDBC)return IDBC;IDBC=new Promise((res,rej)=>{const timer=setT
  r.onsuccess=()=>{const d=r.result;/* let the database be deleted or upgraded from another tab */d.onversionchange=()=>{d.close();IDBC=null;};d.onclose=()=>{IDBC=null;};res(d);};r.onerror=()=>{IDBC=null;rej(r.error);};}).catch(e=>{IDBC=null;throw e;});return IDBC;}
 /* one IndexedDB transaction */
 async function kvTx(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("kv",mode);const q=fn(t.objectStore("kv"));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error("the database write was stopped"));});}
-const kvSet=(k,v)=>kvTx("readwrite",s=>s.put(v,k)),kvGet=k=>kvTx("readonly",s=>s.get(k)),kvDel=k=>kvTx("readwrite",s=>s.delete(k));
+/* values holding team data are sealed when the passphrase lock is on (02-lock.js) */
+const kvSet=(k,v)=>LOCKKEYS.has(k)?lockPut(k,v):kvTx("readwrite",s=>s.put(v,k)),kvGet=k=>LOCKKEYS.has(k)?lockGet(k):kvTx("readonly",s=>s.get(k)),kvDel=k=>kvTx("readwrite",s=>{s.delete(k+".s");return s.delete(k);});
 /* remembers the watched files across browser restarts */
 async function saveWatch(){try{await kvSet("watch",EXT.map(e=>({id:e.id,fh:e.fh})));}catch(e){console.warn(e);}}
 /* re-reads one watched file if it changed; errors are kept on the entry and shown, never thrown */

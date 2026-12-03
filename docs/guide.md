@@ -218,6 +218,8 @@ Exports from work tools can contain names and internal details. Check your organ
 
 Headroom makes no network requests, and its Content-Security-Policy blocks them: the page can only run its own script, identified by a hash, and can't load or send anything. Everything loaded from the browser, a backup or another team's file is validated and size-limited, and every value shown is escaped, so a tampered file can't run code. The downloaded leadership report contains no script at all.
 
+One gap is outside Headroom's control. In Chrome and Edge, every page opened from a file on your computer shares one storage area, so another HTML file you open from disk could read Headroom's data. Settings → "Will Headroom work here?" tells you when this applies. To close it, ask IT to host Headroom on an internal web address, or turn on the passphrase lock under Settings → Your data. With the lock on, Headroom encrypts what it keeps in the browser and asks for the passphrase each time you open it. If you forget the passphrase, the data in that browser can't be recovered, so keep a backup or a shared file. The [security fact sheet](security.md#passphrase-lock) lists what the lock covers and what it doesn't.
+
 ## Updating to a new version
 
 Your data is never stored inside `Headroom.html`. It lives in your browser's storage, or in the shared file if your team uses one. To update:

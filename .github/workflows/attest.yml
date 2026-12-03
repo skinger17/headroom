@@ -1,0 +1,43 @@
+name: attest release
+# Proves that the Headroom.html attached to a release was built from this repository's source at that tag.
+# Check a download with: gh attestation verify Headroom.html --repo skinger17/headroom
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attest, for example v2.12.0"
+        required: true
+permissions:
+  contents: read
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Headroom.html at the tag is built from src/
+        run: python3 tools/build.py --check
+      - name: The release download is the same file
+        run: |
+          mkdir -p "$RUNNER_TEMP/rel"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern Headroom.html --dir "$RUNNER_TEMP/rel"
+          cmp Headroom.html "$RUNNER_TEMP/rel/Headroom.html"
+          sha256sum Headroom.html
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+        with:
+          subject-path: Headroom.html

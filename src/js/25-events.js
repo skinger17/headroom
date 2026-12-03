@@ -1,5 +1,6 @@
 /* ---------- events ---------- */
 /* Esc in the drill-down goes up one level, then closes it */
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.id==="lockPass"){e.preventDefault();const u=document.querySelector('[data-act="unlock"]');if(u)u.click();}});
 document.addEventListener("keydown",e=>{if(!DRILL||tab!=="lead")return;
  if(e.key==="Escape"){e.preventDefault();const f=DRILL.from,k=DRILL.k;DRILL=DRILL.team?{k,from:f}:null;render();if(DRILL){const t=$("#drillH");if(t)t.focus();}else drillReturn(f);return;}
  if(e.key==="Tab"){const d=document.querySelector(".drawer");if(!d)return;const f=[...d.querySelectorAll("button,[href],[tabindex]:not([tabindex='-1'])")].filter(x=>!x.disabled);if(!f.length)return;
@@ -11,7 +12,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(
   if(al){al.tabIndex=-1;al.focus();return;}const n=k&&document.querySelector(k);if(n)n.focus();else $("#main").focus();},0);});
 /* every button: one handler, dispatched on data-act. In view-only mode only read actions run */
 function onClick(b){const a=b.dataset.act,sp=sprint();
- if(ro()&&!RO_SAFE.has(a)&&!["settings","help"].includes(tab)){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
+ if(ro()&&!RO_SAFE.has(a)&&!["unlock","lockForget"].includes(a)&&!["settings","help"].includes(tab)){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  switch(a){
  case "go":if(!TABS.some(([k])=>k===b.dataset.tab)&&b.dataset.tab!=="sprint")return;tab=b.dataset.tab;render();$("#main").focus();break;
  case "sub":if(!Object.prototype.hasOwnProperty.call(sub,b.dataset.g))return;sub[b.dataset.g]=b.dataset.k;tab=b.dataset.g;render();{const nb=document.querySelector(`[data-act="sub"][data-g="${CSS.escape(b.dataset.g)}"][data-k="${CSS.escape(b.dataset.k)}"]`);if(nb)nb.focus();}break;
@@ -23,7 +24,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
-   const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);save();msg={ok:n+" added. Now add its people."};render();$("#nm")&&$("#nm").focus();break;}
+   const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
  case "archiveTeam":{const T=activeT();if(!T||isExt(T))return;T.archived=!T.archived;logChange((T.archived?"Archived team ":"Restored team ")+T.name);if(T.archived){const nx=S.teams.find(x=>!x.archived);if(nx)S.active=nx.id;}
    msg={ok:T.archived?T.name+" is archived. Everything is kept; find it under Team and leave → Scrum teams to look back or restore it.":T.name+" is back in the header and on Leadership."};save();render();break;}
  case "shareCreate":shareCreate();break;
@@ -99,6 +100,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "resolveBlocker":case "reopenBlocker":{const x=blockersFor(activeT()).find(y=>y.id===b.dataset.id);if(x){x.status=x.status==="open"?"resolved":"open";x.resolvedAt=x.status==="resolved"?today():"";logChange((x.status==="resolved"?"Resolved: ":"Reopened: ")+x.text);save();render();}break;}
  case "helpCalc":tab="help";sub.help="calc";render();break;
  case "dismissUpdate":UPDATED=null;render();break;
+ case "demoOk":DEMOOK=true;render();break;
  case "dlBefore":{const bu=beforeUpdate();if(bu)downloadJson(bu.data,"headroom-before-"+bu.to+".json");break;}
  case "palPreset":if(!Object.prototype.hasOwnProperty.call(PALETTES,b.dataset.k))return;S.settings.palette=Object.assign({},PALETTES[b.dataset.k]);delete S.settings.palette.name;logChange("Switched colours to "+PALETTES[b.dataset.k].name);save();render();break;
  case "demo":if(SYNC.fh||SYNC.saved){msg={err:"This computer is connected to the team's shared file, so this would change everyone's data. Stop sharing first under Settings → Share with your team."};render();return;}demo();break;
@@ -147,6 +149,24 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "delTeam":deleteTeam();break;
  case "delBlocker":{const T=activeT(),x=blockersFor(T).find(y=>y.id===b.dataset.id);if(!x||!confirm("Delete this "+(x.kind==="team"?"dependency":"blocker")+"? Resolve it instead to keep it in the retro numbers."))return;tomb(x.id);T.blockers=T.blockers.filter(y=>y!==x);logChange("Deleted a blocker");save();render();break;}
  case "clearLog":if(!confirm("Clear the whole change history for every team in this data? This can't be undone."))return;tomb(...(S.log||[]).map(l=>l.id));S.log=[{id:uid(),at:new Date().toISOString(),who:me(),team:"",text:"Cleared the change history"}];save();render();break;
+ case "unlock":{const f=$("#lockPass"),p=f?f.value:"";if(!p||LOCK.busy){if(f)f.focus();return;}LOCK.busy=true;LOCK.err="";b.disabled=true;const st=$("#lockStatus");if(st)st.textContent="Opening your data…";
+   (async()=>{let ok=false;try{ok=await lockUnlock(p);}catch(e){console.warn(e);}
+    if(!ok){LOCK.busy=false;LOCK.err="That passphrase doesn't match. Check Caps Lock and try again.";render();const g=$("#lockPass");if(g)g.focus();return;}
+    try{await bootStore();}finally{LOCK.busy=false;}const m=$("#main h2,#main h1");if(m){m.tabIndex=-1;m.focus();}})();break;}
+ case "lockOn":{const a=$("#lockNew").value,c=$("#lockNew2").value;
+   if(a.length<12){msg={err:"Use a passphrase of at least 12 characters."};render();$("#lockNew").focus();return;}
+   if(a!==c){msg={err:"The two passphrases don't match."};render();$("#lockNew").focus();return;}
+   if(!confirm("Turn on the passphrase lock? If you forget the passphrase, the data in this browser can't be recovered. Download a backup first if you haven't."))return;
+   if(LOCK.busy)return;const pr=lockEnable(a);render();pr.then(()=>{logChange("Turned on the passphrase lock");save();msg={ok:"The passphrase lock is on. Other open Headroom tabs will ask for it."};render();}).catch(e=>{console.warn(e);
+    msg={err:lockOn()?"The lock is on, but not every saved copy was sealed yet ("+e.message+"). Headroom finishes this the next time it opens with the passphrase.":"Couldn't turn on the lock ("+e.message+"). Your data is unchanged."};render();});break;}
+ case "lockOff":{const p=$("#lockOffPass").value;if(!p){msg={err:"Enter the passphrase to turn off the lock."};render();$("#lockOffPass").focus();return;}
+   if(LOCK.busy||!confirm("Turn off the passphrase lock? Your data in this browser will be readable again by other pages opened from files."))return;
+   b.disabled=true;lockDisable(p).then(ok=>{if(!ok){msg={err:"That passphrase doesn't match, so the lock stays on."};render();return;}logChange("Turned off the passphrase lock");save();msg={ok:"The passphrase lock is off."};render();}).catch(e=>{console.warn(e);msg={err:"Couldn't turn off the lock ("+e.message+"). It stays on."};render();});break;}
+ case "lockNow":location.reload();break;
+ case "lockForget":if(!confirm("Erase everything Headroom keeps in this browser? This can't be undone. Backups you downloaded and shared files are not touched."))return;
+   (async()=>{try{await metaDel();}catch(e){}
+    for(const k of ["fh","watch","data","base","before","data-old"])try{await kvDel(k);}catch(e){}
+    try{Object.keys(localStorage).filter(k=>k===KEY||k.startsWith(KEY+".")).forEach(k=>localStorage.removeItem(k));}catch(e){}LOCK.key=null;location.reload();})();break;
  case "storeFresh":if(!confirm("Start with empty data? The saved copy is set aside, and you can download it later from Settings → Your data if the database works again."))return;try{localStorage.setItem(KEY+".keepOld","1");localStorage.removeItem(KEY+".at");}catch(e){}location.reload();break;
  case "dlOld":kvGet("data-old").then(o=>{if(o&&typeof o.json==="string")downloadJson(JSON.parse(o.json),"headroom-earlier-data.json");}).catch(e=>{msg={err:"Couldn't read the earlier copy: "+e.message};render();});break;
  case "delOld":if(!confirm("Delete the earlier copy that was set aside?"))return;kvDel("data-old").then(()=>{STORE.hasOld=false;msg={ok:"Earlier copy deleted."};render();}).catch(e=>{msg={err:e.message};render();});break;
@@ -186,8 +206,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
 /* removes every Headroom key in this browser's storage and the saved file links, then starts fresh */
 async function eraseAll(){let linked=null;try{linked=await kvGet("fh");}catch(e){}
  if(linked){msg={err:"This browser is linked to a shared team file (maybe in another tab). Stop sharing first under Settings → Share with your team, so erasing can't empty everyone's file."};render();return;}
+ try{await metaDel();}catch(e){}
  try{Object.keys(localStorage).filter(k=>k===KEY||k.startsWith(KEY+".")).forEach(k=>localStorage.removeItem(k));}catch(e){}
- try{await kvDel("fh");await kvDel("watch");await kvDel("data");await kvDel("base");await kvDel("before");await kvDel("data-old");}catch(e){}BEFORE=null;STORE.hasOld=false;EXT=[];EXTC=null;VIEWCUR={};importDraft=null;UPDATED=null;
+ try{await kvDel("fh");await kvDel("watch");await kvDel("data");await kvDel("base");await kvDel("before");await kvDel("data-old");}catch(e){}LOCK.key=null;BEFORE=null;STORE.hasOld=false;EXT=[];EXTC=null;VIEWCUR={};importDraft=null;UPDATED=null;
  S=wrap(defaults());save();tab="dash";msg={ok:"Everything Headroom kept in this browser is erased. Backups you downloaded and any shared file are not touched."};render();}
 /* permanent deletes: the person or team is removed everywhere in this browser's data, including their name in the change history */
 /* a name as a whole word, any spacing, any case: "Ed" matches "Ed" but not "Edited" */
@@ -285,6 +306,8 @@ function applyOther(next,at){if(!STORE.ready)return;const keep=S.active;
   /* another tab erased its data: while sharing, don't take an empty state that would then be written to everyone's file */
   if(SYNC.fh&&!next.teams.length&&S.teams.length){msg={err:"Another tab erased Headroom's data. This tab is sharing, so it kept the team's data; close the other tab."};render();return;}
   S=next;if(at)STORE.at=at;EXTC=null;if(allTeams().some(t=>t.id===keep))S.active=keep;render();}
+/* another tab turned the lock on or off: start again so this tab follows it */
+window.addEventListener("storage",e=>{if(e.key===KEY+".lock"&&e.oldValue!==e.newValue)location.reload();});
 window.addEventListener("storage",e=>{if(e.key!==KEY||e.newValue==null)return;let next;try{next=wrap(JSON.parse(e.newValue));}catch(x){return;}applyOther(next,lsAt());});
 if(BC)BC.onmessage=async e=>{const at=Number(e.data)||0;if(at<=STORE.at)return;try{const d=await kvGet("data");if(d&&typeof d.json==="string"&&(Number(d.at)||0)>STORE.at)applyOther(wrap(JSON.parse(d.json)),Number(d.at)||0);}catch(x){console.warn(x);}};
 /* when the data only fits in the database, warn before closing while a save is still being written */
@@ -299,6 +322,10 @@ function storeTxt(){const mb=n=>n>=1073741824?Math.round(n/1073741824)+" GB":n>=
  return parts.join(" ");}
 /* start-up: take the newer of the two stored copies, move old localStorage extras into the database, then connect files */
 async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck();render();initShare();initWatch();return;}
+ await lockRestoreMeta();
+ /* locked: drop any readable copy an older version left behind, and wait for the passphrase */
+ if(locked()){try{localStorage.removeItem(KEY);}catch(e){}S=wrap(defaults());STORE.ready=false;render();const f=$("#lockPass");if(f)f.focus();return;}
+ if(lockOn()){try{localStorage.removeItem(KEY);}catch(e){}try{await lockSweep();}catch(e){console.warn(e);}}
  const at0=lsAt();STORE.at=at0;
  try{const d=await kvGet("data");STORE.idbOk=true;
   /* localStorage says the data was saved but holds no copy, and the database has none either: stop rather than show an empty app */
@@ -307,7 +334,8 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
   else if(STORE.ready&&(S.teams.length||S.sprints.length)&&!(d&&(Number(d.at)||0)>=at0)){await kvSet("data",{json:JSON.stringify(S),at:at0||Date.now()});}
   for(const [ls,k] of [[KEY+".before-update","before"],[KEY+".base","base"]]){let v=null;try{v=localStorage.getItem(ls);}catch(e){}
    if(v!=null){await kvSet(k,k==="before"?JSON.parse(v):v);try{localStorage.removeItem(ls);}catch(e){}}}
-  BEFORE=(await kvGet("before"))||null;STORE.hasOld=!!(await kvGet("data-old"));}
+  /* side copies never block opening the app: a damaged one is only reported when downloaded */
+  try{BEFORE=(await kvGet("before"))||null;}catch(e){console.warn(e);BEFORE=null;}{const [ob,op]=await lockRaw("data-old");STORE.hasOld=!!(ob||op);}}
  catch(e){console.warn(e);STORE.idbErr=e&&e.message?e.message:String(e);STORE.idbOk=false;
   /* the data lives only in the database and couldn't be read: never fall through to an empty app that could save over it */
   if(!STORE.ready&&at0){$("#main").innerHTML=`<div class="card"><h2>Couldn't open your saved data</h2><p>${esc(STORE.idbErr)}. Nothing has been changed. Reload the page to try again. If it keeps happening, restore a backup or open your shared file instead.</p><div class="row"><button data-act="storeFresh" class="danger">Start with empty data instead</button></div></div>`;return;}}
