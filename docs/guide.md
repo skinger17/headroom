@@ -69,6 +69,10 @@ Stories with no points, stories bigger than half a person's sprint, stories with
 
 Dashboard → Product Owner and scope lists stories added after the sprint started, with the date they appeared and who opened them. The Product Owner approves or declines each one there, since exports carry no approval field. Approving asks what makes room for the story: nothing (the risk is accepted) or a story that moves out. Nothing is picked in advance. Straight after a decision you can undo it, and Change on a decided story puts it back up for a decision. Headroom also compares each paste with the one before, so stories removed mid-sprint and points re-estimated mid-sprint show up too.
 
+### Blocked stories from earlier sprints
+
+Dashboard → Blockers keeps a list of stories that were still blocked in the last paste before their sprint ended. Take them out of the next sprint if you like: the list keeps them. When a later export has one of them back and not blocked (or done), it moves on by itself and counts as unblocked in that sprint, even if you paste before the new sprint starts. If it comes back still blocked, it stays open. A story that never comes back can be marked Resolved or Dropped, and a cancelled one leaves the list on its own. A table shows, sprint by sprint, how many stories were blocked at the end and how many have moved on since. Paste on the sprint's last day before you clean up, so the list sees what was blocked.
+
 ### Checks before an import
 
 Before you import, Headroom checks that the export fits the sprint and team you have open. It warns when the Sprint column names another sprint (an Azure DevOps iteration path or a Jira board prefix still counts as a match), when the export date falls outside the sprint, or when fewer than half the names are on the team. If the export names another sprint you have, one button switches to it.

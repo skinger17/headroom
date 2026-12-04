@@ -4,6 +4,17 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.16.0
+
+- Blocked stories from earlier sprints, under Dashboard → Blockers: a story still blocked when its sprint ended stays on the list after you take it out of the next sprint. When a later export has it back and not blocked, it moves on by itself. Stories that never come back can be marked resolved or dropped.
+- A sprint-by-sprint table there shows how many stories were blocked at each sprint's end and how many have moved on since.
+- A stand-up nobody finished ends by itself after an hour with nothing recorded, so the next one can start cleanly.
+- Edit sprint sits next to the sprint name on the Dashboard. Leadership no longer shows team and sprint pickers that changed nothing there.
+- A calmer look: leave days are grey hatching, selected buttons are neutral, team cards colour only the number that breaks a rule, and warnings use a clear amber.
+- Paste export is the main button on the Dashboard, with Sprint summary, Excel and Print grouped beside it.
+- Chart axes end on round numbers, and chart labels stay readable on a phone.
+- Fixed: the message after an import sometimes vanished straight away.
+
 ## 2.15.0
 
 - The Dashboard views are grouped into Every day, This sprint and Sprint end, as buttons with small count badges. Product Owner and Scope changes are now one view.
