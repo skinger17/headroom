@@ -30,5 +30,8 @@ if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener
 /* small colour dots for a palette */
 function swatches(p){return PSLOTS.map(([k])=>`<span class="sw" style="background:${esc(p[k])}"></span>`).join("");}
 /* the row of sub-tab buttons for a tab */
-function subnav(g,items){return `<nav class="subnav noprint" aria-label="Views">${items.map(([k,l])=>`<button ${sub[g]===k?'aria-current="true"':""} data-act="sub" data-g="${g}" data-k="${k}">${esc(l)}</button>`).join("")}</nav>`;}
+/* sub-views as pill buttons, optionally in labelled groups: items are [key,label,badge] or ["|","Group name"]; a badge is {n,tone,say} */
+function subnav(g,items){const btn=([k,l,b])=>`<button ${sub[g]===k?'aria-current="true"':""} data-act="sub" data-g="${g}" data-k="${k}"${b&&b.say?` aria-label="${esc(l+", "+b.say)}" title="${esc(b.say)}"`:""}>${esc(l)}${b&&b.n!=null&&b.n!==""?`<span class="cnt${b.tone?" "+b.tone:""}" aria-hidden="true">${esc(String(b.n))}</span>`:""}</button>`;
+ const groups=[];let cur=null;items.forEach(x=>{if(x[0]==="|"){cur={name:x[1],items:[]};groups.push(cur);}else{if(!cur){cur={name:"",items:[]};groups.push(cur);}cur.items.push(x);}});
+ return `<nav class="subnav noprint" aria-label="Views">${groups.filter(G=>G.items.length).map(G=>`<div class="sgrp"${G.name?` role="group" aria-label="${esc(G.name)}"`:""}>${G.name?`<span class="sgl" aria-hidden="true">${esc(G.name)}</span>`:""}<div class="seg">${G.items.map(btn).join("")}</div></div>`).join("")}</nav>`;}
 

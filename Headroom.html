@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fk6a+nMx/tVuoc0rZn5HidByF/5CbJ+TG5pEOIQhN/k='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I/C3hV/2Civ2wQHQoXGnCo+W8V8X32UbSWsjjjYQrRs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -57,10 +57,26 @@ button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);col
 button:hover{border-color:var(--muted)}
 button.primary{background:var(--pri-btn,var(--pri));color:var(--on-pri);border-color:var(--pri-btn,var(--pri))}
 .row label{display:inline-flex;align-items:center;gap:4px}
-.subnav{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0 0 16px}
-.subnav button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:8px 12px;min-height:42px}
-.subnav button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--pri);font-weight:600}
-.subnav button:not([aria-current="true"]):hover{color:var(--ink)}
+.subnav{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin:6px 0 18px}
+.sgrp{display:flex;flex-direction:column;gap:5px;min-width:0}
+.sgl{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-left:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line)}
+.subnav button{border:1px solid transparent;border-radius:999px;background:none;color:var(--muted);padding:6px 14px;min-height:36px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.subnav button[aria-current="true"]{background:var(--card);color:var(--ink);font-weight:600;border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.subnav button:not([aria-current="true"]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}
+.cnt.bad{background:var(--bad-bg);color:var(--bad)}.cnt.warn{background:var(--warn-bg);color:var(--warn)}.cnt.live{background:var(--ok-bg);color:var(--ok)}
+.today-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.today-h h2{margin:0}
+.today-note{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;margin-bottom:12px;border-radius:var(--radius);background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:14px}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+.todo .tb{flex:1;min-width:0}.todo .tt{font-weight:600;font-size:15px;margin-bottom:2px}.todo li>button{flex:none;align-self:center}
+.ti{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;font-weight:700;font-size:14px;background:var(--bad-bg);color:var(--bad)}
+.todo li.op .ti{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
+.todo-empty{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--radius);background:var(--ok-bg)}.todo-empty .ti{background:var(--card);color:var(--ok)}
+.okh{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.okl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.okl li{display:flex;gap:8px;font-size:13.5px;padding:4px 0}.okl li>span{color:var(--ok);font-weight:700}
 .teams{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 /* team cards: status is the chip in the corner and the line under it, not a bar across the top */
 .tcard{border-top:1px solid var(--line)}
@@ -161,6 +177,7 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}details.l3:not([open])>*:not(summary){display:none}.drillrep{break-inside:auto}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:640px){.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.today-note{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -987,7 +1004,10 @@ if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener
 /* small colour dots for a palette */
 function swatches(p){return PSLOTS.map(([k])=>`<span class="sw" style="background:${esc(p[k])}"></span>`).join("");}
 /* the row of sub-tab buttons for a tab */
-function subnav(g,items){return `<nav class="subnav noprint" aria-label="Views">${items.map(([k,l])=>`<button ${sub[g]===k?'aria-current="true"':""} data-act="sub" data-g="${g}" data-k="${k}">${esc(l)}</button>`).join("")}</nav>`;}
+/* sub-views as pill buttons, optionally in labelled groups: items are [key,label,badge] or ["|","Group name"]; a badge is {n,tone,say} */
+function subnav(g,items){const btn=([k,l,b])=>`<button ${sub[g]===k?'aria-current="true"':""} data-act="sub" data-g="${g}" data-k="${k}"${b&&b.say?` aria-label="${esc(l+", "+b.say)}" title="${esc(b.say)}"`:""}>${esc(l)}${b&&b.n!=null&&b.n!==""?`<span class="cnt${b.tone?" "+b.tone:""}" aria-hidden="true">${esc(String(b.n))}</span>`:""}</button>`;
+ const groups=[];let cur=null;items.forEach(x=>{if(x[0]==="|"){cur={name:x[1],items:[]};groups.push(cur);}else{if(!cur){cur={name:"",items:[]};groups.push(cur);}cur.items.push(x);}});
+ return `<nav class="subnav noprint" aria-label="Views">${groups.filter(G=>G.items.length).map(G=>`<div class="sgrp"${G.name?` role="group" aria-label="${esc(G.name)}"`:""}>${G.name?`<span class="sgl" aria-hidden="true">${esc(G.name)}</span>`:""}<div class="seg">${G.items.map(btn).join("")}</div></div>`).join("")}</nav>`;}
 
 /* ---------- shared file (OneDrive, SharePoint, any synced folder) ---------- */
 /* Chrome and Edge can keep a handle to a file the user picks. Everyone points Headroom at the same file in a synced folder;
@@ -1450,7 +1470,7 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
  const cnt=l=>R.filter(r=>r.level===l).length;const sdR=R.filter(r=>r.sayDo!=null);
  h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="excel" title="A spreadsheet of every team. It follows your privacy settings">Download Excel</button><button data-act="print">Print</button></div></div>
 ${leadKpis(R)}`;
- h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies"+(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?" ("+n+")":"";})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","PODs"]]:[]).concat([["risks","Risks across teams"]])));
+ h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies",(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?{n,say:n+" open"}:null;})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","PODs"]]:[]).concat([["risks","Risks across teams"]])));
  if(({deps:"deps",epics:"epics",companies:"companies"})[sub.lead]&&!on(sub.lead)){sub.lead="overview";}
  if(sub.lead==="companies")h+=viewCompanies();
  if(sub.lead==="deps")h+=viewDeps();
@@ -1985,7 +2005,12 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="metric"><div class="l">Spare bandwidth</div><div class="v" style="color:var(--ok)">${fmt(spare)} pts</div><div class="s">${leftTxt}</div></div></div>`;
  if(ratio!=null&&allPts>capT*Math.min(1,ratio)+0.5)h+=`<div class="err">The plan is ${fmt(allPts-capT*Math.min(1,ratio))} pts above the safe commit. Based on recent sprints, expect some of it to carry over.</div>`;
  const nF=flagsOf(sp).length,scx=sp.committed?scope(sp):null;
- h+=subnav("dash",[["today","Today"]].concat(on("standup")?[["standup","Stand-up"+(suRunning(sp)?" (running)":"")]]:[]).concat([["po","Product Owner"+(()=>{const n=sp.committed?scope(sp).un.length:0;return n?" ("+n+")":"";})()],["cap","Capacity"],["scope","Scope changes"+(scx&&scx.a.length?" ("+scx.a.length+(scx.un.length?", "+scx.un.length+" unapproved":"")+")":"")],["flags","Needs attention ("+nF+")"],["burn","Burndown and burnup"],].concat(on("unplanned")?[["unplanned","Unplanned work"+(sp.interrupts&&sp.interrupts.length?" ("+fmt(interruptHours(sp))+" h)":"")]]:[]).concat([["blockers","Blockers"+(()=>{const n=blockersFor(activeT()).filter(b=>b.status==="open").length+waitingOnUs(activeT()).length;return n?" ("+n+")":"";})()],["retro","Retro"+((activeT()||{actions:[]}).actions.filter(a=>a.status!=="done").length?" ("+activeT().actions.filter(a=>a.status!=="done").length+" open)":"")],["plan","Plan next sprint"]])));
+ const nPO=sp.committed?scope(sp).un.length:0,nBl=blockersFor(activeT()).filter(b=>b.status==="open").length+waitingOnUs(activeT()).length,nRe=(activeT()||{actions:[]}).actions.filter(a=>a.status!=="done").length,uh=sp.interrupts&&sp.interrupts.length?interruptHours(sp):0;
+ h+=subnav("dash",[["|","Every day"],["today","Today"]].concat(on("standup")?[["standup","Stand-up",suRunning(sp)?{n:"Live",tone:"live",say:"running now"}:null]]:[]).concat([
+  ["blockers","Blockers",nBl?{n:nBl,tone:"bad",say:nBl+" open"}:null],["flags","Needs attention",nF?{n:nF,tone:"warn",say:nF+" to look at"}:null],
+  ["|","This sprint"],["po","Product Owner",nPO?{n:nPO,tone:"bad",say:nPO+" waiting for a decision"}:null],["cap","Capacity"],
+  ["scope","Scope changes",scx&&scx.a.length?(scx.un.length?{n:scx.un.length,tone:"bad",say:scx.a.length+" added, "+scx.un.length+" unapproved"}:{n:scx.a.length,say:scx.a.length+" added, all decided"}):null]]).concat(on("unplanned")?[["unplanned","Unplanned work",uh?{n:fmt(uh)+" h",say:fmt(uh)+" hours this sprint"}:null]]:[]).concat([["burn","Burndown and burnup"],
+  ["|","Sprint end"],["retro","Retro",nRe?{n:nRe,say:nRe+" open actions"}:null],["plan","Plan next sprint"]]));
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  const D={};if(sub.dash==="standup")D.standup=viewStandup(sp);if(sub.dash==="po")D.po=viewPO(sp);D.cap=leaveGrid(sp,false)+(on("qa")?viewRoles(sp):"")+`<div class="grid two"><div class="card"><h2>Capacity vs. allocation <span class="muted small-t">(whole sprint)</span></h2>${!team.length?'<p class="muted">Add people under Team and leave.</p>':""}`;
  rows.sort((a,b)=>(b.a/(b.c||0.01))-(a.a/(a.c||0.01))).forEach(r=>{const pct=r.c?Math.round(r.a/r.c*100):(r.a?999:0);const col=pct>100?"var(--bad-fill)":pct<70?"var(--ok-fill)":"var(--pri)";
@@ -2047,13 +2072,18 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  if(st==="active"){const over=team.filter(m=>openWork(sp,m)-capPts(sp,m,t)>0.5);
   it(!over.length,over.length?`${over.length} ${over.length===1?"person has":"people have"} more open work than time left`:"Nobody is overloaded",over.map(m=>m.name).join(", "),"cap","Capacity");
   /* someone has room for more: worth pulling in work, for the Scrum Master and Product Owner */
-  const room=roomFor(sp);if(room.length)it(false,`${room.length} ${room.length===1?"person has":"people have"} room for more work`,room.slice(0,4).map(x=>`${x.m.name}: about ${fmt(x.free)} pts free`).join(" · ")+(testShare()<1?`. Stories in test count ${Math.round(testShare()*100)}% against their developer.`:""),"cap","Capacity");
+  const room=roomFor(sp);if(room.length){it(false,`${room.length} ${room.length===1?"person has":"people have"} room for more work`,room.slice(0,4).map(x=>`${x.m.name}: about ${fmt(x.free)} pts free`).join(" · ")+(testShare()<1?`. Stories in test count ${Math.round(testShare()*100)}% against their developer.`:""),"cap","Capacity");items[items.length-1].op=true;}
   const qa=team.filter(isQA),q=sum(liveStories(sp).filter(inTest),s=>s.points),qc=sum(qa,m=>capPts(sp,m,t));if(on("qa")&&qa.length&&q)it(q<=qc+0.5,`${fmt(q)} pts waiting for or in test`,`QA has about ${fmt(qc)} pts of time left.`,"cap","Capacity");
   const left=wd.filter(d=>d>t).length;if(left<=2)it(!!sp.goalStatus,left?`${left} working day${left>1?"s":""} left: prepare the review and retro`:"Last day: review and retro",sp.goalStatus?"Goal recorded.":"Record whether the goal was met, and look at the suggested retro actions.","retro","Retro");}
  if(on("standup")&&st==="active"&&wd.includes(t)){const r=todaysStandup(sp),run=suRunning(sp),dn=r&&!run&&r.entries.length;it(!!dn,dn?`Stand-up done in ${mmss(suDur(r))} with ${r.entries.length} updates`:run?"Stand-up is running":"Run today's stand-up",dn?"":"15 minutes, story by story. Blockers raised there show up here and on Leadership.","standup","Stand-up");}
  const todo=items.filter(x=>!x.ok&&!x.info).length;
- return `<div class="card"><h2>What needs you today${todo?` <span class="chip c-bad">${todo}</span>`:""}</h2>${items.map(x=>`<div class="flag row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;padding:9px 0"><div><span aria-hidden="true" style="display:inline-block;width:18px;font-weight:700;color:${x.info?"var(--muted)":x.ok?"var(--ok)":"var(--bad)"}">${x.info?"·":x.ok?"✓":"!"}</span><b style="font-weight:${x.ok?400:600}">${esc(x.title)}</b>${x.detail?`<div class="muted small-t" style="margin-left:18px">${esc(x.detail)}</div>`:""}</div>${!x.ok||x.info?`<button class="small noprint" data-act="${x.go==="stories"||x.go==="me"?"go":"sub"}" ${x.go==="stories"||x.go==="me"?`data-tab="${x.go}"`:`data-g="dash" data-k="${x.go}"`}>${esc(x.goLabel)}</button>`:""}</div>`).join("")}
-  <p class="muted small-t" style="margin-bottom:0">${todo?"Clear these and the numbers everyone sees stay right.":"Nothing needs you right now."}</p></div>
+ const goBtn=x=>`<button class="small noprint" data-act="${x.go==="stories"||x.go==="me"?"go":"sub"}" ${x.go==="stories"||x.go==="me"?`data-tab="${x.go}"`:`data-g="dash" data-k="${x.go}"`}>${esc(x.goLabel)} <span aria-hidden="true">→</span></button>`;
+ const todoI=items.filter(x=>!x.ok&&!x.info),okI=items.filter(x=>x.ok&&!x.info),infoI=items.filter(x=>x.info);
+ return `<div class="card today"><div class="today-h"><h2>What needs you today</h2><span class="muted small-t">${todo?`${todo} to do`:"All clear"}${okI.length?` · ${okI.length} check${okI.length>1?"s":""} fine`:""}</span></div>
+  ${infoI.map(x=>`<div class="today-note"><span>${esc(x.title)}</span>${goBtn(x)}</div>`).join("")}
+  ${todoI.length?`<ul class="todo">${todoI.map(x=>`<li class="${x.op?"op":"bad"}"><span class="ti" aria-hidden="true">${x.op?"+":"!"}</span><div class="tb"><div class="tt">${esc(x.title)}</div>${x.detail?`<div class="muted small-t">${esc(x.detail)}</div>`:""}</div>${goBtn(x)}</li>`).join("")}</ul>`:`<div class="todo-empty"><span class="ti" aria-hidden="true">✓</span><div><b>Nothing needs you right now.</b><div class="muted small-t">Every check below is fine.</div></div></div>`}
+  ${okI.length?`<h3 class="okh">Checked and fine</h3><ul class="okl">${okI.map(x=>`<li><span aria-hidden="true">✓</span><div><div>${esc(x.title)}</div>${x.detail?`<div class="muted small-t">${esc(x.detail)}</div>`:""}</div></li>`).join("")}</ul>`:""}
+  ${todo?`<p class="muted small-t" style="margin:12px 0 0">Clear these and the numbers everyone sees stay right.</p>`:""}</div>
   <div class="card"><h2>Daily pastes for ${esc(sp.name)}</h2><div class="row">${wd.map((d,i)=>`<span class="chip ${pd[d]?"c-ok":d<t?"c-bad":""}" style="margin:0" title="${esc(niceDate(d))}">Day ${i+1}${pd[d]?" ✓":d<t?" missed":d===t?" (today)":""}</span>`).join("")}</div>
   <p class="muted small-t" style="margin-bottom:0">Paste the stories export once each sprint day. Headroom keeps a record per day, so the burndown, scope changes and the test queue build up without any spreadsheet.</p></div>`;}
 /* My sprint: one person's stories, load and leave, which they can mark and confirm */
