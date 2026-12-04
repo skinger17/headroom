@@ -1070,6 +1070,11 @@ async def main():
         check("a hand close doesn't hide a story blocked again later", res["z1"].endswith("waiting"), str(res))
         check("a cancelled blocked story leaves the open list", res["z2"] == "dropped", str(res))
         check("pasting the next sprint before it starts already settles returning stories", res["z3"] == "resolved", str(res))
+        mid = await X.evaluate("""(()=>{const T=S.teams.find(t=>t.name==='Synth');const d=k=>addDays(today(),k);const mk=(n,st,en,imp)=>({id:'m'+n,name:'M'+n,start:st,end:en,goal:'',att:{},events:[],stories:[{id:'Q1',title:'Q1',assignee:'',pid:null,points:2,unpointed:false,state:'Blocked',blocked:true,closed:'',updated:'',created:'',firstSeen:'',doneSeen:null}],pct:{},committed:[],importedAt:imp});
+          T.sprints=[mk(1,d(-40),d(-27),new Date(Date.parse(d(-27))).toISOString()),mk(2,d(-26),d(-13),new Date(Date.parse(d(-13))).toISOString())];
+          T.blockClose={Q1:{status:'resolved',at:new Date(Date.parse(d(-20))).toISOString(),by:'x'}};MEMO=new WeakMap();const st=blockedRegister(T).items.find(e=>e.id==='Q1').status;
+          T.blockClose={Q1:{status:'resolved',at:new Date(Date.parse(d(-5))).toISOString(),by:'x'}};MEMO=new WeakMap();return st+','+blockedRegister(T).items.find(e=>e.id==='Q1').status})()""")
+        check("a close mid-sprint gives way when that sprint ends with the story still blocked", mid == "waiting,closed", mid)
         await X.evaluate("S.teams=S.teams.filter(t=>t.name!=='Synth');S.active=S.teams[0].id;render()")
         # a stand-up that ended on idle can be started again
         await X.evaluate("(()=>{const sp=sprint();sp.standups=(sp.standups||[]).filter(r=>r.date!==today());sp.standups.push({id:'su-'+today(),date:today(),start:new Date(Date.now()-3*36e5).toISOString(),end:'',mode:'person',entries:[]});tab='dash';sub.dash='standup';render()})()")

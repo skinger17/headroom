@@ -15,8 +15,8 @@ function blockedRegister(T){T=T||activeT();if(!T)return {items:[],bySprint:[]};
      const x=isOpen(e)?e:{id:s.id,title:s.title,points:s.points,firstSp:sp,blockedIn:[]};if(x!==e)all.push(x);
      x.since=sp;x.lastSp=sp;x.status="waiting";x.title=s.title||x.title;x.points=s.points;if(!x.blockedIn.includes(sp))x.blockedIn.push(sp);reg.set(s.id,x);row.blocked.push(x);}});
    if(fin||row.resolvedHere.length)bySprint.push(row);});
-  /* closed by hand: it holds unless the story was blocked again after the close */
-  reg.forEach(e=>{const c=close[e.id];if(!c||!isOpen(e))return;const cd=c.at&&!isNaN(Date.parse(c.at))?iso(new Date(c.at)):"";if(cd&&(e.since.start>cd||(e.status==="back"&&e.lastSp.start>cd)))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
+  /* closed by hand: it holds unless a paste after the close still had it blocked */
+  reg.forEach(e=>{const c=close[e.id];if(!c||!isOpen(e))return;const ct=Date.parse(c.at||"");const later=sp=>{const t=Date.parse(sp.importedAt||"");return isNaN(t)?sp.end>iso(new Date(ct)):t>ct;};if(!isNaN(ct)&&(later(e.since)||(e.status==="back"&&later(e.lastSp))))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
   return {items:all,bySprint};}));}
 let BLKSHOW=25;
 function blockedOpen(T){return blockedRegister(T).items.filter(e=>e.status==="waiting"||e.status==="back");}

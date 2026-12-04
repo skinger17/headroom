@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Lth5+WS+XhB140D4m6urxyB1zqjim+P26o9bnX7SykY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QCEXaf7jo51cusclk9/TOFD9ej9oydY2vKoYcw/cBm0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -3374,8 +3374,8 @@ function blockedRegister(T){T=T||activeT();if(!T)return {items:[],bySprint:[]};
      const x=isOpen(e)?e:{id:s.id,title:s.title,points:s.points,firstSp:sp,blockedIn:[]};if(x!==e)all.push(x);
      x.since=sp;x.lastSp=sp;x.status="waiting";x.title=s.title||x.title;x.points=s.points;if(!x.blockedIn.includes(sp))x.blockedIn.push(sp);reg.set(s.id,x);row.blocked.push(x);}});
    if(fin||row.resolvedHere.length)bySprint.push(row);});
-  /* closed by hand: it holds unless the story was blocked again after the close */
-  reg.forEach(e=>{const c=close[e.id];if(!c||!isOpen(e))return;const cd=c.at&&!isNaN(Date.parse(c.at))?iso(new Date(c.at)):"";if(cd&&(e.since.start>cd||(e.status==="back"&&e.lastSp.start>cd)))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
+  /* closed by hand: it holds unless a paste after the close still had it blocked */
+  reg.forEach(e=>{const c=close[e.id];if(!c||!isOpen(e))return;const ct=Date.parse(c.at||"");const later=sp=>{const t=Date.parse(sp.importedAt||"");return isNaN(t)?sp.end>iso(new Date(ct)):t>ct;};if(!isNaN(ct)&&(later(e.since)||(e.status==="back"&&later(e.lastSp))))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
   return {items:all,bySprint};}));}
 let BLKSHOW=25;
 function blockedOpen(T){return blockedRegister(T).items.filter(e=>e.status==="waiting"||e.status==="back");}
