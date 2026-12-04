@@ -13,7 +13,7 @@ function suLastAct(r){return [r.start].concat((r.entries||[]).map(e=>e.at)).filt
 function suEndTime(r){if(r.end)return r.end;if(r.date<today()||Date.now()-Date.parse(suLastAct(r))>=SU_IDLE)return suLastAct(r);return "";}
 function suDur(r){const e=suEndTime(r);return e?Math.max(0,Date.parse(e)-Date.parse(r.start)):0;}
 /* today's record: the running one if any, else the latest */
-function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!x.end)||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
+function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!suEndTime(x))||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* a record counts as running only on its own day and from a sensible start time */
 function suRunning(sp){const r=todaysStandup(sp);return r&&!suEndTime(r)?r:null;}
 /* everyone who presses Start on the same day joins the same record, so shared files merge them into one */

@@ -5,7 +5,7 @@ function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;con
  const n=labels.length,x=i=>L+(n<=1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/maxY);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
- const step=Math.ceil(n/8);labels.forEach((l,i)=>{if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&n>1?"end":i===0?"start":"middle"}">${esc(l)}</text>`;});
+ const step=Math.ceil(n/8);labels.forEach((l,i)=>{if((i%step===0&&(n-1-i>=step||i===n-1))||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&n>1?"end":i===0?"start":"middle"}">${esc(l)}</text>`;});
  if(opts.todayIdx!=null&&opts.todayIdx>=0)g+=`<line x1="${x(opts.todayIdx)}" x2="${x(opts.todayIdx)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;
  series.forEach(s=>{let d="";s.pts.forEach((v,i)=>{if(v==null)return;d+=(d?"L":"M")+x(i)+","+y(v);});
   g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.dash?1.5:2.5}" ${s.dash?'stroke-dasharray="5 4"':""}/>`;

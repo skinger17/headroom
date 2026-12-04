@@ -4,7 +4,7 @@ function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.arc
  const sel=$("#sprintSel");const sps=S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1);
  sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;
  /* Leadership always shows every team's current sprint, so the pickers would change nothing there */
- const L=tab==="lead";["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
+ const L=tab==="lead"&&(on("multiTeam")||EXT.length>0);["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
 /* messages, update notes and warnings shown above every view */
 function banner(){let pre="";
  if(DEMOHOST&&!DEMOOK)pre+=`<div class="note keep" role="status"><b>This is the public demo.</b> Other pages on this web address can read what you enter, so use sample data only. For real teams, <a href="${REPO}/releases/latest" target="_blank" rel="noopener noreferrer">download Headroom.html</a> or ask IT to host it on an internal web address. <button class="small" data-act="demoOk">Got it</button></div>`;

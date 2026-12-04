@@ -1048,6 +1048,39 @@ async def main():
         check("chart axes end on round numbers", await Wb.evaluate("[77,107,67,74,132].map(niceMax).join()==='80,120,80,80,160'"))
         await Wb.close()
 
+        # 2.16 review fixes
+        X = await page(b, errors); await X.click("[data-act=setupDemo]")
+        await X.evaluate("S.active=S.teams.find(t=>t.name==='Payments').id;render()")
+        bid = await X.evaluate("blockedRegister().items.find(e=>e.status==='back').id")
+        await X.evaluate(f"(()=>{{activeT().blockClose={{'{bid}':{{status:'resolved',at:new Date().toISOString(),by:'me'}}}};save();}})()")
+        await X.reload(); await X.wait_for_timeout(600)
+        check("a hand close keeps its time and holds after a reload", await X.evaluate(f"(()=>{{const c=activeT().blockClose['{bid}'];return c.at.length>10&&blockedRegister().items.find(e=>e.id==='{bid}').status==='closed'}})()"))
+        # synthetic team: blocked, closed by hand, blocked again at a later sprint's end
+        res = await X.evaluate("""(()=>{const T=newTeam('Synth');S.teams.push(T);S.active=T.id;const mk=(n,st,en)=>({id:'sp'+n,name:'S'+n,start:st,end:en,goal:'',att:{},events:[],stories:[],pct:{},committed:[]});
+          const d=k=>addDays(today(),k);const A=mk(1,d(-60),d(-47)),B=mk(2,d(-46),d(-33)),C=mk(3,d(-32),d(-19)),U=mk(4,d(5),d(18));
+          const st=(id,state,bl)=>({id,title:id,assignee:'',pid:null,points:3,unpointed:false,state,blocked:!!bl,closed:'',updated:'',created:'',firstSeen:'',doneSeen:null});
+          A.stories=[st('Z1','Blocked',1),st('Z2','Blocked',1),st('Z3','Blocked',1)];
+          B.stories=[st('Z1','Work in progress'),st('Z2','Cancelled')];
+          C.stories=[st('Z1','Blocked',1)];
+          U.stories=[st('Z3','Ready')];
+          T.sprints=[A,B,C,U];T.current='sp3';T.blockClose={Z1:{status:'resolved',at:new Date(Date.parse(d(-40))).toISOString(),by:'x'}};
+          MEMO=new WeakMap();const R=blockedRegister(T);const z1=R.items.filter(e=>e.id==='Z1');
+          return {z1:z1.map(e=>e.status).join(','),z2:R.items.find(e=>e.id==='Z2').status,z3:R.items.find(e=>e.id==='Z3').status,firstSince:z1[0].firstSp.name}})()""")
+        check("a story blocked again after resolving is a new entry; the old one stays resolved", res["z1"] == "resolved,waiting", str(res))
+        check("a hand close doesn't hide a story blocked again later", res["z1"].endswith("waiting"), str(res))
+        check("a cancelled blocked story leaves the open list", res["z2"] == "dropped", str(res))
+        check("pasting the next sprint before it starts already settles returning stories", res["z3"] == "resolved", str(res))
+        await X.evaluate("S.teams=S.teams.filter(t=>t.name!=='Synth');S.active=S.teams[0].id;render()")
+        # a stand-up that ended on idle can be started again
+        await X.evaluate("(()=>{const sp=sprint();sp.standups=(sp.standups||[]).filter(r=>r.date!==today());sp.standups.push({id:'su-'+today(),date:today(),start:new Date(Date.now()-3*36e5).toISOString(),end:'',mode:'person',entries:[]});tab='dash';sub.dash='standup';render()})()")
+        if await X.locator("[data-act=suStart]").count():
+            await X.click("[data-act=suStart]")
+            check("a new stand-up starts after one ended on idle", await X.evaluate("!!suRunning(sprint())&&suRunning(sprint()).id!=='su-'+today()"))
+        # pickers when Leadership is switched off
+        await X.evaluate("S.settings.features=Object.assign({},S.settings.features,{multiTeam:false});tab='lead';render()")
+        check("with Leadership off, the pickers still show on the Dashboard it falls back to", await X.evaluate("tab==='dash'&&!document.querySelector('#sprintSel').hidden"))
+        await X.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

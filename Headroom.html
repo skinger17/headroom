@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YQUqYuXNmWo85dtv7lSJTKpqjxM0s8oJ1QJL7nkDEnI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p60aIIM5+y3AVcT+NBiMNIbGiSSNivarrqdRhJZIfA4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -532,7 +532,7 @@ function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Objec
   team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
-  blockClose:isObj(t.blockClose)?Object.fromEntries(Object.keys(t.blockClose).filter(k=>k.length<=80&&okKey(k)&&isObj(t.blockClose[k])).slice(0,2000).map(k=>{const c=t.blockClose[k];return [k,{status:c.status==="dropped"?"dropped":"resolved",at:isoOr(c.at,""),by:str(c.by,80)}];})):{},
+  blockClose:isObj(t.blockClose)?Object.fromEntries(Object.keys(t.blockClose).filter(k=>k.length<=80&&okKey(k)&&isObj(t.blockClose[k])).slice(0,2000).map(k=>{const c=t.blockClose[k];return [k,{status:c.status==="dropped"?"dropped":"resolved",at:typeof c.at==="string"&&c.at.length<=40&&!isNaN(Date.parse(c.at))?new Date(c.at).toISOString():"",by:str(c.by,80)}];})):{},
   reserve:num(t.reserve,0,0,90),moduleVal:str(t.moduleVal,120),ignore:[...new Set(arr(t.ignore).map(x=>str(x,120)).filter(Boolean))].slice(0,500),
   answers:isObj(t.answers)?Object.fromEntries(Object.keys(t.answers).filter(k=>/^[\w.:-]{1,80}$/.test(k)&&okKey(k)&&isObj(t.answers[k])).map(k=>{const a=t.answers[k];return [k,{accept:["accepted","declined"].includes(a.accept)?a.accept:"",promised:isoOr(a.promised,""),reply:str(a.reply,300),respondedBy:str(a.respondedBy,80)}];})):{},
   blockers:arr(t.blockers).filter(isObj).map(b=>({id:sid(b.id),kind:["impediment","team","outside"].includes(b.kind)?b.kind:"impediment",text:str(b.text,400),story:str(b.story,80),onTeam:str(b.onTeam,60),onText:str(b.onText,120),owner:str(b.owner,60),raised:isoOr(b.raised,""),due:isoOr(b.due,""),status:b.status==="resolved"?"resolved":"open",resolvedAt:isoOr(b.resolvedAt,""),by:str(b.by,80),accept:["accepted","declined"].includes(b.accept)?b.accept:"",promised:isoOr(b.promised,""),reply:str(b.reply,300),respondedBy:str(b.respondedBy,80),notes:str(b.notes,500)}))};}
@@ -987,7 +987,7 @@ function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;con
  const n=labels.length,x=i=>L+(n<=1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/maxY);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
- const step=Math.ceil(n/8);labels.forEach((l,i)=>{if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&n>1?"end":i===0?"start":"middle"}">${esc(l)}</text>`;});
+ const step=Math.ceil(n/8);labels.forEach((l,i)=>{if((i%step===0&&(n-1-i>=step||i===n-1))||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&n>1?"end":i===0?"start":"middle"}">${esc(l)}</text>`;});
  if(opts.todayIdx!=null&&opts.todayIdx>=0)g+=`<line x1="${x(opts.todayIdx)}" x2="${x(opts.todayIdx)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="2 3"/>`;
  series.forEach(s=>{let d="";s.pts.forEach((v,i)=>{if(v==null)return;d+=(d?"L":"M")+x(i)+","+y(v);});
   g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.dash?1.5:2.5}" ${s.dash?'stroke-dasharray="5 4"':""}/>`;
@@ -1971,7 +1971,7 @@ function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.arc
  const sel=$("#sprintSel");const sps=S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1);
  sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;
  /* Leadership always shows every team's current sprint, so the pickers would change nothing there */
- const L=tab==="lead";["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
+ const L=tab==="lead"&&(on("multiTeam")||EXT.length>0);["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
 /* messages, update notes and warnings shown above every view */
 function banner(){let pre="";
  if(DEMOHOST&&!DEMOOK)pre+=`<div class="note keep" role="status"><b>This is the public demo.</b> Other pages on this web address can read what you enter, so use sample data only. For real teams, <a href="${REPO}/releases/latest" target="_blank" rel="noopener noreferrer">download Headroom.html</a> or ask IT to host it on an internal web address. <button class="small" data-act="demoOk">Got it</button></div>`;
@@ -2809,7 +2809,7 @@ function suLastAct(r){return [r.start].concat((r.entries||[]).map(e=>e.at)).filt
 function suEndTime(r){if(r.end)return r.end;if(r.date<today()||Date.now()-Date.parse(suLastAct(r))>=SU_IDLE)return suLastAct(r);return "";}
 function suDur(r){const e=suEndTime(r);return e?Math.max(0,Date.parse(e)-Date.parse(r.start)):0;}
 /* today's record: the running one if any, else the latest */
-function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!x.end)||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
+function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!suEndTime(x))||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* a record counts as running only on its own day and from a sensible start time */
 function suRunning(sp){const r=todaysStandup(sp);return r&&!suEndTime(r)?r:null;}
 /* everyone who presses Start on the same day joins the same record, so shared files merge them into one */
@@ -3180,8 +3180,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team."+((msg&&msg.extra)||"")+" Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "apprReopen":{if(!sp)return;const id=b.dataset.id,a=sp.approvals&&sp.approvals[id];if(!a)return;PODONE=null;sp.approvals[id]={status:"",note:a.note||"",by:me(),at:new Date().toISOString()};logChange("Reopened the decision on "+id);save();sub.dash="po";render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();}break;}
  case "editSprint":tab="sprint";render();{const e=$("#en");if(e){e.scrollIntoView({block:"center"});e.focus();}}break;
- case "blockClose":{const T=activeT(),id=b.dataset.id;if(!T||!id||!okKey(id))return;T.blockClose=T.blockClose||{};T.blockClose[id]={status:b.dataset.k==="dropped"?"dropped":"resolved",at:new Date().toISOString(),by:me()};logChange((b.dataset.k==="dropped"?"Dropped ":"Marked resolved: ")+id+" from the blocked list");save();msg={ok:id+(b.dataset.k==="dropped"?" is off the blocked list.":" is marked resolved.")};render();break;}
- case "blockReopen":{const T=activeT(),id=b.dataset.id;if(!T||!T.blockClose||!T.blockClose[id])return;delete T.blockClose[id];logChange("Put "+id+" back on the blocked list");save();render();break;}
+ case "blockClose":{const T=activeT(),id=b.dataset.id;if(!T||!id||!okKey(id))return;T.blockClose=T.blockClose||{};T.blockClose[id]={status:b.dataset.k==="dropped"?"dropped":"resolved",at:new Date().toISOString(),by:me()};logChange((b.dataset.k==="dropped"?"Dropped ":"Marked resolved: ")+id+" from the blocked list");save();msg={ok:id+(b.dataset.k==="dropped"?" is off the blocked list.":" is marked resolved.")};render();{const n=document.querySelector("[data-act=blockClose]")||[...document.querySelectorAll("#main h2")].find(h=>h.textContent.startsWith("Blocked stories"));if(n){if(n.tagName==="H2")n.tabIndex=-1;n.focus();}}break;}
+ case "blkMore":BLKSHOW=1e4;render();break;
+ case "blockReopen":{const T=activeT(),id=b.dataset.id;if(!T||!T.blockClose||!T.blockClose[id])return;delete T.blockClose[id];logChange("Put "+id+" back on the blocked list");save();render();{const n=[...document.querySelectorAll("[data-act=blockClose]")].find(x=>x.dataset.id===id);if(n)n.focus();}break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
@@ -3360,19 +3361,22 @@ S=load();S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="l
    back and not blocked (or done) = resolved in that sprint; back and blocked = still blocked.
    A story that never comes back can be closed by hand as resolved or dropped. Built from the sprints' own stories, so nothing extra is stored but the hand closes. */
 function blockedRegister(T){T=T||activeT();if(!T)return {items:[],bySprint:[]};
- return withTeam(T,()=>memo("blkreg",T.id,()=>{const t=today(),sps=sortedSprints().filter(x=>x.start<=t&&(x.stories||[]).length),reg=new Map(),bySprint=[];
-  const close=T.blockClose||{};
-  sps.forEach(sp=>{const fin=sprintStatus(sp)==="finished",row={sp,blocked:[],resolvedHere:[]};
-   liveStories(sp).forEach(s=>{const e=reg.get(s.id),b=isBlocked(s);
-    if(e&&e.since!==sp){/* a story from the list shows up again */
-     if(b){e.status="back";e.lastSp=sp;}
-     else if(e.status!=="resolved"){e.status="resolved";e.resolvedSp=sp;e.done=stState(s)==="done";row.resolvedHere.push(e);}}
-    if(b&&fin){const x=e&&e.status!=="resolved"?e:{id:s.id,title:s.title,points:s.points,firstSp:sp,blockedIn:[]};
-     x.since=sp;x.lastSp=sp;x.status="waiting";x.title=s.title||x.title;x.points=s.points;x.resolvedSp=null;if(!x.blockedIn.includes(sp))x.blockedIn.push(sp);reg.set(s.id,x);row.blocked.push(x);}});
+ return withTeam(T,()=>memo("blkreg",T.id,()=>{const t=today(),sps=sortedSprints().filter(x=>(x.stories||[]).length),reg=new Map(),all=[],bySprint=[],close=T.blockClose||{};
+  const isOpen=e=>e&&(e.status==="waiting"||e.status==="back");
+  sps.forEach(sp=>{const st=sprintStatus(sp),fin=st==="finished",row={sp,blocked:[],resolvedHere:[]};
+   (sp.stories||[]).forEach(s=>{const e=reg.get(s.id),b=isBlocked(s),gone=stState(s)==="cancel";
+    if(isOpen(e)&&e.since!==sp){/* a story from the list shows up again, also in a sprint that hasn't started yet */
+     if(gone){e.status="dropped";e.closed={auto:true};}
+     else if(b){if(st!=="upcoming"){e.status="back";e.lastSp=sp;}}
+     else{e.status="resolved";e.resolvedSp=sp;e.done=stState(s)==="done";row.resolvedHere.push(e);}}
+    if(b&&fin&&!gone){/* blocked when its sprint ended: a fresh entry unless it is still open from before */
+     const x=isOpen(e)?e:{id:s.id,title:s.title,points:s.points,firstSp:sp,blockedIn:[]};if(x!==e)all.push(x);
+     x.since=sp;x.lastSp=sp;x.status="waiting";x.title=s.title||x.title;x.points=s.points;if(!x.blockedIn.includes(sp))x.blockedIn.push(sp);reg.set(s.id,x);row.blocked.push(x);}});
    if(fin||row.resolvedHere.length)bySprint.push(row);});
-  /* closed by hand, unless it came back blocked after the close */
-  reg.forEach(e=>{const c=close[e.id];if(!c||e.status==="resolved")return;if(e.status==="back"&&e.lastSp.start>(c.at||"").slice(0,10))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
-  return {items:[...reg.values()],bySprint};}));}
+  /* closed by hand: it holds unless the story was blocked again after the close */
+  reg.forEach(e=>{const c=close[e.id];if(!c||!isOpen(e))return;const cd=(c.at||"").slice(0,10);if(cd&&(e.since.start>cd||(e.status==="back"&&e.lastSp.start>cd)))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
+  return {items:all,bySprint};}));}
+let BLKSHOW=25;
 function blockedOpen(T){return blockedRegister(T).items.filter(e=>e.status==="waiting"||e.status==="back");}
 /* the card on Dashboard → Blockers */
 function viewCarried(){const T=activeT();if(!T)return "";const R=blockedRegister(T);if(!R.items.length)return "";
@@ -3381,10 +3385,10 @@ function viewCarried(){const T=activeT();if(!T)return "";const R=blockedRegister
  const n=e=>e.blockedIn.length,where=e=>e.status==="back"?`back in ${esc(e.lastSp.name)}, still blocked`:`not in a sprint since ${esc(e.lastSp.name)}`;
  let h=`<div class="card"><h2>Blocked stories from earlier sprints ${open.length?`<span class="chip c-warn">${open.length} open</span>`:""}</h2>
   <p class="muted small-t">Stories still blocked when their sprint ended. Take them out of the new sprint as you like: when one comes back in a later export and isn't blocked, it moves to resolved by itself.</p>`;
- h+=open.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Blocked since</th><th>Now</th><th></th></tr></thead><tbody>${open.map(e=>`<tr><td><b>${esc(e.id)}</b> ${esc(e.title)}</td><td>${fmt(e.points)}</td><td>${esc(e.firstSp.name)}${n(e)>1?` <span class="muted small-t">· blocked at the end of ${n(e)} sprints</span>`:""}</td><td class="small-t">${where(e)}</td>
-   <td>${ro()?"":`<div class="row" style="flex-wrap:nowrap"><button class="small" data-act="blockClose" data-k="resolved" data-id="${esc(e.id)}" aria-label="Mark ${esc(e.id)} resolved outside a sprint">Resolved</button><button class="small" data-act="blockClose" data-k="dropped" data-id="${esc(e.id)}" aria-label="Drop ${esc(e.id)} from the list">Drop</button></div>`}</td></tr>`).join("")}</tbody></table></div>`
+ h+=open.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Blocked since</th><th>Now</th><th></th></tr></thead><tbody>${open.slice(0,BLKSHOW).map(e=>`<tr><td><b>${esc(e.id)}</b> ${esc(e.title)}</td><td>${fmt(e.points)}</td><td>${esc(e.firstSp.name)}${n(e)>1?` <span class="muted small-t">· blocked at the end of ${n(e)} sprints</span>`:""}</td><td class="small-t">${where(e)}</td>
+   <td>${ro()?"":`<div class="row" style="flex-wrap:nowrap"><button class="small" data-act="blockClose" data-k="resolved" data-id="${esc(e.id)}" aria-label="Mark ${esc(e.id)} resolved outside a sprint">Resolved</button><button class="small" data-act="blockClose" data-k="dropped" data-id="${esc(e.id)}" aria-label="Drop ${esc(e.id)} from the list">Drop</button></div>`}</td></tr>`).join("")}</tbody></table></div>${open.length>BLKSHOW?`<p class="small-t">${open.length-BLKSHOW} more, oldest first above. <button class="small" data-act="blkMore">Show all ${open.length}</button></p>`:""}`
   :`<p style="margin:0">None open. Every story blocked at the end of a sprint has since moved on.</p>`;
- if(done.length)h+=`<h3>Moved on</h3>${done.map(e=>`<div class="flag"><span class="chip ${e.status==="dropped"?"":"c-ok"}" style="margin:0 6px 0 0">${e.status==="resolved"?(e.done?"Done":"Unblocked"):e.status==="dropped"?"Dropped":"Resolved"}</span><b>${esc(e.id)}</b> ${esc(e.title)} <span class="muted small-t">· ${e.status==="resolved"?"in "+esc(e.resolvedSp.name):e.closed&&e.closed.at?"marked "+esc(niceDate(e.closed.at.slice(0,10))):""} · blocked since ${esc(e.firstSp.name)}</span>${e.closed&&!ro()?` <button class="small" data-act="blockReopen" data-id="${esc(e.id)}">Reopen</button>`:""}</div>`).join("")}`;
+ if(done.length)h+=`<h3>Moved on</h3>${done.map(e=>`<div class="flag"><span class="chip ${e.status==="dropped"?"":"c-ok"}" style="margin:0 6px 0 0">${e.status==="resolved"?(e.done?"Done":"Unblocked"):e.status==="dropped"?(e.closed&&e.closed.auto?"Cancelled":"Dropped"):"Resolved"}</span><b>${esc(e.id)}</b> ${esc(e.title)} <span class="muted small-t">· ${e.status==="resolved"?"in "+esc(e.resolvedSp.name):e.closed&&e.closed.at?"marked "+esc(niceDate(e.closed.at.slice(0,10))):""} · blocked since ${esc(e.firstSp.name)}</span>${e.closed&&!e.closed.auto&&!ro()?` <button class="small" data-act="blockReopen" data-id="${esc(e.id)}" aria-label="Put ${esc(e.id)} back on the blocked list">Reopen</button>`:""}</div>`).join("")}`;
  const rows=R.bySprint.slice(-6);
  if(rows.length)h+=`<h3>Sprint by sprint</h3><div class="scroll"><table><thead><tr><th>Sprint</th><th>Blocked at the end</th><th>Of those, moved on since</th><th>Unblocked in this sprint</th></tr></thead><tbody>${rows.map(r=>{const moved=r.blocked.filter(e=>e.status!=="waiting"&&e.status!=="back").length;const run=sprintStatus(r.sp)!=="finished";return `<tr><td>${esc(r.sp.name)}</td><td>${run?'<span class="muted">still running</span>':r.blocked.length+(r.blocked.length?` <span class="muted small-t">(${fmt(sum(r.blocked,e=>e.points))} pts)</span>`:"")}</td><td>${r.blocked.length?moved+" of "+r.blocked.length:"–"}</td><td>${r.resolvedHere.length}</td></tr>`;}).join("")}</tbody></table></div>`;
  return h+`</div>`;}
