@@ -1,5 +1,7 @@
 /* ---------- charts ---------- */
-function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=Math.max(opts.max||1,...series.flatMap(s=>s.pts.filter(v=>v!=null)));
+/* a round top for an axis, so the ticks read 0, 40, 80 rather than 0, 38.5, 77 */
+function niceMax(m){if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return ([1,1.2,1.6,2,3,4,5,6,8,10].find(x=>f<=x+1e-9)||10)*p;}
+function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=niceMax(Math.max(opts.max||1,...series.flatMap(s=>s.pts.filter(v=>v!=null))));
  const n=labels.length,x=i=>L+(n<=1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/maxY);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
@@ -10,7 +12,7 @@ function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;con
   const li=s.pts.map((v,i)=>v==null?-1:i).filter(i=>i>=0).pop();if(li!=null&&!s.dash)g+=`<circle cx="${x(li)}" cy="${y(s.pts[li])}" r="3.5" fill="${s.color}"/>`;});
  g+="</svg>";g+=`<div class="legend">${series.map(s=>`<span style="--c:${s.color}">${esc(s.name)}</span>`).join("")}</div>`;return g;}
 /* grouped bar chart as inline SVG; labels and names are escaped */
-function barChart(groups,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=Math.max(opts.max||1,...groups.flatMap(g=>g.vals));const n=labels.length,bw=(W-L-R)/Math.max(n,1),k=groups.length;
+function barChart(groups,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=niceMax(Math.max(opts.max||1,...groups.flatMap(g=>g.vals)));const n=labels.length,bw=(W-L-R)/Math.max(n,1),k=groups.length;
  const y=v=>T+(H-T-B)*(1-v/maxY);let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
  labels.forEach((l,i)=>{groups.forEach((gr,j)=>{const w=bw*0.7/k,x0=L+i*bw+bw*0.15+j*w,v=gr.vals[i]||0;g+=`<rect x="${x0}" y="${y(v)}" width="${w-2}" height="${H-B-y(v)}" fill="${gr.color}" rx="2"><title>${esc(gr.name+": "+fmt(v))}</title></rect>`;});

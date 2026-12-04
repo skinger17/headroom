@@ -7,12 +7,15 @@ const SU_TAG={ok:"On track",same:"Same as yesterday",test:"Moving to test",done:
 let SU={mode:"person",who:null,personStart:0};
 function standupsOf(sp){return (sp&&sp.standups)||[];}
 /* when a stand-up ended: its end, or for one left open on an earlier day, its last update */
-function suEndTime(r){if(r.end)return r.end;if(r.date<today()){const l=r.entries.map(e=>e.at).filter(Boolean).sort().pop();return l||r.start;}return "";}
+/* a stand-up nobody finished: it ends at its last activity once its day is over or an hour has passed with nothing recorded */
+const SU_IDLE=60*6e4;
+function suLastAct(r){return [r.start].concat((r.entries||[]).map(e=>e.at)).filter(Boolean).sort().pop();}
+function suEndTime(r){if(r.end)return r.end;if(r.date<today()||Date.now()-Date.parse(suLastAct(r))>=SU_IDLE)return suLastAct(r);return "";}
 function suDur(r){const e=suEndTime(r);return e?Math.max(0,Date.parse(e)-Date.parse(r.start)):0;}
 /* today's record: the running one if any, else the latest */
 function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!x.end)||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* a record counts as running only on its own day and from a sensible start time */
-function suRunning(sp){const r=todaysStandup(sp);return r&&!r.end&&Date.parse(r.start)>Date.now()-16*36e5?r:null;}
+function suRunning(sp){const r=todaysStandup(sp);return r&&!suEndTime(r)?r:null;}
 /* everyone who presses Start on the same day joins the same record, so shared files merge them into one */
 function suNewId(sp){const t=today(),n=standupsOf(sp).filter(x=>x.date===t).length;return "su-"+t+(n?"-"+(n+1):"");}
 /* people expected today: not off */

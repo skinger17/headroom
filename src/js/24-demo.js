@@ -26,6 +26,11 @@ function demoTeam(names,v,goal,P,po){
   if(i!==1){const r=sp.stories[2];sp.changes.push({type:"reestimated",id:r.id,title:r.title,from:r.points,to:r.points+2,owner:r.pid,date:wd[3]});r.points+=2;}
   if(i===1){sp.changes.push({type:"removed",id:"STRY0"+k,title:"Old onboarding survey",points:3,owner:S.team[4].id,date:wd[4]});}
   S.sprints.push(sp);start=addDays(sp.end,1);g=0;while(parseIso(start).getDay()!==1&&g++<7)start=addDays(start,1);}
+ /* Payments: stories left blocked at the end of earlier sprints, one back and unblocked, one back and still blocked */
+ if(v===0){const [,s22,s23,s24]=S.sprints,open=sp=>sp.stories.filter(x=>x.state!=="Complete"&&!x.closed);
+  const a=open(s22).slice(-2),c=open(s23).slice(-1);a.concat(c).forEach(x=>{x.blocked=true;x.state="Blocked";});
+  const w=workingDays(s24),cp=(x,st,bl)=>Object.assign({},x,{state:st,blocked:bl,closed:"",doneSeen:null,firstSeen:s24.start,updated:w[0]});
+  [[a[0],"Work in progress",false],[c[0],"Blocked",true]].forEach(([x,st,bl])=>{if(!x)return;s24.stories.push(cp(x,st,bl));s24.committed.push(x.id);});}
  S.current=S.sprints[3].id;}
 /* replaces the data with three made-up teams */
 function demo(){if(S.teams.length&&!confirm("Replace your current data with sample data? Download a backup first if you want to keep it."))return;

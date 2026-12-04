@@ -2,7 +2,9 @@
 function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.archived||t.id===S.active);ts.innerHTML=tl.length?tl.map(t=>`<option value="${esc(t.id)}" ${t.id===S.active?"selected":""}>${esc(t.name)}${isExt(t)?" (view only)":t.archived?" (archived)":""}</option>`).join(""):`<option>No teams yet</option>`;ts.disabled=!tl.length;const br=$("#brand");if(br&&!br.dataset.done){br.innerHTML=LOGO(26)+`<span class="wm">Headroom</span><span class="tag">sprint capacity at a glance</span>`;br.dataset.done="1";}
  $("#nav").innerHTML=TABS.filter(([k])=>k!=="lead"||on("multiTeam")||EXT.length).map(([k,l])=>`<button data-act="go" data-tab="${k}" aria-label="${l}" title="${l}" ${tab===k?'aria-current="page"':""}>${ICON[k]||""}<span>${l}</span></button>`).join("");
  const sel=$("#sprintSel");const sps=S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1);
- sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;}
+ sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;
+ /* Leadership always shows every team's current sprint, so the pickers would change nothing there */
+ const L=tab==="lead";["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
 /* messages, update notes and warnings shown above every view */
 function banner(){let pre="";
  if(DEMOHOST&&!DEMOOK)pre+=`<div class="note keep" role="status"><b>This is the public demo.</b> Other pages on this web address can read what you enter, so use sample data only. For real teams, <a href="${REPO}/releases/latest" target="_blank" rel="noopener noreferrer">download Headroom.html</a> or ask IT to host it on an internal web address. <button class="small" data-act="demoOk">Got it</button></div>`;
@@ -62,9 +64,9 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
  const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:from?openWork(sp,m):a-d};});
  const over=rows.filter(r=>(from?r.open-r.remC:r.a-r.c)>0.5),spare=sum(rows,r=>Math.max(0,from?r.remC-r.open:r.c-r.a));
  let h=banner();
- h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">${esc(sp.name)}</div>
-  <div class="muted small-t">${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
-  <div class="row noprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Download Excel</button><button data-act="go" data-tab="stories">Paste export</button><button data-act="print">Print</button></div></div>`;
+ h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:22px;font-weight:600">${esc(sp.name)}</div>
+  <div class="muted small-t">${ro()?"":`<button class="linkish noprint" data-act="editSprint">Edit sprint</button> · `}${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
+  <div class="row noprint">${ro()?"":`<button class="primary" data-act="go" data-tab="stories">Paste export</button>`}<span class="btngrp" role="group" aria-label="Share this sprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Excel</button><button data-act="print">Print</button></span></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  const h0=h.length;
@@ -109,7 +111,7 @@ h+=`<div class="grid metrics">
  if(sub.dash==="today")D.today=viewToday(sp);
  if(sub.dash==="retro")D.retro=viewRetro(sp);
  if(sub.dash==="unplanned")D.unplanned=viewUnplanned(sp);
- if(sub.dash==="blockers")D.blockers=viewBlockers(sp);
+ if(sub.dash==="blockers")D.blockers=viewBlockers(sp)+viewCarried();
  if(sub.dash==="plan")D.plan=viewPlan(sp);
  return h+(D[sub.dash]||D.cap);}
 
@@ -139,6 +141,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  const nx=nextSprintOf(sp);if(nx&&workDaysBetween(t,nx.start)<=5){const un2=team.filter(m=>!confirmed(nx,m));it(!un2.length,un2.length?`${un2.length} haven't confirmed leave for ${nx.name}`:`Leave confirmed for ${nx.name}`,un2.length?"Planning is close. Waiting on: "+un2.map(m=>m.name).join(", ")+".":"Ready for planning.","me","My sprint");}
  const out=team.filter(m=>{const c=code(sp,m.id,t);return c==="P"||c==="HD";});
  if(st==="active"&&wd.includes(t))items.push({ok:true,info:true,title:out.length?`Not fully available today: ${out.map(m=>m.name+" ("+CODES[code(sp,m.id,t)].toLowerCase()+")").join(", ")}`:"Everyone is available today",detail:"From the team calendar.",go:"cap",goLabel:"Calendar"});
+ {const ob=blockedOpen(T);if(ob.length)items.push({ok:true,info:true,title:`${ob.length} stor${ob.length===1?"y":"ies"} blocked at the end of earlier sprints ${ob.length===1?"is":"are"} still waiting`+(ob.some(e=>e.status==="back")?`, ${ob.filter(e=>e.status==="back").length} back in this sprint and still blocked`:""),go:"blockers",goLabel:"Blocked list"});}
  const sc=sp.committed?scope(sp):null,pend=sc?sc.a.filter(s=>!appr(sp,s.id).status):[];
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"po","Decide");
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");

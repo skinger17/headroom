@@ -49,7 +49,7 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0;const rows=d.table.rows.filt
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -58,7 +58,7 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
   if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t)){sp.snaps[t]=snapNow(tmp);snap=true;}
   const day=t<sp.start?sp.start:t;fresh.forEach(f=>{const o=old(f.id);if(o&&(!o.firstSeen||day<o.firstSeen))o.firstSeen=day;});
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
-  msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";render();return;}
+  msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
  fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
@@ -82,7 +82,8 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
  const un=fresh.filter(s=>s.assignee&&!s.pid).length;
- msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
+ MEMO=new WeakMap();const back=blk0.size?blk0.size-blockedOpen().filter(e=>blk0.has(e.id)).length:0;
+ msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")+(back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""),extra:back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""};importDraft=null;tab="dash";}
 
 
 /* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */

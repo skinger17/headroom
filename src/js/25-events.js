@@ -203,8 +203,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     const ex=S.team.find(m=>norm(m.name)===norm(nm));if(ex){if(!ex.aliases.includes(n)&&n!==ex.name)ex.aliases.push(n);return;}
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
-   doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+   doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team."+((msg&&msg.extra)||"")+" Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "apprReopen":{if(!sp)return;const id=b.dataset.id,a=sp.approvals&&sp.approvals[id];if(!a)return;PODONE=null;sp.approvals[id]={status:"",note:a.note||"",by:me(),at:new Date().toISOString()};logChange("Reopened the decision on "+id);save();sub.dash="po";render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();}break;}
+ case "editSprint":tab="sprint";render();{const e=$("#en");if(e){e.scrollIntoView({block:"center"});e.focus();}}break;
+ case "blockClose":{const T=activeT(),id=b.dataset.id;if(!T||!id||!okKey(id))return;T.blockClose=T.blockClose||{};T.blockClose[id]={status:b.dataset.k==="dropped"?"dropped":"resolved",at:new Date().toISOString(),by:me()};logChange((b.dataset.k==="dropped"?"Dropped ":"Marked resolved: ")+id+" from the blocked list");save();msg={ok:id+(b.dataset.k==="dropped"?" is off the blocked list.":" is marked resolved.")};render();break;}
+ case "blockReopen":{const T=activeT(),id=b.dataset.id;if(!T||!T.blockClose||!T.blockClose[id])return;delete T.blockClose[id];logChange("Put "+id+" back on the blocked list");save();render();break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}

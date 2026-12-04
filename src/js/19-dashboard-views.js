@@ -87,7 +87,7 @@ function flagsOf(sp){const live=liveStories(sp),st=S.settings,t=today();const ha
  live.filter(s=>s.points>half).forEach(s=>flags.push(["c-warn","Too big",s,fmt(s.points)+" pts is more than half a person's sprint. Split it."]));
  if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&stateAge(s,sp,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"In "+esc(s.state||"the same state")+" for "+stateAge(s,sp,t)+" working days this sprint."]));
  const prev=S.sprints.filter(x=>x.start<sp.start);open.forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)flags.push(["c-bad","Carried over",s,"In "+n+" earlier sprint"+(n>1?"s":"")+"."]);});
- if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-acc":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
+ if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-ok":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
  live.filter(s=>!s.pid).forEach(s=>flags.push(["c-warn",s.assignee?"Not on team":"Unassigned",s,s.assignee?esc(s.assignee)+" isn't in your team list. Add them or a name alias.":"Nobody owns this yet."]));
  return flags;}
 /* Dashboard → Flags */

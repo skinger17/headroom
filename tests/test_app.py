@@ -1013,6 +1013,41 @@ async def main():
         check("My sprint can remove its own days off", await V.evaluate("!(activeTeam()[0].leave||[]).some(x=>x.from>addDays(today(),50))"))
         await V.close()
 
+        # 2.16: blocked stories across sprints, stand-up, header, charts
+        Wb = await page(b, errors); await Wb.click("[data-act=setupDemo]")
+        st = await Wb.evaluate("(()=>{S.active=S.teams.find(t=>t.name==='Payments').id;const R=blockedRegister();return R.items.map(e=>e.status).sort().join(',')})()")
+        check("stories blocked at a sprint's end are listed, and settle by later pastes", st == "back,resolved,waiting", st)
+        await Wb.evaluate("tab='dash';sub.dash='blockers';render()")
+        check("Blockers shows the blocked list with a sprint-by-sprint table", await Wb.evaluate("(()=>{const t=document.body.innerText;return t.includes('Blocked stories from earlier sprints')&&t.includes('Sprint by sprint')&&t.includes('still running')})()"))
+        wid = await Wb.evaluate("blockedRegister().items.find(e=>e.status==='waiting').id")
+        await Wb.click(f'[data-act=blockClose][data-k=resolved][data-id="{wid}"]')
+        check("a blocked story that never came back can be marked resolved", await Wb.evaluate(f"blockedRegister().items.find(e=>e.id==='{wid}').status==='closed'"))
+        await Wb.click(f'[data-act=blockReopen][data-id="{wid}"]')
+        check("and put back on the list", await Wb.evaluate(f"blockedRegister().items.find(e=>e.id==='{wid}').status==='waiting'"))
+        check("hand closes survive a save and reload of the data", await Wb.evaluate(f"(()=>{{activeT().blockClose={{'{wid}':{{status:'dropped',at:new Date().toISOString(),by:'x',junk:'<b>'}}}};const w=wrap(JSON.parse(JSON.stringify(S)));const c=w.teams.find(t=>t.id===S.active).blockClose['{wid}'];delete activeT().blockClose['{wid}'];return c.status==='dropped'&&!('junk' in c)}})()"))
+        # a later paste with the waiting story unblocked moves it on, and says so
+        await Wb.evaluate("tab='stories';render()")
+        rows = await Wb.evaluate(f"(()=>{{const sp=sprint();const L=sp.stories.filter(s=>stState(s)!=='cancel').map(s=>[s.id,s.title,s.assignee,s.points,s.state,''].join('\\t'));const w=blockedRegister().items.find(e=>e.id==='{wid}');L.push([w.id,w.title,activeTeam()[0].name,w.points,'Work in progress',''].join('\\t'));return 'Number\\tShort description\\tAssigned to\\tPoints\\tState\\tClosed\\n'+L.join('\\n')}})()")
+        await Wb.fill("#paste", rows); await Wb.click("[data-act=readPaste]"); await Wb.click("[data-act=doImport]")
+        check("a blocked story back and unblocked moves to resolved by itself", await Wb.evaluate(f"blockedRegister().items.find(e=>e.id==='{wid}').status==='resolved'"))
+        check("the import says a blocked story came back unblocked", await Wb.evaluate("(document.querySelector('.toast')||{innerText:''}).innerText.includes('from the blocked list came back unblocked')"))
+        await Wb.evaluate("tab='dash';sub.dash='today';render()")
+        check("Today notes stories still blocked from earlier sprints", await Wb.evaluate("document.body.innerText.includes('blocked at the end of earlier sprints')"))
+        # a stand-up nobody finished stops counting as running after an hour of nothing
+        await Wb.evaluate("(()=>{const sp=sprint();sp.standups=(sp.standups||[]).filter(r=>r.date!==today());sp.standups.push({id:'su-old',date:today(),start:new Date(Date.now()-3*36e5).toISOString(),end:'',mode:'person',entries:[]});})()")
+        check("a stand-up left running ends after an hour with nothing recorded", await Wb.evaluate("!suRunning(sprint())&&!!suEndTime(todaysStandup(sprint()))"))
+        await Wb.evaluate("(()=>{const r=todaysStandup(sprint());r.start=new Date(Date.now()-5*6e4).toISOString();})()")
+        check("a stand-up that just started is still running", await Wb.evaluate("!!suRunning(sprint())"))
+        # header and sprint editing
+        await Wb.evaluate("tab='lead';render()")
+        check("Leadership hides the team and sprint pickers it doesn't use", await Wb.evaluate("document.querySelector('#sprintSel').hidden&&document.querySelector('#teamSel').hidden&&!document.querySelector('#leadCtx').hidden"))
+        await Wb.evaluate("tab='dash';render()")
+        check("the pickers come back on other tabs", await Wb.evaluate("!document.querySelector('#sprintSel').hidden&&document.querySelector('#leadCtx').hidden"))
+        await Wb.click("[data-act=editSprint]")
+        check("Edit sprint opens the sprint's edit form", await Wb.evaluate("document.activeElement&&document.activeElement.id==='en'"))
+        check("chart axes end on round numbers", await Wb.evaluate("[77,107,67,74,132].map(niceMax).join()==='80,120,80,80,160'"))
+        await Wb.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

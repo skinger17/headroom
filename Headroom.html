@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GNLVcjQ0/IZ83cAYoZfqULXf5+fSPs7B4OVkvbuOXXY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YQUqYuXNmWo85dtv7lSJTKpqjxM0s8oJ1QJL7nkDEnI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
 <title>Headroom · sprint capacity at a glance</title>
 <style>
-:root{--pri:#6367FF;--on-pri:#fff;--sec:#5A9CB5;--ok-fill:#005461;--bad-fill:#810B38;--bg:#f6f6f3;--card:#fff;--ink:#1c1c1a;--muted:#5f5e5a;--line:#e2e0d8;--control:#8f8d86;--accent:#185fa5;--accent-bg:#e6f1fb;--ok:#3b6d11;--ok-bg:#eaf3de;--warn:#854f0b;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--hol:#ecebe6;--radius:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--ink:#ecebe6;--muted:#a9a8a1;--line:#3a3a37;--control:#6b6a64;--accent:#85b7eb;--accent-bg:#0c2a48;--ok:#97c459;--ok-bg:#1f3309;--warn:#efb35a;--warn-bg:#3d2805;--bad:#f09595;--bad-bg:#4a1717;--hol:#2a2a28}}
+[hidden]{display:none!important}
+:root{--pri:#6367FF;--on-pri:#fff;--sec:#5A9CB5;--ok-fill:#005461;--bad-fill:#810B38;--bg:#f6f6f3;--card:#fff;--ink:#1c1c1a;--muted:#5f5e5a;--line:#e2e0d8;--control:#8f8d86;--accent:#185fa5;--accent-bg:#e6f1fb;--ok:#3b6d11;--ok-bg:#eaf3de;--warn:#b54708;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--hol:#ecebe6;--radius:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--ink:#ecebe6;--muted:#a9a8a1;--line:#3a3a37;--control:#6b6a64;--accent:#85b7eb;--accent-bg:#0c2a48;--ok:#97c459;--ok-bg:#1f3309;--warn:#fdb022;--warn-bg:#3d2805;--bad:#f09595;--bad-bg:#4a1717;--hol:#2a2a28}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
@@ -28,10 +29,10 @@ nav button{display:inline-flex;align-items:center;gap:6px}
 .tip .ico{margin-top:1px}
 .feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;margin:8px 0}
 .featrow{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.featrow:has(input:checked){border-color:var(--pri);background:var(--accent-bg)}
+.featrow:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .featrow>span{display:flex;flex-direction:column;gap:2px}
 .featrow input{margin-top:3px}
-button.small[aria-pressed="true"]:not([class*="code-"]){border-color:var(--pri);background:var(--accent-bg);color:var(--accent-soft,var(--accent));font-weight:600}
+button.small[aria-pressed="true"]:not([class*="code-"]){border-color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font-weight:600}
 .suform{border-top:1px solid var(--line);padding:10px 0}
 .suform.saved{background:linear-gradient(90deg,var(--ok-bg),transparent 40%)}
 .suclock{font-variant-numeric:tabular-nums;font-size:28px;font-weight:600}
@@ -44,13 +45,13 @@ nav button:not([aria-current="page"]):hover{background:color-mix(in srgb,var(--i
 .spacer{flex:1}
 main{max-width:1200px;margin:0 auto;padding:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-.card h2{font-size:16px;margin:0 0 12px;letter-spacing:-.005em}
+.card h2{font-size:18px;font-weight:600;margin:0 0 12px;letter-spacing:-.01em}
 .card h3{font-size:14px;margin:16px 0 8px}
 .grid{display:grid;gap:12px}
 .metrics{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}
 .metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.metric .l{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
-.metric .v{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
+.metric .l{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.metric .v{font-size:26px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25}
 .metric .s{font-size:12px;color:var(--muted)}
 .two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px}
@@ -59,7 +60,7 @@ button.primary{background:var(--pri-btn,var(--pri));color:var(--on-pri);border-c
 .row label{display:inline-flex;align-items:center;gap:4px}
 .subnav{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:flex-end;margin:6px 0 18px}
 .sgrp{display:flex;flex-direction:column;gap:5px;min-width:0}
-.sgl{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-left:4px}
+.sgl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding-left:4px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--line)}
 .subnav button{border:1px solid transparent;border-radius:999px;background:none;color:var(--muted);padding:6px 14px;min-height:36px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .subnav button[aria-current="true"]{background:var(--card);color:var(--ink);font-weight:600;border-color:var(--line);box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -81,15 +82,15 @@ button.primary{background:var(--pri-btn,var(--pri));color:var(--on-pri);border-c
 /* team cards: status is the chip in the corner and the line under it, not a bar across the top */
 .tcard{border-top:1px solid var(--line)}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;margin:10px 0}
-.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;line-height:1.45;background:var(--warn-bg);color:var(--warn)}.tcard.off .why{background:var(--bad-bg);color:var(--bad)}.tcard.on .why{background:var(--ok-bg);color:var(--ok)}
+.why{font-size:13px;margin:10px 0 0;padding:8px 10px;border-radius:8px;line-height:1.45;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}.why b{color:var(--warn)}.tcard.off .why b{color:var(--bad)}.tcard.on .why b{color:var(--ok)}
 .prog{margin-top:12px}.prog .bar{height:12px}.prog .mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
 .prog .lg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
 .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
-.gauge{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.gauge .v{font-size:22px;font-weight:650;line-height:1.1}.gauge .l{font-size:12px;color:var(--muted)}.gauge .bar{height:5px;margin-top:6px}
+.gauge{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.gauge .v{font-size:22px;font-weight:600;line-height:1.1}.gauge .l{font-size:12px;color:var(--muted)}.gauge .bar{height:5px;margin-top:6px}
 .gauge.bad .v{color:var(--bad)}.gauge.warn .v{color:var(--warn)}.gauge.ok .v{color:var(--ok)}
 .sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
-.sig{border-radius:8px;padding:6px 8px;background:var(--hol);font-size:12px;color:var(--muted);line-height:1.25}.sig b{display:block;font-size:17px;color:var(--ink)}
-.sig.bad{background:var(--bad-bg);color:var(--bad)}.sig.bad b{color:var(--bad)}.sig.warn{background:var(--warn-bg);color:var(--warn)}.sig.warn b{color:var(--warn)}
+.sig{border-radius:8px;padding:6px 8px;background:var(--card);border:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.25}.sig b{display:block;font-size:18px;color:var(--ink)}
+.sig.bad b{color:var(--bad)}.sig.warn b{color:var(--warn)}.sig.bad b::before,.sig.warn b::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:3px}
 .kv b{font-weight:600}
 #syncChip:empty{display:none}
 #syncChip .chip{margin:0;font-size:12px}
@@ -109,11 +110,11 @@ label{font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .muted{color:var(--muted)}
 .small-t{font-size:13px}
-.chip{display:inline-block;white-space:nowrap;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;font-weight:500;padding:2px 8px;line-height:16px;border-radius:999px;margin-left:6px;vertical-align:1px}td>.chip:first-child,.flag>.chip:first-child{margin-left:0}
 .c-warn{background:var(--warn-bg);color:var(--warn)}
 .c-bad{background:var(--bad-bg);color:var(--bad)}
 .c-ok{background:var(--ok-bg);color:var(--ok)}
-.c-acc{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
+.c-acc{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
 .person{padding:9px 0;border-bottom:1px solid var(--line)}
 .person:last-child{border-bottom:0}
 .person .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
@@ -134,14 +135,14 @@ th{font-weight:600;color:var(--muted);font-size:13px}
 .code-HD{background:var(--warn-bg);color:var(--warn)}
 /* planned leave from Team and leave: a dashed outline, so it reads as planned rather than marked */
 .att button.planned{outline:2px dashed currentColor;outline-offset:-4px}
-.code-P{background:var(--accent-bg);color:var(--accent-soft,var(--accent))}
+.code-P{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 16%,transparent) 0 3px,transparent 3px 7px),var(--card);color:var(--ink)}
 .brush button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:1px}
 .flag{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .flag:last-child{border-bottom:0}
 .empty{text-align:center;padding:40px 16px}
 .empty p{max-width:520px;margin:8px auto}
 svg text{fill:var(--muted);font-size:11px}
-.exec{border-left:1px solid var(--line)}.exec-h{font-size:19px;font-weight:650;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
+.exec{border-left:1px solid var(--line)}.exec-h{font-size:22px;font-weight:600;line-height:1.3}.exec-p{margin:6px 0 10px;color:var(--muted);font-size:14px}.exec h3{margin:14px 0 4px;font-size:15px}
 .strip{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.strip span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:13px;border:1px solid var(--line)}.strip i{width:9px;height:9px;border-radius:50%;display:inline-block}.strip em{font-style:normal;font-weight:600;background:none}
 .asks{margin:4px 0 0;padding-left:22px}.asks li{margin:5px 0;font-size:14px;line-height:1.4}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--warn)}.dot.bad{background:var(--bad-fill)}
 .metric.t-bad .l::before,.metric.t-warn .l::before,.metric.t-ok .l::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok-fill)}
@@ -164,6 +165,7 @@ svg text{fill:var(--muted);font-size:11px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 24px));margin:0;padding:10px 10px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.18);border:1px solid var(--line)}.toast.note{background:var(--card);color:var(--ink)}.toast button{flex:none}
 @media print{.toast{display:none}}
 .sect{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+.btngrp{display:inline-flex}.btngrp button{border-radius:0;margin-left:-1px}.btngrp button:first-child{border-radius:8px 0 0 8px;margin-left:0}.btngrp button:last-child{border-radius:0 8px 8px 0}
 .chk{background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;margin:10px 0}.chk ul{margin:6px 0;padding-left:18px}.chk li{margin:4px 0}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 0}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
@@ -171,7 +173,7 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
 .grid>*,.card{min-width:0}
 .metric.drillable{text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%;display:block;position:relative}.metric.drillable:hover{border-color:var(--pri)}.metric .v,.metric .s{display:block}.metric .l{display:flex}.metric .more{display:block;font-size:12px;color:var(--muted);margin-top:6px;text-decoration:underline;text-decoration-color:var(--pri);text-underline-offset:2px}
 .cellbtn{background:none;border:0;padding:2px;margin:-2px;font:inherit;color:inherit;cursor:pointer;border-radius:6px;text-align:left}.cellbtn:hover{background:var(--hol)}
-.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
+.linkish{background:none;border:0;padding:0;min-height:0;font:inherit;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--pri);text-decoration-thickness:2px;text-underline-offset:3px}
 .drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100vw);background:var(--bg);color:var(--ink);z-index:41;overflow:auto;padding:16px 20px 28px;box-shadow:-8px 0 24px rgba(0,0,0,.2);border-left:1px solid var(--line)}
 .drawer-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.drawer h2{margin:4px 0 10px}.drawer h3{margin:16px 0 6px;font-size:15px}
@@ -180,14 +182,15 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
 details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cursor:pointer;font-weight:600}.drillrep h3{margin-top:0}
 .podl{margin:0;padding-left:18px}.podl li{margin:2px 0;font-size:14px}.card.pod h3{margin:0 0 2px}
 
-.card svg[role=img]{max-height:280px}
+.card svg[role=img]{max-height:280px;max-width:640px;display:block}
+[data-act=poAppr],[data-act=poApprGo]{white-space:nowrap}
 @media (max-width:1400px){header h1 .tag{display:none}}
 @media (max-width:1100px){nav button svg{display:none}nav button{padding:6px 8px;font-size:14px}}
 @media (max-width:700px){nav button span{display:none}nav button svg{display:inline}nav button{padding:8px}}
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.scroll{background:linear-gradient(to left,var(--card) 30%,transparent) right/28px 100% no-repeat local,linear-gradient(to left,rgba(0,0,0,.12),transparent) right/14px 100% no-repeat scroll}.metric .v{font-size:20px}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}details.l3:not([open])>*:not(summary){display:none}.drillrep{break-inside:auto}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:640px){.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.seg.ov{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.today-note{flex-wrap:wrap}}
+@media (max-width:640px){svg[role=img] text{font-size:17px}.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.seg.ov{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.today-note{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -201,6 +204,7 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
   <label class="sr" for="sprintSel">Sprint</label>
   <select id="sprintSel" aria-label="Sprint"></select>
   <button id="newSprintBtn" data-act="go" data-tab="sprint">New sprint</button>
+  <span id="leadCtx" class="muted small-t" hidden>All teams · current sprints</span>
 </header>
 <main id="main" tabindex="-1"></main>
 <footer>Headroom has no server and sends nothing anywhere. Your data stays in this browser, or in your team's shared file if you use one. Settings → Download backup saves a copy. <span id="ver"></span></footer>
@@ -524,10 +528,11 @@ function cleanCals(a){const seen=new Set();return arr(a).filter(isObj).map(c=>{c
 function keepExtra(o,known){const k=new Set(known),out={};Object.keys(o).forEach(x=>{if(!k.has(x)&&okKey(x)&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(x))out[x]=o[x];});return out;}
 /* one team with its people, sprints, actions, blockers and cross-team answers validated */
 function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Object.fromEntries(FIELDS.map(([k])=>[k,Math.round(num(t.mapping.map[k],-1,-1,500))])),preset:str(t.mapping.preset,20),headers:arr(t.mapping.headers).map(h=>str(h,200))}:null;
- return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
+ return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers","blockClose"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
   team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
+  blockClose:isObj(t.blockClose)?Object.fromEntries(Object.keys(t.blockClose).filter(k=>k.length<=80&&okKey(k)&&isObj(t.blockClose[k])).slice(0,2000).map(k=>{const c=t.blockClose[k];return [k,{status:c.status==="dropped"?"dropped":"resolved",at:isoOr(c.at,""),by:str(c.by,80)}];})):{},
   reserve:num(t.reserve,0,0,90),moduleVal:str(t.moduleVal,120),ignore:[...new Set(arr(t.ignore).map(x=>str(x,120)).filter(Boolean))].slice(0,500),
   answers:isObj(t.answers)?Object.fromEntries(Object.keys(t.answers).filter(k=>/^[\w.:-]{1,80}$/.test(k)&&okKey(k)&&isObj(t.answers[k])).map(k=>{const a=t.answers[k];return [k,{accept:["accepted","declined"].includes(a.accept)?a.accept:"",promised:isoOr(a.promised,""),reply:str(a.reply,300),respondedBy:str(a.respondedBy,80)}];})):{},
   blockers:arr(t.blockers).filter(isObj).map(b=>({id:sid(b.id),kind:["impediment","team","outside"].includes(b.kind)?b.kind:"impediment",text:str(b.text,400),story:str(b.story,80),onTeam:str(b.onTeam,60),onText:str(b.onText,120),owner:str(b.owner,60),raised:isoOr(b.raised,""),due:isoOr(b.due,""),status:b.status==="resolved"?"resolved":"open",resolvedAt:isoOr(b.resolvedAt,""),by:str(b.by,80),accept:["accepted","declined"].includes(b.accept)?b.accept:"",promised:isoOr(b.promised,""),reply:str(b.reply,300),respondedBy:str(b.respondedBy,80),notes:str(b.notes,500)}))};}
@@ -914,7 +919,7 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0;const rows=d.table.rows.filt
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -923,7 +928,7 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
   if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t)){sp.snaps[t]=snapNow(tmp);snap=true;}
   const day=t<sp.start?sp.start:t;fresh.forEach(f=>{const o=old(f.id);if(o&&(!o.firstSeen||day<o.firstSeen))o.firstSeen=day;});
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
-  msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";render();return;}
+  msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
  fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
@@ -947,7 +952,8 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
  const un=fresh.filter(s=>s.assignee&&!s.pid).length;
- msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
+ MEMO=new WeakMap();const back=blk0.size?blk0.size-blockedOpen().filter(e=>blk0.has(e.id)).length:0;
+ msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")+(back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""),extra:back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""};importDraft=null;tab="dash";}
 
 
 /* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */
@@ -975,7 +981,9 @@ function suggestions(sp){const t=today(),from=sprintStatus(sp)==="active"?t:null
  return out;}
 
 /* ---------- charts ---------- */
-function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=Math.max(opts.max||1,...series.flatMap(s=>s.pts.filter(v=>v!=null)));
+/* a round top for an axis, so the ticks read 0, 40, 80 rather than 0, 38.5, 77 */
+function niceMax(m){if(!(m>0))return 1;const p=Math.pow(10,Math.floor(Math.log10(m))),f=m/p;return ([1,1.2,1.6,2,3,4,5,6,8,10].find(x=>f<=x+1e-9)||10)*p;}
+function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=niceMax(Math.max(opts.max||1,...series.flatMap(s=>s.pts.filter(v=>v!=null))));
  const n=labels.length,x=i=>L+(n<=1?0:i*(W-L-R)/(n-1)),y=v=>T+(H-T-B)*(1-v/maxY);
  let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
@@ -986,7 +994,7 @@ function lineChart(series,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;con
   const li=s.pts.map((v,i)=>v==null?-1:i).filter(i=>i>=0).pop();if(li!=null&&!s.dash)g+=`<circle cx="${x(li)}" cy="${y(s.pts[li])}" r="3.5" fill="${s.color}"/>`;});
  g+="</svg>";g+=`<div class="legend">${series.map(s=>`<span style="--c:${s.color}">${esc(s.name)}</span>`).join("")}</div>`;return g;}
 /* grouped bar chart as inline SVG; labels and names are escaped */
-function barChart(groups,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=Math.max(opts.max||1,...groups.flatMap(g=>g.vals));const n=labels.length,bw=(W-L-R)/Math.max(n,1),k=groups.length;
+function barChart(groups,labels,opts){const W=560,H=220,L=36,R=12,T=12,B=28;const maxY=niceMax(Math.max(opts.max||1,...groups.flatMap(g=>g.vals)));const n=labels.length,bw=(W-L-R)/Math.max(n,1),k=groups.length;
  const y=v=>T+(H-T-B)*(1-v/maxY);let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(opts.label)}">`;
  [0,.5,1].forEach(f=>{const v=maxY*f;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;});
  labels.forEach((l,i)=>{groups.forEach((gr,j)=>{const w=bw*0.7/k,x0=L+i*bw+bw*0.15+j*w,v=gr.vals[i]||0;g+=`<rect x="${x0}" y="${y(v)}" width="${w-2}" height="${H-B-y(v)}" fill="${gr.color}" rx="2"><title>${esc(gr.name+": "+fmt(v))}</title></rect>`;});
@@ -1497,7 +1505,7 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
  const R=liveTeams().map(teamStats);const withSp=R.filter(r=>r.sp);
  const tot=(f)=>sum(withSp,f);const cap=tot(r=>r.cap),planned=tot(r=>r.planned),done=tot(r=>r.done),un=tot(r=>r.sc.unPts),added=tot(r=>r.sc.aPts),com=tot(r=>r.committed);
  const cnt=l=>R.filter(r=>r.level===l).length;const sdR=R.filter(r=>r.sayDo!=null);
- h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="excel" title="A spreadsheet of every team. It follows your privacy settings">Download Excel</button><button data-act="print">Print</button></div></div>
+ h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:22px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="excel" title="A spreadsheet of every team. It follows your privacy settings">Download Excel</button><button data-act="print">Print</button></div></div>
 ${leadKpis(R)}`;
  h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies",(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?{n,say:n+" open"}:null;})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","PODs"]]:[]).concat([["risks","Risks across teams"]])));
  if(({deps:"deps",epics:"epics",companies:"companies"})[sub.lead]&&!on(sub.lead)){sub.lead="overview";}
@@ -1961,7 +1969,9 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
 function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.archived||t.id===S.active);ts.innerHTML=tl.length?tl.map(t=>`<option value="${esc(t.id)}" ${t.id===S.active?"selected":""}>${esc(t.name)}${isExt(t)?" (view only)":t.archived?" (archived)":""}</option>`).join(""):`<option>No teams yet</option>`;ts.disabled=!tl.length;const br=$("#brand");if(br&&!br.dataset.done){br.innerHTML=LOGO(26)+`<span class="wm">Headroom</span><span class="tag">sprint capacity at a glance</span>`;br.dataset.done="1";}
  $("#nav").innerHTML=TABS.filter(([k])=>k!=="lead"||on("multiTeam")||EXT.length).map(([k,l])=>`<button data-act="go" data-tab="${k}" aria-label="${l}" title="${l}" ${tab===k?'aria-current="page"':""}>${ICON[k]||""}<span>${l}</span></button>`).join("");
  const sel=$("#sprintSel");const sps=S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1);
- sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;}
+ sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;
+ /* Leadership always shows every team's current sprint, so the pickers would change nothing there */
+ const L=tab==="lead";["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
 /* messages, update notes and warnings shown above every view */
 function banner(){let pre="";
  if(DEMOHOST&&!DEMOOK)pre+=`<div class="note keep" role="status"><b>This is the public demo.</b> Other pages on this web address can read what you enter, so use sample data only. For real teams, <a href="${REPO}/releases/latest" target="_blank" rel="noopener noreferrer">download Headroom.html</a> or ask IT to host it on an internal web address. <button class="small" data-act="demoOk">Got it</button></div>`;
@@ -2021,9 +2031,9 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
  const rows=team.map(m=>{const ss=personStories(sp,m.id),a=sum(ss,s=>s.points),d=sum(ss.filter(s=>stState(s)==="done"),s=>s.points),c=capPts(sp,m);return {m,a,d,c,remC:capPts(sp,m,from),open:from?openWork(sp,m):a-d};});
  const over=rows.filter(r=>(from?r.open-r.remC:r.a-r.c)>0.5),spare=sum(rows,r=>Math.max(0,from?r.remC-r.open:r.c-r.a));
  let h=banner();
- h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:20px;font-weight:600">${esc(sp.name)}</div>
-  <div class="muted small-t">${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
-  <div class="row noprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Download Excel</button><button data-act="go" data-tab="stories">Paste export</button><button data-act="print">Print</button></div></div>`;
+ h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:22px;font-weight:600">${esc(sp.name)}</div>
+  <div class="muted small-t">${ro()?"":`<button class="linkish noprint" data-act="editSprint">Edit sprint</button> · `}${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
+  <div class="row noprint">${ro()?"":`<button class="primary" data-act="go" data-tab="stories">Paste export</button>`}<span class="btngrp" role="group" aria-label="Share this sprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Excel</button><button data-act="print">Print</button></span></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  const h0=h.length;
@@ -2068,7 +2078,7 @@ h+=`<div class="grid metrics">
  if(sub.dash==="today")D.today=viewToday(sp);
  if(sub.dash==="retro")D.retro=viewRetro(sp);
  if(sub.dash==="unplanned")D.unplanned=viewUnplanned(sp);
- if(sub.dash==="blockers")D.blockers=viewBlockers(sp);
+ if(sub.dash==="blockers")D.blockers=viewBlockers(sp)+viewCarried();
  if(sub.dash==="plan")D.plan=viewPlan(sp);
  return h+(D[sub.dash]||D.cap);}
 
@@ -2098,6 +2108,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  const nx=nextSprintOf(sp);if(nx&&workDaysBetween(t,nx.start)<=5){const un2=team.filter(m=>!confirmed(nx,m));it(!un2.length,un2.length?`${un2.length} haven't confirmed leave for ${nx.name}`:`Leave confirmed for ${nx.name}`,un2.length?"Planning is close. Waiting on: "+un2.map(m=>m.name).join(", ")+".":"Ready for planning.","me","My sprint");}
  const out=team.filter(m=>{const c=code(sp,m.id,t);return c==="P"||c==="HD";});
  if(st==="active"&&wd.includes(t))items.push({ok:true,info:true,title:out.length?`Not fully available today: ${out.map(m=>m.name+" ("+CODES[code(sp,m.id,t)].toLowerCase()+")").join(", ")}`:"Everyone is available today",detail:"From the team calendar.",go:"cap",goLabel:"Calendar"});
+ {const ob=blockedOpen(T);if(ob.length)items.push({ok:true,info:true,title:`${ob.length} stor${ob.length===1?"y":"ies"} blocked at the end of earlier sprints ${ob.length===1?"is":"are"} still waiting`+(ob.some(e=>e.status==="back")?`, ${ob.filter(e=>e.status==="back").length} back in this sprint and still blocked`:""),go:"blockers",goLabel:"Blocked list"});}
  const sc=sp.committed?scope(sp):null,pend=sc?sc.a.filter(s=>!appr(sp,s.id).status):[];
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"po","Decide");
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");
@@ -2407,7 +2418,7 @@ function flagsOf(sp){const live=liveStories(sp),st=S.settings,t=today();const ha
  live.filter(s=>s.points>half).forEach(s=>flags.push(["c-warn","Too big",s,fmt(s.points)+" pts is more than half a person's sprint. Split it."]));
  if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&stateAge(s,sp,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"In "+esc(s.state||"the same state")+" for "+stateAge(s,sp,t)+" working days this sprint."]));
  const prev=S.sprints.filter(x=>x.start<sp.start);open.forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)flags.push(["c-bad","Carried over",s,"In "+n+" earlier sprint"+(n>1?"s":"")+"."]);});
- if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-acc":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
+ if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-ok":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
  live.filter(s=>!s.pid).forEach(s=>flags.push(["c-warn",s.assignee?"Not on team":"Unassigned",s,s.assignee?esc(s.assignee)+" isn't in your team list. Add them or a name alias.":"Nobody owns this yet."]));
  return flags;}
 /* Dashboard → Flags */
@@ -2792,12 +2803,15 @@ const SU_TAG={ok:"On track",same:"Same as yesterday",test:"Moving to test",done:
 let SU={mode:"person",who:null,personStart:0};
 function standupsOf(sp){return (sp&&sp.standups)||[];}
 /* when a stand-up ended: its end, or for one left open on an earlier day, its last update */
-function suEndTime(r){if(r.end)return r.end;if(r.date<today()){const l=r.entries.map(e=>e.at).filter(Boolean).sort().pop();return l||r.start;}return "";}
+/* a stand-up nobody finished: it ends at its last activity once its day is over or an hour has passed with nothing recorded */
+const SU_IDLE=60*6e4;
+function suLastAct(r){return [r.start].concat((r.entries||[]).map(e=>e.at)).filter(Boolean).sort().pop();}
+function suEndTime(r){if(r.end)return r.end;if(r.date<today()||Date.now()-Date.parse(suLastAct(r))>=SU_IDLE)return suLastAct(r);return "";}
 function suDur(r){const e=suEndTime(r);return e?Math.max(0,Date.parse(e)-Date.parse(r.start)):0;}
 /* today's record: the running one if any, else the latest */
 function todaysStandup(sp){const t=today(),l=standupsOf(sp).filter(x=>x.date===t);return l.find(x=>!x.end)||l.sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* a record counts as running only on its own day and from a sensible start time */
-function suRunning(sp){const r=todaysStandup(sp);return r&&!r.end&&Date.parse(r.start)>Date.now()-16*36e5?r:null;}
+function suRunning(sp){const r=todaysStandup(sp);return r&&!suEndTime(r)?r:null;}
 /* everyone who presses Start on the same day joins the same record, so shared files merge them into one */
 function suNewId(sp){const t=today(),n=standupsOf(sp).filter(x=>x.date===t).length;return "su-"+t+(n?"-"+(n+1):"");}
 /* people expected today: not off */
@@ -2916,6 +2930,11 @@ function demoTeam(names,v,goal,P,po){
   if(i!==1){const r=sp.stories[2];sp.changes.push({type:"reestimated",id:r.id,title:r.title,from:r.points,to:r.points+2,owner:r.pid,date:wd[3]});r.points+=2;}
   if(i===1){sp.changes.push({type:"removed",id:"STRY0"+k,title:"Old onboarding survey",points:3,owner:S.team[4].id,date:wd[4]});}
   S.sprints.push(sp);start=addDays(sp.end,1);g=0;while(parseIso(start).getDay()!==1&&g++<7)start=addDays(start,1);}
+ /* Payments: stories left blocked at the end of earlier sprints, one back and unblocked, one back and still blocked */
+ if(v===0){const [,s22,s23,s24]=S.sprints,open=sp=>sp.stories.filter(x=>x.state!=="Complete"&&!x.closed);
+  const a=open(s22).slice(-2),c=open(s23).slice(-1);a.concat(c).forEach(x=>{x.blocked=true;x.state="Blocked";});
+  const w=workingDays(s24),cp=(x,st,bl)=>Object.assign({},x,{state:st,blocked:bl,closed:"",doneSeen:null,firstSeen:s24.start,updated:w[0]});
+  [[a[0],"Work in progress",false],[c[0],"Blocked",true]].forEach(([x,st,bl])=>{if(!x)return;s24.stories.push(cp(x,st,bl));s24.committed.push(x.id);});}
  S.current=S.sprints[3].id;}
 /* replaces the data with three made-up teams */
 function demo(){if(S.teams.length&&!confirm("Replace your current data with sample data? Download a backup first if you want to keep it."))return;
@@ -3158,8 +3177,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     const ex=S.team.find(m=>norm(m.name)===norm(nm));if(ex){if(!ex.aliases.includes(n)&&n!==ex.name)ex.aliases.push(n);return;}
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
-   doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+   doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team."+((msg&&msg.extra)||"")+" Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "apprReopen":{if(!sp)return;const id=b.dataset.id,a=sp.approvals&&sp.approvals[id];if(!a)return;PODONE=null;sp.approvals[id]={status:"",note:a.note||"",by:me(),at:new Date().toISOString()};logChange("Reopened the decision on "+id);save();sub.dash="po";render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();}break;}
+ case "editSprint":tab="sprint";render();{const e=$("#en");if(e){e.scrollIntoView({block:"center"});e.focus();}}break;
+ case "blockClose":{const T=activeT(),id=b.dataset.id;if(!T||!id||!okKey(id))return;T.blockClose=T.blockClose||{};T.blockClose[id]={status:b.dataset.k==="dropped"?"dropped":"resolved",at:new Date().toISOString(),by:me()};logChange((b.dataset.k==="dropped"?"Dropped ":"Marked resolved: ")+id+" from the blocked list");save();msg={ok:id+(b.dataset.k==="dropped"?" is off the blocked list.":" is marked resolved.")};render();break;}
+ case "blockReopen":{const T=activeT(),id=b.dataset.id;if(!T||!T.blockClose||!T.blockClose[id])return;delete T.blockClose[id];logChange("Put "+id+" back on the blocked list");save();render();break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
@@ -3333,6 +3355,39 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  try{if(navigator.storage){if(navigator.storage.persisted){STORE.persist=await navigator.storage.persisted();if(!STORE.persist&&S.teams.length&&navigator.storage.persist)STORE.persist=await navigator.storage.persist();}
   if(navigator.storage.estimate){const e=await navigator.storage.estimate();STORE.usage=e.usage;STORE.quota=e.quota;}if(tab==="settings")rerender();}}catch(e){console.warn(e);}}
 S=load();S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();
+/* ---------- Blocked stories across sprints ---------- */
+/* A story blocked at the end of a finished sprint goes on the list. Later pastes settle it:
+   back and not blocked (or done) = resolved in that sprint; back and blocked = still blocked.
+   A story that never comes back can be closed by hand as resolved or dropped. Built from the sprints' own stories, so nothing extra is stored but the hand closes. */
+function blockedRegister(T){T=T||activeT();if(!T)return {items:[],bySprint:[]};
+ return withTeam(T,()=>memo("blkreg",T.id,()=>{const t=today(),sps=sortedSprints().filter(x=>x.start<=t&&(x.stories||[]).length),reg=new Map(),bySprint=[];
+  const close=T.blockClose||{};
+  sps.forEach(sp=>{const fin=sprintStatus(sp)==="finished",row={sp,blocked:[],resolvedHere:[]};
+   liveStories(sp).forEach(s=>{const e=reg.get(s.id),b=isBlocked(s);
+    if(e&&e.since!==sp){/* a story from the list shows up again */
+     if(b){e.status="back";e.lastSp=sp;}
+     else if(e.status!=="resolved"){e.status="resolved";e.resolvedSp=sp;e.done=stState(s)==="done";row.resolvedHere.push(e);}}
+    if(b&&fin){const x=e&&e.status!=="resolved"?e:{id:s.id,title:s.title,points:s.points,firstSp:sp,blockedIn:[]};
+     x.since=sp;x.lastSp=sp;x.status="waiting";x.title=s.title||x.title;x.points=s.points;x.resolvedSp=null;if(!x.blockedIn.includes(sp))x.blockedIn.push(sp);reg.set(s.id,x);row.blocked.push(x);}});
+   if(fin||row.resolvedHere.length)bySprint.push(row);});
+  /* closed by hand, unless it came back blocked after the close */
+  reg.forEach(e=>{const c=close[e.id];if(!c||e.status==="resolved")return;if(e.status==="back"&&e.lastSp.start>(c.at||"").slice(0,10))return;e.status=c.status==="dropped"?"dropped":"closed";e.closed=c;});
+  return {items:[...reg.values()],bySprint};}));}
+function blockedOpen(T){return blockedRegister(T).items.filter(e=>e.status==="waiting"||e.status==="back");}
+/* the card on Dashboard → Blockers */
+function viewCarried(){const T=activeT();if(!T)return "";const R=blockedRegister(T);if(!R.items.length)return "";
+ const open=R.items.filter(e=>e.status==="waiting"||e.status==="back").sort((a,b)=>a.firstSp.start<b.firstSp.start?-1:1),
+  done=R.items.filter(e=>e.status!=="waiting"&&e.status!=="back").sort((a,b)=>((b.resolvedSp||{}).start||(b.closed||{}).at||"")>((a.resolvedSp||{}).start||(a.closed||{}).at||"")?1:-1).slice(0,8);
+ const n=e=>e.blockedIn.length,where=e=>e.status==="back"?`back in ${esc(e.lastSp.name)}, still blocked`:`not in a sprint since ${esc(e.lastSp.name)}`;
+ let h=`<div class="card"><h2>Blocked stories from earlier sprints ${open.length?`<span class="chip c-warn">${open.length} open</span>`:""}</h2>
+  <p class="muted small-t">Stories still blocked when their sprint ended. Take them out of the new sprint as you like: when one comes back in a later export and isn't blocked, it moves to resolved by itself.</p>`;
+ h+=open.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Blocked since</th><th>Now</th><th></th></tr></thead><tbody>${open.map(e=>`<tr><td><b>${esc(e.id)}</b> ${esc(e.title)}</td><td>${fmt(e.points)}</td><td>${esc(e.firstSp.name)}${n(e)>1?` <span class="muted small-t">· blocked at the end of ${n(e)} sprints</span>`:""}</td><td class="small-t">${where(e)}</td>
+   <td>${ro()?"":`<div class="row" style="flex-wrap:nowrap"><button class="small" data-act="blockClose" data-k="resolved" data-id="${esc(e.id)}" aria-label="Mark ${esc(e.id)} resolved outside a sprint">Resolved</button><button class="small" data-act="blockClose" data-k="dropped" data-id="${esc(e.id)}" aria-label="Drop ${esc(e.id)} from the list">Drop</button></div>`}</td></tr>`).join("")}</tbody></table></div>`
+  :`<p style="margin:0">None open. Every story blocked at the end of a sprint has since moved on.</p>`;
+ if(done.length)h+=`<h3>Moved on</h3>${done.map(e=>`<div class="flag"><span class="chip ${e.status==="dropped"?"":"c-ok"}" style="margin:0 6px 0 0">${e.status==="resolved"?(e.done?"Done":"Unblocked"):e.status==="dropped"?"Dropped":"Resolved"}</span><b>${esc(e.id)}</b> ${esc(e.title)} <span class="muted small-t">· ${e.status==="resolved"?"in "+esc(e.resolvedSp.name):e.closed&&e.closed.at?"marked "+esc(niceDate(e.closed.at.slice(0,10))):""} · blocked since ${esc(e.firstSp.name)}</span>${e.closed&&!ro()?` <button class="small" data-act="blockReopen" data-id="${esc(e.id)}">Reopen</button>`:""}</div>`).join("")}`;
+ const rows=R.bySprint.slice(-6);
+ if(rows.length)h+=`<h3>Sprint by sprint</h3><div class="scroll"><table><thead><tr><th>Sprint</th><th>Blocked at the end</th><th>Of those, moved on since</th><th>Unblocked in this sprint</th></tr></thead><tbody>${rows.map(r=>{const moved=r.blocked.filter(e=>e.status!=="waiting"&&e.status!=="back").length;const run=sprintStatus(r.sp)!=="finished";return `<tr><td>${esc(r.sp.name)}</td><td>${run?'<span class="muted">still running</span>':r.blocked.length+(r.blocked.length?` <span class="muted small-t">(${fmt(sum(r.blocked,e=>e.points))} pts)</span>`:"")}</td><td>${r.blocked.length?moved+" of "+r.blocked.length:"–"}</td><td>${r.resolvedHere.length}</td></tr>`;}).join("")}</tbody></table></div>`;
+ return h+`</div>`;}
 </script>
 </body>
 </html>
