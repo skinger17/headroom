@@ -4,7 +4,7 @@
 let EMAILK={};
 function emailKind(sp){const k=EMAILK[sp.id];if(k)return k;return sprintStatus(sp)==="finished"||(sprintStatus(sp)==="active"&&workingDays(sp).filter(d=>d>today()).length===0)?"end":"start";}
 /* names never go out in this email, even when leaders may see them */
-function noNames(t){t=String(t==null?"":t);nameScrub().forEach(re=>{if(re)t=t.replace(re,"$1[name]");});return t;}
+function noNames(t){t=String(t==null?"":t);nameScrub().forEach(re=>{if(re)t=t.replace(new RegExp(re.source,re.flags.includes("i")?re.flags:re.flags+"i"),"$1[name]");});return t;}
 /* stories this sprint brought in from the sprint before, still open there when it ended */
 function carriedIn(sp){const prev=history(sp,1)[0];if(!prev)return {prev:null,stories:[],pts:0};const open=new Set(liveStories(prev).filter(s=>!doneBy(s,prev)).map(s=>s.id));
  const st=liveStories(sp).filter(s=>open.has(s.id));return {prev,stories:st,pts:sum(st,s=>s.points)};}
@@ -52,8 +52,8 @@ function emailHtml(D){const C=EMC,tone=t=>t==="bad"?C.bad:t==="warn"?C.warn:t===
  const cap=`font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:${C.muted};`,B=D.bar;
  const bar=B?`<div style="${cap}margin:18px 0 8px">${esc(B.label)}</div>
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;table-layout:fixed"><tr>${B.segs.map((s,i)=>`<td width="${(s.pts/B.scale*100).toFixed(1)}%" style="height:22px;padding:0;border:0;background:${s.c};${i===0?"border-top-left-radius:6px;border-bottom-left-radius:6px;":""}${i===B.segs.length-1?"border-top-right-radius:6px;border-bottom-right-radius:6px;":""}font-size:1px;line-height:1px">&nbsp;</td>`).join("")}</tr></table>
-  <div style="margin-top:8px;font-size:12px;color:${C.muted};line-height:1.8">${B.legend.map(([c,t])=>`<span style="white-space:nowrap;margin-right:14px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c};margin-right:5px"></span>${esc(t)}</span>`).join(" ")}<br><span style="color:${C.ink}">${esc(B.note)}</span></div>`
-  :D.has?"":`<div style="margin:18px 0 0;padding:10px 12px;background:${C.warnBg};border-radius:8px;font-size:13px;color:${C.ink}">No stories pasted for this sprint yet, so there are no numbers to share.</div>`;
+  <div style="margin-top:8px;font-size:12px;color:${C.muted};line-height:1.8">${B.legend.map(([c,t])=>`<span style="white-space:nowrap;margin-right:14px"><span style="color:${c};font-size:14px;margin-right:4px">&#9632;</span>${esc(t)}</span>`).join(" ")}<br><span style="color:${C.ink}">${esc(B.note)}</span></div>`
+  :D.has?"":`<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin-top:18px"><tr><td bgcolor="${C.warnBg}" style="background:${C.warnBg};padding:10px 12px;border:0;border-radius:8px;font-size:13px;color:${C.ink}">No stories pasted for this sprint yet, so there are no numbers to share.</td></tr></table>`;
  const tiles=`<table role="presentation" cellpadding="0" cellspacing="8" width="100%" style="border-collapse:separate;width:100%;table-layout:fixed;margin-top:8px"><tr>${D.tiles.map(([l,v,s,t])=>`<td style="border:1px solid ${C.line};border-radius:8px;padding:10px 12px;vertical-align:top"><div style="font-size:12px;color:${C.muted}">${esc(l)}</div><div style="font-size:20px;font-weight:600;margin-top:2px;color:${tone(t)}">${esc(v)}</div><div style="font-size:12px;color:${C.muted}">${esc(s)}</div></td>`).join("")}</tr></table>`;
  const notes=D.notes.length?`<div style="${cap}margin:12px 0 6px">${esc(D.notesLabel)}</div>${D.notes.map(([t,k])=>`<div style="font-size:14px;line-height:1.5;margin:4px 0"><span style="color:${k?tone(k):C.muted};font-weight:700;margin-right:8px">•</span>${esc(t)}</div>`).join("")}`:"";
  return `<div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:620px;background:#ffffff;border:1px solid ${C.line};border-radius:12px;color:${C.ink}">
@@ -61,13 +61,13 @@ function emailHtml(D){const C=EMC,tone=t=>t==="bad"?C.bad:t==="warn"?C.warn:t===
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%"><tr><td style="vertical-align:top;padding:0;border:0">
    <div style="${cap}color:${C.pri}">${esc(D.eyebrow)}</div><div style="font-size:21px;font-weight:600;margin:4px 0 2px">${esc(D.title)}</div><div style="font-size:13px;color:${C.muted}">${esc(D.dates)}</div></td>
    <td style="vertical-align:top;text-align:right;padding:0;border:0;white-space:nowrap"><span style="display:inline-block;background:${pillBg(D.pill[1])};color:${tone(D.pill[1])};font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px">${esc(D.pill[0])}</span></td></tr></table>
-  ${D.goal?`<div style="margin-top:14px;padding:11px 14px;background:${C.band};border-radius:8px;font-size:14px"><span style="color:${C.muted}">Goal:</span> <b style="font-weight:600">${esc(D.goal)}</b></div>`:""}
+  ${D.goal?`<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;margin-top:14px"><tr><td bgcolor="${C.band}" style="background:${C.band};padding:11px 14px;border:0;border-radius:8px;font-size:14px"><span style="color:${C.muted}">Goal:</span> <b style="font-weight:600">${esc(D.goal)}</b></td></tr></table>`:""}
   ${bar}${tiles}${notes}
  </div>
  <div style="padding:10px 24px;border-top:1px solid ${C.rule};font-size:12px;color:${C.faint}">${esc(D.footer)}</div></div>`;}
 function emailText(D){return D.eyebrow+": "+D.title+" ("+D.pill[0]+")\n"+D.dates+(D.goal?"\nGoal: "+D.goal:"")+"\n\n"+D.tiles.map(([l,v,s])=>l+": "+v+(s?" ("+s+")":"")).join("\n")+(D.bar?"\n"+D.bar.note:"")+(D.notes.length?"\n\n"+D.notesLabel+":\n"+D.notes.map(([t])=>"- "+t).join("\n"):"")+"\n\n"+D.footer;}
 function viewEmail(sp){if(!sp)return `<div class="card"><p>Create a sprint first.</p></div>`;const k=emailKind(sp),D=emailData(sp,k);
- return `<div class="card emailview"><h2 class="noprint">Stakeholder email</h2><p class="muted small-t noprint">A short card for the start and the end of the sprint. Take a screenshot, or copy it and paste it into an email: it keeps its layout. It never shows names or story titles.</p>
+ return `<div class="card emailview"><h2 class="noprint">Stakeholder email</h2><p class="muted small-t noprint">A short card for the start and the end of the sprint. Take a screenshot, or copy it and paste it into an email: it keeps its layout. It leaves out story titles and replaces team members' names with [name]. A name that is also an ordinary word, like Mark or Will, is left as written, so read the goal before you send.</p>
   <div class="row noprint" role="group" aria-label="Which email"><button class="small" data-act="emailKind" data-k="start" aria-pressed="${k==="start"}">Sprint start</button><button class="small" data-act="emailKind" data-k="end" aria-pressed="${k==="end"}">Sprint end</button></div>
   <p class="noprint" style="margin:12px 0 6px"><b>Subject:</b> <span id="emSubj">${esc(D.subject)}</span></p>
   <div id="emCard">${emailHtml(D)}</div>
