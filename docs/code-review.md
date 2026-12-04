@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.14.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.14.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 286 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.15.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.15.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 321 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,15 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## UI and UX review fixes (2.15.0)
+
+Two reviewers audited 2.14.0, one for visual design and one for usability. Their findings on trustworthy numbers and findability went into 2.15.0, and an independent code review then checked the change.
+
+- **Approvals had two paths.** Merging Scope changes into the Product Owner view put a second approval control beside the decision card, and it skipped the required trade-off. The scope list now shows decisions as text with a Change button that reopens the decision. Test: "the merged scope log has no second way to approve".
+- **The sprint check rejected Azure DevOps exports.** Iteration paths such as `Proj\Team\Sprint 24` never matched "Sprint 24". Matching now uses the last part of the path and allows a board prefix, and it still tells Sprint 4 from Sprint 24. Tests: "Azure DevOps iteration paths and board prefixes match the sprint", "an Azure DevOps paste into its own sprint isn't flagged".
+- **A future sprint could stay selected.** One rule (`bestSprint`, `fixCurrent`) now picks the opening sprint at start-up from either store, when shared data arrives, after a delete and on a team with nothing selected. Tests: "reloading with a future sprint selected opens the running sprint", "a shared copy without a choice opens the running sprint".
+- **Smaller fixes:** the date warning follows the date picked, view-only users can close messages, focus returns to a Leadership decision after its drill closes, My sprint can remove the days off it adds, and Undo works only while the decision is still the one just made.
 
 ## Leave planner, calendars, Excel, pilot feedback and a security review (2.14.0)
 

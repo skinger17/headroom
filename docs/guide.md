@@ -47,7 +47,7 @@ A team is off track when more than 25% of its commitment is behind the ideal bur
 
 Add your team on the page, then mark each day on a 10-day calendar as Available, Half day or Not available. A day nobody marks counts as available. An unplanned absence is one tap ("Not available today"). Headroom records only whether someone is available, never where they work or why they're out. The same calendar sits at the top of the Dashboard, with an Available row showing how many people are in each day. Public holidays come off automatically, and you can set a person's share of time on the team (80% if they split time with another team) or add a town hall that takes two hours from everyone.
 
-Leave you know about ahead of time goes under Team and leave → Planned leave: pick the person and the dates, whole days or one half day. It counts in whichever sprint the dates fall in, including sprints you haven't created yet, and shows in the calendar with a dashed outline. Marking the day in the sprint calendar overrides it.
+Leave you know about ahead of time goes under Team and leave → Planned leave, at the top of the page: pick the person and the dates, whole days or one half day. Team members can add their own under My sprint → Days off further ahead. It counts in whichever sprint the dates fall in, including sprints you haven't created yet, and shows in the calendar with a dashed outline. Marking the day in the sprint calendar overrides it.
 
 ### Free time when work reaches test
 
@@ -55,7 +55,7 @@ When a developer's story moves to a testing state, only a share of it (15% by de
 
 ### Capacity against allocation
 
-Paste the stories export from your Scrum tool and Headroom compares each person's assigned points with their capacity. Mid-sprint it also compares open work with the time each person has left, and it suggests stories to move from people who are behind to people with spare time.
+Paste the stories export from your Scrum tool and Headroom compares each person's assigned points with their capacity. Once the sprint is running, each person's "Now" line compares open work with the time they have left, and that's the line to act on. It says "behind by" or "free", never both, and it suggests stories to move from people who are behind to people with spare time.
 
 ### A safe commit line
 
@@ -67,7 +67,11 @@ Stories with no points, stories bigger than half a person's sprint, stories with
 
 ### Scope changes and approvals
 
-Stories added after the sprint started are listed with the date they appeared and who opened them. Mark each one Approved or Not approved and add a note, since exports carry no approval field. Headroom also compares each paste with the one before, so stories removed mid-sprint and points re-estimated mid-sprint show up too.
+Dashboard → Product Owner and scope lists stories added after the sprint started, with the date they appeared and who opened them. The Product Owner approves or declines each one there, since exports carry no approval field. Approving asks what makes room for the story: nothing (the risk is accepted) or a story that moves out. Nothing is picked in advance. Straight after a decision you can undo it, and Change on a decided story puts it back up for a decision. Headroom also compares each paste with the one before, so stories removed mid-sprint and points re-estimated mid-sprint show up too.
+
+### Checks before an import
+
+Before you import, Headroom checks that the export fits the sprint and team you have open. It warns when the Sprint column names another sprint (an Azure DevOps iteration path or a Jira board prefix still counts as a match), when the export date falls outside the sprint, or when fewer than half the names are on the team. If the export names another sprint you have, one button switches to it.
 
 ### KPIs
 

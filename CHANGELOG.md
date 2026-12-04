@@ -4,6 +4,17 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.15.0
+
+- The Dashboard views are grouped into Every day, This sprint and Sprint end, as buttons with small count badges. Product Owner and Scope changes are now one view.
+- What needs you today lists what needs action first, each with a button that goes there. Checks that came back fine sit in a short list underneath.
+- Before an import, Headroom warns when the export looks meant for another sprint or team: the Sprint column, the export date, or names that aren't on the team. Azure DevOps iteration paths and Jira board prefixes still match.
+- Creating the next sprint keeps the running sprint selected, and Plan next sprint counts carry-over from it. Headroom opens on the sprint running today.
+- Capacity shows each person's open work against the time they have left first. Nobody shows as free and behind at once.
+- Approving a mid-sprint addition asks what makes room for it, with no answer picked in advance. You can undo a decision straight after, or change it later from the list below.
+- On Leadership, Load says how many teams are over capacity, and each decision opens that team's details.
+- The six number tiles show on Today and Capacity only. Messages appear at the bottom of the window. Team and leave starts with leave, and My sprint takes days off further ahead.
+
 ## 2.14.0
 
 - Planned leave: under Team and leave, enter someone's days off as soon as you know them, even for a sprint that doesn't exist yet. They count in whichever sprint they fall in. A mark in the sprint calendar overrides them, and no reason is recorded.
