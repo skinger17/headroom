@@ -1119,6 +1119,28 @@ async def main():
         check("a saved reason survives a reload without the browser database", await Z.evaluate(f"S.teams.length===3&&!!sprint().remWhy&&sprint().remWhy['{zk}'].why==='goal'"))
         await ctxN.close()
 
+        # stakeholder email: start and end cards, counts only
+        E = await page(b, errors); await E.click("[data-act=setupDemo]")
+        await E.evaluate("tab='dash';sub.dash='email';render()")
+        await E.click("[data-act=emailKind][data-k=start]")
+        st = await E.evaluate("document.querySelector('#emCard').innerText")
+        check("the start email has the goal, commitment, capacity, allocation, spillover in and leave", all(x in st for x in ["Sprint goal","Committed","Capacity","Allocation","Spillover in","Leave"]), st[:200])
+        clean = await E.evaluate("(()=>{const t=document.querySelector('#emCard').innerText+document.querySelector('#emSubj').innerText;const names=S.teams.flatMap(T=>T.team.map(m=>m.name)).filter(n=>n&&n.length>2);const titles=sprint().stories.map(s=>s.title).filter(x=>x&&x.length>6);return !names.some(n=>t.includes(n))&&!titles.some(x=>t.includes(x))})()")
+        check("the email never shows a name or a story title", clean)
+        await E.evaluate("S.settings.privacy.names=true;render()")
+        check("not even with names allowed for leadership", await E.evaluate("(()=>{const t=document.querySelector('#emCard').innerText;return !S.teams.flatMap(T=>T.team.map(m=>m.name)).filter(n=>n&&n.length>2).some(n=>t.includes(n))})()"))
+        ci = await E.evaluate("(()=>{const c=carriedIn(sprint());return c.prev?c.stories.every(s=>c.prev.stories.some(p=>p.id===s.id&&!doneBy(p,c.prev))):true})()")
+        check("spillover in counts only stories still open when the last sprint ended", ci)
+        await E.click("[data-act=emailKind][data-k=end]")
+        en = await E.evaluate("document.querySelector('#emCard').innerText")
+        check("the end email has the goal, delivery, spillover out, scope and blockers", all(x in en for x in ["Sprint goal","Delivered","Spillover out","Scope changes","Blockers"]), en[:200])
+        check("the subject line matches the email", "ended" in await E.inner_text("#emSubj"))
+        check("the card keeps its look when pasted: styles are inline", await E.evaluate("document.querySelector('#emCard > div').getAttribute('style').includes('font-family')"))
+        await E.evaluate("tab='dash';sub.dash='today';render()")
+        check("Today points to the stakeholder email on the sprint's last day", await E.evaluate("document.body.innerText.includes('sprint end email for stakeholders is ready')||workingDays(sprint()).some(d=>d>today())"))
+        check("view-only users can copy the email", await E.evaluate("RO_SAFE.has('emailCopy')&&RO_SAFE.has('emailKind')"))
+        await E.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

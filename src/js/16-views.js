@@ -85,7 +85,7 @@ h+=`<div class="grid metrics">
  h+=subnav("dash",[["|","Every day"],["today","Today"]].concat(on("standup")?[["standup","Stand-up",suRunning(sp)?{n:"Live",tone:"live",say:"running now"}:null]]:[]).concat([
   ["blockers","Blockers",nBl?{n:nBl,tone:"bad",say:nBl+" open"}:null],["flags","Needs attention",nF?{n:nF,tone:"warn",say:nF+" to look at"}:null],
   ["|","This sprint"],["po","Product Owner and scope",nPO?{n:nPO,tone:"bad",say:nPO+" waiting for a decision"}:null],["cap","Capacity"]]).concat(on("unplanned")?[["unplanned","Unplanned work",uh?{n:fmt(uh)+" h",say:fmt(uh)+" hours this sprint"}:null]]:[]).concat([["burn","Burndown and burnup"],
-  ["|","Sprint end"],["retro","Retro",nRe?{n:nRe,say:nRe+" open actions"}:null],["plan","Plan next sprint"]]));
+  ["|","Sprint end"],["retro","Retro",nRe?{n:nRe,say:nRe+" open actions"}:null],["plan","Plan next sprint"],["email","Stakeholder email"]]));
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  const D={};if(sub.dash==="standup")D.standup=viewStandup(sp);if(sub.dash==="po")D.po=viewPO(sp);D.cap=leaveGrid(sp,false)+(on("qa")?viewRoles(sp):"")+`<div class="grid two"><div class="card"><h2>Capacity vs. allocation <span class="muted small-t">(whole sprint)</span></h2>${!team.length?'<p class="muted">Add people under Team and leave.</p>':""}`;
  rows.sort((a,b)=>(b.a/(b.c||0.01))-(a.a/(a.c||0.01))).forEach(r=>{const pct=r.c?Math.round(r.a/r.c*100):(r.a?999:0);const col=pct>100?"var(--bad-fill)":pct<70?"var(--ok-fill)":"var(--pri)";
@@ -112,6 +112,7 @@ h+=`<div class="grid metrics">
  if(sub.dash==="retro")D.retro=viewRetro(sp);
  if(sub.dash==="unplanned")D.unplanned=viewUnplanned(sp);
  if(sub.dash==="blockers")D.blockers=viewBlockers(sp)+viewCarried();
+ if(sub.dash==="email")D.email=viewEmail(sp);
  if(sub.dash==="plan")D.plan=viewPlan(sp);
  return h+(D[sub.dash]||D.cap);}
 
@@ -141,6 +142,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  const nx=nextSprintOf(sp);if(nx&&workDaysBetween(t,nx.start)<=5){const un2=team.filter(m=>!confirmed(nx,m));it(!un2.length,un2.length?`${un2.length} haven't confirmed leave for ${nx.name}`:`Leave confirmed for ${nx.name}`,un2.length?"Planning is close. Waiting on: "+un2.map(m=>m.name).join(", ")+".":"Ready for planning.","me","My sprint");}
  const out=team.filter(m=>{const c=code(sp,m.id,t);return c==="P"||c==="HD";});
  if(st==="active"&&wd.includes(t))items.push({ok:true,info:true,title:out.length?`Not fully available today: ${out.map(m=>m.name+" ("+CODES[code(sp,m.id,t)].toLowerCase()+")").join(", ")}`:"Everyone is available today",detail:"From the team calendar.",go:"cap",goLabel:"Calendar"});
+ {const wdx=workingDays(sp),hasS=liveStories(sp).length;if(hasS&&sprintStatus(sp)==="active"){if(wdx.filter(d=>d<=today()).length<=2)items.push({ok:true,info:true,title:"The sprint start email for stakeholders is ready",go:"email",goLabel:"Stakeholder email"});else if(!wdx.some(d=>d>today()))items.push({ok:true,info:true,title:"The sprint end email for stakeholders is ready",go:"email",goLabel:"Stakeholder email"});}}
  {const ob=blockedOpen(T);if(ob.length)items.push({ok:true,info:true,title:`${ob.length} stor${ob.length===1?"y":"ies"} blocked at the end of earlier sprints ${ob.length===1?"is":"are"} still waiting`+(ob.some(e=>e.status==="back")?`, ${ob.filter(e=>e.status==="back").length} back in this sprint and still blocked`:""),go:"blockers",goLabel:"Blocked list"});}
  const sc=sp.committed?scope(sp):null,pend=sc?sc.a.filter(s=>!appr(sp,s.id).status):[];
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"po","Decide");
