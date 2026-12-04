@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2L5Gwm+PlxAx+TWiG4hcS43B+MHoGVz1Ns66iEEGCeY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p/gJQcNlk40qX7BKrNCMmv1IAS+RlhyxE+NDRDmcZVY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -184,6 +184,9 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
 
 .card svg[role=img]{max-height:280px;max-width:640px;display:block}
 [data-act=poAppr],[data-act=poApprGo]{white-space:nowrap}
+
+#emCard td,#emCard th{border-bottom:0}
+@media print{body:has(.emailview) header,body:has(.emailview) nav,body:has(.emailview) #main>:not(.emailview){display:none!important}.emailview{border:0;box-shadow:none;padding:0}}
 @media (max-width:1400px){header h1 .tag{display:none}}
 @media (max-width:1100px){nav button svg{display:none}nav button{padding:6px 8px;font-size:14px}}
 @media (max-width:700px){nav button span{display:none}nav button svg{display:inline}nav button{padding:8px}}
@@ -3195,11 +3198,12 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "blockClose":{const T=activeT(),id=b.dataset.id;if(!T||!id||!okKey(id))return;T.blockClose=T.blockClose||{};T.blockClose[id]={status:b.dataset.k==="dropped"?"dropped":"resolved",at:new Date().toISOString(),by:me()};logChange((b.dataset.k==="dropped"?"Dropped ":"Marked resolved: ")+id+" from the blocked list");save();msg={ok:id+(b.dataset.k==="dropped"?" is off the blocked list.":" is marked resolved.")};render();{const n=document.querySelector("[data-act=blockClose]")||[...document.querySelectorAll("#main h2")].find(h=>h.textContent.startsWith("Blocked stories"));if(n){if(n.tagName==="H2")n.tabIndex=-1;n.focus();}}break;}
  case "blkMore":BLKSHOW=1e4;render();break;
  case "blockReopen":{const T=activeT(),id=b.dataset.id;if(!T||!T.blockClose||!T.blockClose[id])return;delete T.blockClose[id];logChange("Put "+id+" back on the blocked list");save();render();{const n=[...document.querySelectorAll("[data-act=blockClose]")].find(x=>x.dataset.id===id);if(n)n.focus();}break;}
- case "emailKind":EMAILKIND=b.dataset.k==="end"?"end":"start";render();{const x=document.querySelector('[data-act=emailKind][aria-pressed=true]');if(x)x.focus();}break;
+ case "emailKind":if(!sp)return;EMAILK[sp.id]=b.dataset.k==="end"?"end":"start";render();{const x=document.querySelector('[data-act=emailKind][aria-pressed=true]');if(x)x.focus();}break;
  case "emailCopy":{const card=$("#emCard"),txt=$("#emText");if(!card)return;const done=()=>{msg={ok:"Copied. Paste it into your email; the subject is above the card."};render();};
   const viaSelect=()=>{const r=document.createRange();r.selectNodeContents(card);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand("copy");}catch(e){}s.removeAllRanges();if(ok)done();else{msg={err:"Your browser blocked copying. Select the card and press Ctrl+C, or take a screenshot."};render();}};
   try{if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([card.innerHTML],{type:"text/html"}),"text/plain":new Blob([txt?txt.value:card.innerText],{type:"text/plain"})})]).then(done,viaSelect);}else viaSelect();}catch(e){viaSelect();}break;}
- case "emailCopySubj":{const s=$("#emSubj");if(!s)return;const t=s.textContent,done=()=>{msg={ok:"Subject copied."};render();};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{msg={err:"Your browser blocked copying. Select the subject and press Ctrl+C."};render();});break;}
+ case "emailCopySubj":{const s=$("#emSubj");if(!s)return;const t=s.textContent,done=()=>{msg={ok:"Subject copied."};render();},viaSelect=()=>{const r=document.createRange();r.selectNodeContents(s);const g=getSelection();g.removeAllRanges();g.addRange(r);let ok=false;try{ok=document.execCommand("copy");}catch(e){}g.removeAllRanges();if(ok)done();else{msg={err:"Your browser blocked copying. Select the subject and press Ctrl+C."};render();}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,viaSelect);else viaSelect();break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
@@ -3434,50 +3438,78 @@ function viewRemovals(sp,x){if(!x.rem.length)return "";const R=ro(),un=remUnexpl
    <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(key)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
  return h+`</tbody></table></div>`;}
 /* ---------- Stakeholder email: sprint start and sprint end ---------- */
-/* A short card to screenshot or paste into an email. Counts only: no person names and no story titles, whatever the privacy setting. */
-let EMAILKIND="";
-function emailKind(sp){if(EMAILKIND)return EMAILKIND;return sprintStatus(sp)==="finished"||(sprintStatus(sp)==="active"&&workingDays(sp).filter(d=>d>today()).length===0)?"end":"start";}
+/* A short card to screenshot or paste into an email. Counts only: no person names and no story titles, whatever the privacy setting.
+   Built from tables with inline styles, so the bars and tiles survive a paste into Outlook or Gmail. */
+let EMAILK={};
+function emailKind(sp){const k=EMAILK[sp.id];if(k)return k;return sprintStatus(sp)==="finished"||(sprintStatus(sp)==="active"&&workingDays(sp).filter(d=>d>today()).length===0)?"end":"start";}
+/* names never go out in this email, even when leaders may see them */
+function noNames(t){t=String(t==null?"":t);nameScrub().forEach(re=>{if(re)t=t.replace(re,"$1[name]");});return t;}
 /* stories this sprint brought in from the sprint before, still open there when it ended */
 function carriedIn(sp){const prev=history(sp,1)[0];if(!prev)return {prev:null,stories:[],pts:0};const open=new Set(liveStories(prev).filter(s=>!doneBy(s,prev)).map(s=>s.id));
  const st=liveStories(sp).filter(s=>open.has(s.id));return {prev,stories:st,pts:sum(st,s=>s.points)};}
-function emailData(sp,kind){const T=activeT(),team=activeTeam(),wd=workingDays(sp),live=liveStories(sp);
+const EMC={ink:"#1c1c1a",muted:"#5f5e5a",faint:"#8a8984",line:"#e2e0d8",rule:"#ecebe6",track:"#f0efea",band:"#f3f3fb",pri:"#6367FF",priDark:"#3f43c9",priLight:"#a9abff",bad:"#810B38",badBg:"#fbe9ec",warn:"#b54708",warnBg:"#fdf1e3",ok:"#3b6d11",okBg:"#eaf3e1",grey:"#d9d7d0"};
+const nStories=n=>n+(n===1?" story":" stories");
+function emailData(sp,kind){const T=activeT(),team=activeTeam(),wd=workingDays(sp),live=liveStories(sp),has=live.length>0;
  const capT=sum(team,m=>capPts(sp,m)),committed=sp.committed?committedPts(sp):sum(live,s=>s.points),nCom=sp.committed?(sp.committed||[]).length:live.length;
  const hist=history(sp,3).map(sayDo).filter(v=>v!=null),ratio=hist.length?sum(hist)/hist.length:null,safe=ratio==null?null:capT*Math.min(1,ratio);
- const over=team.filter(m=>sum(personStories(sp,m.id),s=>s.points)-capPts(sp,m)>0.5).length;
- const leave=sum(team,m=>sum(personDays(sp,m),d=>{const c=code(sp,m.id,d);return c==="P"?1:c==="HD"?0.5:0;}));
- const ci=carriedIn(sp),blk=blockedOpen(T).length,R=[];
- const head=`${T.name} · ${sp.name}`,dates=`${niceDate(sp.start)} to ${niceDate(sp.end)} · ${wd.length} working days`;
+ const ci=carriedIn(sp),name=noNames(T.name)+" · "+noNames(sp.name),goal=noNames(sp.goal||""),pasted=sp.importedAt&&!isNaN(Date.parse(sp.importedAt))?iso(new Date(sp.importedAt)):"";
+ const D={kind,name,title:name,goal,has,dates:niceDate(sp.start)+" to "+niceDate(sp.end)+" · "+wd.length+" working day"+(wd.length===1?"":"s"),
+  footer:has?"From Headroom · stories export of "+niceDate(pasted||today()):"From Headroom · no stories export pasted for this sprint yet",tiles:[],notes:[],bar:null};
  if(kind==="start"){
-  R.push(["Sprint goal",sp.goal||"Not set yet"]);
-  R.push(["Committed",`${nCom} stories, ${fmt(committed)} pts`]);
-  R.push(["Capacity",`${fmt(capT)} pts${safe!=null?` · safe commit ${fmt(safe)} pts, from the last ${hist.length} sprint${hist.length>1?"s":""}`:""}`]);
-  const diff=committed-capT;R.push(["Allocation",diff>0.5?`Over capacity by ${fmt(diff)} pts${over?` · ${over} ${over===1?"person":"people"} over-allocated`:""}`:diff<-0.5?`Under capacity, ${fmt(-diff)} pts spare${over?` · ${over} ${over===1?"person":"people"} over-allocated`:""}`:`At capacity${over?` · ${over} ${over===1?"person":"people"} over-allocated`:""}`,diff>0.5?"bad":over?"warn":"ok"]);
-  R.push(["Spillover in",ci.prev?(ci.stories.length?`${ci.stories.length} stor${ci.stories.length===1?"y":"ies"}, ${fmt(ci.pts)} pts carried from ${ci.prev.name}${committed?` (${Math.round(ci.pts/committed*100)}% of the commitment)`:""}`:`Nothing carried from ${ci.prev.name}`):"No earlier sprint to compare",ci.pts>0&&committed&&ci.pts/committed>=0.2?"warn":""]);
-  R.push(["Leave",leave?`${fmt(leave)} person-day${leave===1?"":"s"} off, already counted in capacity`:"No leave recorded"]);
-  if(blk)R.push(["Still blocked",`${blk} stor${blk===1?"y":"ies"} blocked at the end of earlier sprints`,"warn"]);
-  return {subject:`${head} started (${niceDate(sp.start)} to ${niceDate(sp.end)}): ${fmt(committed)} pts committed`,title:`${head} has started`,dates,rows:R};}
- const sd=sayDo(sp),done=donePts(sp),sp2=sprintStatus(sp)==="finished"?spill(sp):(()=>{const open=live.filter(s=>!doneBy(s,sp));return {n:open.length,pts:sum(open,s=>s.points)};})();
- const sc=sp.committed?scope(sp):null,nb=live.filter(s=>isBlocked(s)).length,next=sortedSprints().find(x=>x.start>sp.start);
- R.push(["Sprint goal",(sp.goal?sp.goal+" · ":"")+(sp.goalStatus?GOAL[sp.goalStatus]:"result not recorded"),sp.goalStatus==="met"?"ok":sp.goalStatus==="missed"?"bad":sp.goalStatus==="partly"?"warn":""]);
- R.push(["Delivered",`${fmt(done)} pts done${committed?` · ${sd==null?Math.round(Math.min(done,committed)/committed*100):Math.round(sd*100)}% of the ${fmt(committed)} pts committed`:""}`,sd==null?"":sd>=0.85?"ok":sd>=0.7?"warn":"bad"]);
- R.push(["Spillover out",sp2.n?`${sp2.n} stor${sp2.n===1?"y":"ies"}, ${fmt(sp2.pts)} pts not finished${next?`, going into ${next.name}`:""}`:"Nothing left open",sp2.n?"warn":"ok"]);
- if(sc)R.push(["Scope changes",`${sc.a.length?`${sc.a.length} added (${fmt(sc.aPts)} pts)${sc.un.length?`, ${sc.un.length} without approval`:""}`:"Nothing added"} · ${sc.rem.length?`${new Set(sc.rem.map(c=>c.id)).size} taken out (${fmt(sc.remPts)} pts)`:"nothing taken out"}`,sc.un.length||remUnexplained(sp).length?"warn":""]);
- R.push(["Blockers",nb?`${nb} stor${nb===1?"y":"ies"} still blocked at the end`:"Nothing blocked at the end",nb?"warn":"ok"]);
- if(ci.prev&&ci.stories.length)R.push(["Spillover in",`${ci.stories.length} stor${ci.stories.length===1?"y":"ies"}, ${fmt(ci.pts)} pts had come from ${ci.prev.name}`]);
- return {subject:`${head} ended (${niceDate(sp.start)} to ${niceDate(sp.end)}): ${fmt(done)} of ${fmt(committed)} pts done`,title:`${head} has ended`,dates,rows:R};}
-/* the card with inline styles, so it keeps its look when pasted into an email */
-function emailHtml(D,sp){const C={ok:"#1a7f4b",warn:"#b54708",bad:"#b42318","":"#1f1f1e"};
- return `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:620px;border:1px solid #d9d7d0;border-radius:10px;padding:18px 20px;background:#ffffff;color:#1f1f1e">
-  <div style="font-size:18px;font-weight:600;margin:0 0 2px">${esc(D.title)}</div><div style="font-size:13px;color:#5f5e5a;margin:0 0 12px">${esc(D.dates)}</div>
-  <table style="border-collapse:collapse;width:100%;font-size:14px">${D.rows.map(([l,v,t])=>`<tr><td style="padding:7px 12px 7px 0;color:#5f5e5a;vertical-align:top;white-space:nowrap;border-top:1px solid #ecebe6">${esc(l)}</td><td style="padding:7px 0;vertical-align:top;border-top:1px solid #ecebe6;color:${C[t||""]};${t?"font-weight:600":""}">${esc(v)}</td></tr>`).join("")}</table>
-  <div style="font-size:12px;color:#8a8984;margin-top:12px">From Headroom. Numbers come from the stories export on ${esc(niceDate(sp&&sp.importedAt&&!isNaN(Date.parse(sp.importedAt))?iso(new Date(sp.importedAt)):today()))}.</div></div>`;}
-function emailText(D){return D.title+"\n"+D.dates+"\n\n"+D.rows.map(([l,v])=>l+": "+v).join("\n");}
-function viewEmail(sp){if(!sp)return `<div class="card"><p>Create a sprint first.</p></div>`;const k=emailKind(sp),D=emailData(sp,k),has=liveStories(sp).length;
- return `<div class="card"><h2 class="noprint">Stakeholder email</h2><p class="muted small-t noprint">A short card for the start and the end of the sprint. Take a screenshot, or copy it and paste it into an email: it keeps its layout. It never shows names or story titles.</p>
+  const over=team.filter(m=>sum(personStories(sp,m.id),s=>s.points)-capPts(sp,m)>0.5).length,leave=sum(team,m=>sum(personDays(sp,m),d=>{const c=code(sp,m.id,d);return c==="P"?1:c==="HD"?0.5:0;}));
+  const diff=committed-capT,blk=sprintStatus(sp)==="finished"?0:blockedOpen(T).filter(e=>e.since.end<sp.start).length,people=n=>n+(n===1?" person":" people");
+  D.subject=`${name} started (${niceDate(sp.start)} to ${niceDate(sp.end)}): ${fmt(committed)} pts committed`;D.eyebrow="Sprint start";D.notesLabel="Watch";
+  D.pill=!has?["No stories yet",""]:diff>0.5?["Over capacity","bad"]:safe!=null&&committed>safe+0.5?["Above safe commit","warn"]:["Within capacity","ok"];
+  if(has){const inC=Math.min(ci.pts,committed),within=Math.min(committed,capT);
+   D.bar={label:"Commitment against capacity",scale:Math.max(committed,capT,1),
+    segs:[{pts:Math.min(inC,within),c:EMC.priDark},{pts:Math.max(0,within-Math.min(inC,within)),c:EMC.priLight},{pts:Math.max(0,diff),c:EMC.bad},{pts:Math.max(0,-diff),c:EMC.track}].filter(s=>s.pts>0.05),
+    legend:[[EMC.priDark,`Carried in from ${ci.prev?noNames(ci.prev.name):"last sprint"}: ${fmt(inC)} pts`],[EMC.priLight,`New work: ${fmt(Math.max(0,committed-inC))} pts`]].concat(diff>0.5?[[EMC.bad,`Over capacity: ${fmt(diff)} pts`]]:diff<-0.5?[[EMC.grey,`Spare: ${fmt(-diff)} pts`]]:[]),
+    note:`Capacity ${fmt(capT)} pts${safe!=null?` · safe commit ${fmt(safe)} pts, from the last ${hist.length} sprint${hist.length===1?"":"s"}`:""}`};}
+  D.tiles=[["Committed",fmt(committed)+" pts",nStories(nCom),""],["Capacity",fmt(capT)+" pts",safe!=null?"safe commit "+fmt(safe):"no history yet",""],
+   ["Spillover in",fmt(ci.pts)+" pts",ci.prev?nStories(ci.stories.length)+(committed?" · "+Math.round(ci.pts/committed*100)+"%":""):"first sprint",ci.pts&&committed&&ci.pts/committed>=0.2?"warn":""],["Leave",fmt(leave)+(leave===1?" day":" days"),"in capacity",""]];
+  if(has&&diff>0.5)D.notes.push([`${fmt(diff)} pts over capacity${over?`, and ${people(over)} start over-allocated`:""}.`,"bad"]);
+  else if(has&&over)D.notes.push([`${people(over)} start over-allocated, though the team total fits.`,"warn"]);
+  if(has&&safe!=null&&committed>safe+0.5&&diff<=0.5)D.notes.push([`${fmt(committed-safe)} pts above the safe commit from recent sprints.`,"warn"]);
+  if(blk)D.notes.push([`${nStories(blk)} still blocked from earlier sprints.`,"warn"]);
+  if(has&&!D.notes.length)D.notes.push(["Nothing to flag at the start.","ok"]);}
+ else{const sd=sayDo(sp),done=donePts(sp),fin=sprintStatus(sp)==="finished",open=fin?spill(sp):(()=>{const o=live.filter(s=>!doneBy(s,sp));return {n:o.length,pts:sum(o,s=>s.points)};})();
+  const sc=sp.committed?scope(sp):null,nb=live.filter(s=>isBlocked(s)).length,next=sortedSprints().find(x=>x.start>sp.start),pct=committed?(sd==null?Math.min(done,committed)/committed:sd):null,ru=remUnexplained(sp).length;
+  D.subject=`${name} ended (${niceDate(sp.start)} to ${niceDate(sp.end)}): ${fmt(done)} of ${fmt(committed)} pts done`;D.eyebrow="Sprint end";D.notesLabel="Next";
+  D.pill=!has?["No stories yet",""]:sp.goalStatus?["Goal "+GOAL[sp.goalStatus].toLowerCase(),sp.goalStatus==="met"?"ok":sp.goalStatus==="missed"?"bad":"warn"]:["Goal not recorded","warn"];
+  if(has&&committed){const dc=Math.min(committed,committed*pct);
+   D.bar={label:"What we committed, and what got done",scale:committed,segs:[{pts:dc,c:EMC.ok},{pts:Math.max(0,committed-dc),c:EMC.grey}].filter(s=>s.pts>0.05),
+    legend:[[EMC.ok,`Done: ${fmt(dc)} pts (${Math.round(pct*100)}%)`],[EMC.grey,`Committed but not finished: ${fmt(Math.max(0,committed-dc))} pts`]],note:`Committed ${fmt(committed)} pts`};}
+  D.tiles=[["Delivered",pct==null?"–":Math.round(pct*100)+"%",fmt(done)+" pts done",pct==null?"":pct>=0.85?"ok":pct>=0.7?"warn":"bad"],["Spillover out",fmt(open.pts)+" pts",nStories(open.n),open.n?"warn":""],
+   ["Added",sc?fmt(sc.aPts)+" pts":"–",sc?(sc.un.length?sc.un.length+" unapproved":nStories(sc.a.length)):"",sc&&sc.un.length?"warn":""],["Blocked",String(nb),"at the end",nb?"warn":""]];
+  if(has&&open.n)D.notes.push([`${nStories(open.n)} (${fmt(open.pts)} pts) ${next?"move into "+noNames(next.name):"weren't finished"}.`,""]);
+  if(sc&&sc.rem.length){const n=new Set(sc.rem.map(c=>c.id)).size;D.notes.push([`${nStories(n)} taken out mid-sprint${ru?`, ${ru} with no reason recorded`:""}.`,ru?"warn":""]);}
+  else if(has)D.notes.push(["Nothing was taken out mid-sprint.",""]);
+  if(ci.prev&&ci.stories.length)D.notes.push([`${nStories(ci.stories.length)} (${fmt(ci.pts)} pts) had come in from ${noNames(ci.prev.name)}.`,""]);}
+ return D;}
+/* inline-styled tables, so a pasted copy looks like the screen */
+function emailHtml(D){const C=EMC,tone=t=>t==="bad"?C.bad:t==="warn"?C.warn:t==="ok"?C.ok:C.ink,pillBg=t=>t==="bad"?C.badBg:t==="warn"?C.warnBg:t==="ok"?C.okBg:C.track;
+ const cap=`font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:${C.muted};`,B=D.bar;
+ const bar=B?`<div style="${cap}margin:18px 0 8px">${esc(B.label)}</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%;table-layout:fixed"><tr>${B.segs.map((s,i)=>`<td width="${(s.pts/B.scale*100).toFixed(1)}%" style="height:22px;padding:0;border:0;background:${s.c};${i===0?"border-top-left-radius:6px;border-bottom-left-radius:6px;":""}${i===B.segs.length-1?"border-top-right-radius:6px;border-bottom-right-radius:6px;":""}font-size:1px;line-height:1px">&nbsp;</td>`).join("")}</tr></table>
+  <div style="margin-top:8px;font-size:12px;color:${C.muted};line-height:1.8">${B.legend.map(([c,t])=>`<span style="white-space:nowrap;margin-right:14px"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${c};margin-right:5px"></span>${esc(t)}</span>`).join(" ")}<br><span style="color:${C.ink}">${esc(B.note)}</span></div>`
+  :D.has?"":`<div style="margin:18px 0 0;padding:10px 12px;background:${C.warnBg};border-radius:8px;font-size:13px;color:${C.ink}">No stories pasted for this sprint yet, so there are no numbers to share.</div>`;
+ const tiles=`<table role="presentation" cellpadding="0" cellspacing="8" width="100%" style="border-collapse:separate;width:100%;table-layout:fixed;margin-top:8px"><tr>${D.tiles.map(([l,v,s,t])=>`<td style="border:1px solid ${C.line};border-radius:8px;padding:10px 12px;vertical-align:top"><div style="font-size:12px;color:${C.muted}">${esc(l)}</div><div style="font-size:20px;font-weight:600;margin-top:2px;color:${tone(t)}">${esc(v)}</div><div style="font-size:12px;color:${C.muted}">${esc(s)}</div></td>`).join("")}</tr></table>`;
+ const notes=D.notes.length?`<div style="${cap}margin:12px 0 6px">${esc(D.notesLabel)}</div>${D.notes.map(([t,k])=>`<div style="font-size:14px;line-height:1.5;margin:4px 0"><span style="color:${k?tone(k):C.muted};font-weight:700;margin-right:8px">•</span>${esc(t)}</div>`).join("")}`:"";
+ return `<div style="font-family:Inter,Segoe UI,Arial,sans-serif;max-width:620px;background:#ffffff;border:1px solid ${C.line};border-radius:12px;color:${C.ink}">
+ <div style="padding:20px 24px 18px">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;width:100%"><tr><td style="vertical-align:top;padding:0;border:0">
+   <div style="${cap}color:${C.pri}">${esc(D.eyebrow)}</div><div style="font-size:21px;font-weight:600;margin:4px 0 2px">${esc(D.title)}</div><div style="font-size:13px;color:${C.muted}">${esc(D.dates)}</div></td>
+   <td style="vertical-align:top;text-align:right;padding:0;border:0;white-space:nowrap"><span style="display:inline-block;background:${pillBg(D.pill[1])};color:${tone(D.pill[1])};font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px">${esc(D.pill[0])}</span></td></tr></table>
+  ${D.goal?`<div style="margin-top:14px;padding:11px 14px;background:${C.band};border-radius:8px;font-size:14px"><span style="color:${C.muted}">Goal:</span> <b style="font-weight:600">${esc(D.goal)}</b></div>`:""}
+  ${bar}${tiles}${notes}
+ </div>
+ <div style="padding:10px 24px;border-top:1px solid ${C.rule};font-size:12px;color:${C.faint}">${esc(D.footer)}</div></div>`;}
+function emailText(D){return D.eyebrow+": "+D.title+" ("+D.pill[0]+")\n"+D.dates+(D.goal?"\nGoal: "+D.goal:"")+"\n\n"+D.tiles.map(([l,v,s])=>l+": "+v+(s?" ("+s+")":"")).join("\n")+(D.bar?"\n"+D.bar.note:"")+(D.notes.length?"\n\n"+D.notesLabel+":\n"+D.notes.map(([t])=>"- "+t).join("\n"):"")+"\n\n"+D.footer;}
+function viewEmail(sp){if(!sp)return `<div class="card"><p>Create a sprint first.</p></div>`;const k=emailKind(sp),D=emailData(sp,k);
+ return `<div class="card emailview"><h2 class="noprint">Stakeholder email</h2><p class="muted small-t noprint">A short card for the start and the end of the sprint. Take a screenshot, or copy it and paste it into an email: it keeps its layout. It never shows names or story titles.</p>
   <div class="row noprint" role="group" aria-label="Which email"><button class="small" data-act="emailKind" data-k="start" aria-pressed="${k==="start"}">Sprint start</button><button class="small" data-act="emailKind" data-k="end" aria-pressed="${k==="end"}">Sprint end</button></div>
-  ${has?"":`<div class="chk">Paste this sprint's stories export first, so the numbers are real.</div>`}
   <p class="noprint" style="margin:12px 0 6px"><b>Subject:</b> <span id="emSubj">${esc(D.subject)}</span></p>
-  <div id="emCard">${emailHtml(D,sp)}</div>
+  <div id="emCard">${emailHtml(D)}</div>
   <div class="row noprint" style="margin-top:12px"><button class="primary" data-act="emailCopy">Copy for email</button><button data-act="emailCopySubj">Copy subject</button><button data-act="print">Print</button></div>
   <textarea id="emText" class="noprint" aria-hidden="true" tabindex="-1" readonly style="position:absolute;left:-9999px;width:1px;height:1px">${esc(D.subject+"\n\n"+emailText(D))}</textarea></div>`;}
 </script>
