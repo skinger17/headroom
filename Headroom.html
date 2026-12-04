@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QCEXaf7jo51cusclk9/TOFD9ej9oydY2vKoYcw/cBm0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L/tozcOlrYq1MoBM6MGKainjT0hnKJqJ6l8HfKaUhSQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -507,6 +507,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
  return {id:sid(x.id),name:str(x.name,80)||"Sprint",start,end,goal:str(x.goal,300),goalStatus:["met","partly","missed"].includes(x.goalStatus)?x.goalStatus:"",goalNote:str(x.goalNote,300),
   att,pct,events:arr(x.events).filter(isObj).map(e=>({date:isoOr(e.date,start),label:str(e.label,120),hours:num(e.hours,0,0,24)})),
   stories:arr(x.stories).filter(isObj).map(cleanStory).filter(s=>s.id),committed:Array.isArray(x.committed)?x.committed.map(storyId).filter(Boolean):null,approvals:ap,
+  remWhy:isObj(x.remWhy)?Object.fromEntries(Object.keys(x.remWhy).filter(k=>k.length<=80&&okKey(k)&&isObj(x.remWhy[k])).slice(0,500).map(k=>{const w=x.remWhy[k];return [k,{why:Object.prototype.hasOwnProperty.call(REMWHY,w.why)?w.why:"",note:str(w.note,300),po:w.po===true,by:str(w.by,80),at:typeof w.at==="string"&&w.at.length<=40&&!isNaN(Date.parse(w.at))?new Date(w.at).toISOString():""}];})):{},
   changes:arr(x.changes).filter(c=>isObj(c)&&(c.type==="removed"||c.type==="reestimated")).map(c=>({type:c.type,id:storyId(c.id),title:str(c.title,300),points:num(c.points,0,0,1000),from:num(c.from,0,0,1000),to:num(c.to,0,0,1000),owner:typeof c.owner==="string"?c.owner:null,by:str(c.by,120),date:isoOr(c.date,start)})),
   snaps:isObj(x.snaps)?Object.fromEntries(Object.keys(x.snaps).filter(d=>ISO.test(d)&&isObj(x.snaps[d])).slice(0,400).map(d=>{const v=x.snaps[d];return [d,{done:num(v.done,0,0,1e5),open:num(v.open,0,0,1e5),scope:num(v.scope,0,0,1e5),n:Math.round(num(v.n,0,0,1e5)),test:num(v.test,0,0,1e5)}];})):{},
   confirm:isObj(x.confirm)?Object.fromEntries(Object.keys(x.confirm).filter(k=>okKey(k)&&typeof x.confirm[k]==="string"&&!isNaN(Date.parse(x.confirm[k]))).map(k=>[k,x.confirm[k]])):{},
@@ -516,7 +517,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
   attSum:isObj(x.attSum)?Object.fromEntries(Object.keys(x.attSum).filter(okKey).filter(k=>isObj(x.attSum[k])).map(k=>[k,{P:Math.round(num(x.attSum[k].P,0,0,400)),HD:Math.round(num(x.attSum[k].HD,0,0,400)),ev:num(x.attSum[k].ev,0,0,5000)}])):{},
   standups:arr(x.standups).filter(r=>isObj(r)&&isoOr(r.date,null)).slice(-200).map(r=>({id:sid(r.id),date:r.date,start:typeof r.start==="string"&&!isNaN(Date.parse(r.start))?r.start:new Date(0).toISOString(),end:typeof r.end==="string"&&!isNaN(Date.parse(r.end))?r.end:"",mode:r.mode==="story"?"story":"person",
    entries:arr(r.entries).filter(isObj).slice(0,400).map(e=>({id:sid(e.id),pid:typeof e.pid==="string"&&okKey(e.pid)?e.pid:"",story:storyId(e.story),did:str(e.did,300),next:str(e.next,300),status:["ok","help","blocker"].includes(e.status)?e.status:"ok",blocker:typeof e.blocker==="string"&&okKey(e.blocker)?e.blocker:"",blk:str(e.blk,300),same:e.same===true,tag:["ok","same","test","done","help","blocked"].includes(e.tag)?e.tag:"",...keepExtra(e,["id","pid","story","did","next","status","blocker","blk","same","tag","at","by"]),at:typeof e.at==="string"&&!isNaN(Date.parse(e.at))?e.at:"",by:str(e.by,80)}))})),
-  pruned:!!x.pruned,...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned"])};}
+  pruned:!!x.pruned,...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","remWhy","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned"])};}
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
 /* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
 function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
@@ -1431,6 +1432,7 @@ function leadSummary(R){const live=R.filter(r=>r.sp&&r.level>=0),ended=R.filter(
   const nocap=r.planned>0&&r.cap<=0;if(nocap)asks.push({o:-1,k:"load",tid:r.T.id,tone:"bad",team:n,txt:"has no capacity: nobody active or everyone away. Add people or move the work out."});
   if(!nocap&&r.level===2&&r.short!=null&&r.short>0)asks.push({o:0,k:"done",tid:r.T.id,tone:"bad",team:n,txt:`about ${pctTxt(r.short)} of planned work may not finish. Agree what to drop or move.`});
   r.lateBlockers.filter(b=>b.kind!=="impediment").forEach(b=>asks.push({o:1,k:"blockers",tid:r.T.id,tone:"bad",team:n,txt:`waits on ${esc(b.kind==="outside"?hideNames(bWho(b)||"someone",r.T):bWho(b)||"another team")}: ${esc(hideNames(b.text,r.T))} (${bAge(b)} working days, overdue).`}));
+  {const ru=r.status==="active"?withTeam(r.T,()=>remUnexplained(r.sp).length):0;if(ru)asks.push({o:2.5,k:"scope",tid:r.T.id,tone:"warn",team:n,txt:`${ru} ${ru===1?"story":"stories"} taken out mid-sprint with no reason recorded. Ask why, and whether the PO knew.`});}
   if(r.sc.un.length)asks.push({o:2,k:"scope",tid:r.T.id,tone:"bad",team:n,txt:`${r.sc.un.length} ${r.sc.un.length===1?"story":"stories"} (${fmt(r.sc.unPts)} pts) added mid-sprint without approval. Approve or take out.`});
   if(!nocap&&(r.cap&&Math.round(r.planned/r.cap*100)>RL().loadBad||r.over.length))asks.push({o:3,k:"load",tid:r.T.id,tone:r.cap&&Math.round(r.planned/r.cap*100)>RL().loadBad?"bad":"warn",team:n,txt:`${!r.cap?"no capacity":Math.round(r.planned/r.cap*100)>RL().loadBad?"planned "+Math.round(r.planned/r.cap*100)+"% of capacity":"load "+Math.round(r.planned/r.cap*100)+"% overall, but uneven"}${r.over.length?", "+r.over.length+(r.over.length===1?" person":" people")+" over capacity":""}. ${r.cap&&Math.round(r.planned/r.cap*100)>RL().loadBad?"Take stories out or add people.":"Move work to people with room."}`});
   r.lateBlockers.filter(b=>b.kind==="impediment").forEach(b=>asks.push({o:4,k:"blockers",tid:r.T.id,tone:"warn",team:n,txt:`impediment open ${bAge(b)} working days: ${esc(hideNames(b.text,r.T))}. Needs escalation.`}));
@@ -2112,6 +2114,7 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
  {const ob=blockedOpen(T);if(ob.length)items.push({ok:true,info:true,title:`${ob.length} stor${ob.length===1?"y":"ies"} blocked at the end of earlier sprints ${ob.length===1?"is":"are"} still waiting`+(ob.some(e=>e.status==="back")?`, ${ob.filter(e=>e.status==="back").length} back in this sprint and still blocked`:""),go:"blockers",goLabel:"Blocked list"});}
  const sc=sp.committed?scope(sp):null,pend=sc?sc.a.filter(s=>!appr(sp,s.id).status):[];
  it(!pend.length,pend.length?`${pend.length} mid-sprint addition${pend.length>1?"s":""} without an approval decision`:"No additions waiting for approval",pend.map(s=>s.id).slice(0,5).join(", "),"po","Decide");
+ {const ru=remUnexplained(sp);if(ru.length)it(false,`${ru.length} stor${ru.length===1?"y was":"ies were"} taken out of the sprint with no reason recorded`,ru.slice(0,5).map(c=>c.id).join(", ")+". Record why, and whether the Product Owner knew.","po","Record why");}
  const ask=waitingOnUs(T).filter(x=>!depAnswer(x.b).accept);it(!ask.length,ask.length?`${ask.length} request${ask.length>1?"s":""} from other teams to answer`:"No requests from other teams waiting",ask.map(x=>x.from.name+": "+x.b.text).slice(0,3).join(" · "),"blockers","Blockers");
  const late=blockersFor(T).filter(bLate);it(!late.length,late.length?`${late.length} blocker${late.length>1?"s":""} overdue`:"No overdue blockers",late.map(b=>b.text).slice(0,3).join(" · "),"blockers","Blockers");
  if(st==="active"){const over=team.filter(m=>openWork(sp,m)-capPts(sp,m,t)>0.5);
@@ -2406,8 +2409,9 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
    <td>${ap.status?esc(APPR[ap.status]||ap.status)+(ap.status==="approved"?`<div class="muted small-t">${ap.trade?esc(tradeTxt(sp,ap)):"no trade-off recorded"}</div>`:"")+`<button class="small" data-act="apprReopen" data-id="${esc(s.id)}" aria-label="Decide ${esc(s.id)} again">Change</button>`:`<span class="muted">Waiting: decide above</span>`}</td>
    <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
   h+=`</tbody></table></div>`;}
- if(x.rem.length||x.re.length){h+=`<h3>Removed or re-estimated</h3>`;
-  x.rem.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Removed</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.points)} pts · ${niceDate(c.date)}</div>`);
+ h+=viewRemovals(sp,x);
+ if(x.re.length){h+=`<h3>Re-estimated</h3>`;
+
   x.re.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Re-estimated</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.from)} → ${fmt(c.to)} pts · ${niceDate(c.date)}</div>`);}
  return h+`<p class="muted small-t" style="margin-bottom:0">"Opened by" is who created the story, which isn't always who pulled it into the sprint. Record approvals here; the export has no approval field. Removals and re-estimates are found by comparing pastes.</p></div>`;}
 /* stories that need attention (unpointed, too big, stuck, unassigned and so on) */
@@ -3304,6 +3308,9 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
    if((k==="focusHours"||k==="hoursPerPoint"||k==="sprintDays"||k==="staleDays")&&v<=0){msg={err:"That value must be above zero."};render();return;}S.settings[k]=v;}logChange("Changed setting: "+k);save();rerender();}
  if(a==="ww"){const i=+el.dataset.i;const w=new Set(S.settings.workWeek);el.checked?w.add(i):w.delete(i);if(!w.size){msg={err:"Keep at least one working day."};render();return;}S.settings.workWeek=[...w].sort();logChange("Changed the working week");save();rerender();}
  if(a==="apprTrade"){const id=el.dataset.id,cur=(sp.approvals||{})[id];if(!cur||cur.status!=="approved")return;const v=el.value,s0=liveStories(sp).find(x=>x.id===id);if(v&&v!=="risk"&&!(s0&&swapCandidates(sp,s0).some(x=>x.id===v))&&!(cur.trade&&cur.trade.out===v))return;cur.trade=v==="risk"?{kind:"risk",out:""}:v?{kind:"swap",out:v}:null;logChange("Trade-off for "+id+": "+(cur.trade?tradeTxt(sp,cur):"cleared"));save();rerender();return;}
+ if(a==="remWhy"||a==="remPo"||a==="remNote"){const id=el.dataset.id;if(!id||!okKey(id)||!(sp.changes||[]).some(c=>c.type==="removed"&&c.id===id))return;sp.remWhy=sp.remWhy||{};const w=Object.assign({why:"",note:"",po:false},sp.remWhy[id]);
+  if(a==="remWhy")w.why=Object.prototype.hasOwnProperty.call(REMWHY,el.value)?el.value:"";else if(a==="remPo")w.po=el.checked;else w.note=el.value.trim().slice(0,300);
+  w.by=me();w.at=new Date().toISOString();sp.remWhy[id]=w;logChange((a==="remWhy"?"Reason recorded for taking out ":a==="remPo"?"PO told about taking out ":"Note on taking out ")+id);save();rerender();return;}
  if(a==="appr"||a==="apprNote"){sp.approvals=sp.approvals||{};const cur=sp.approvals[el.dataset.id]||{status:"",note:""};if(a==="appr"){cur.status=["approved","rejected"].includes(el.value)?el.value:"";if(cur.status!=="approved")cur.trade=null;cur.by=me();cur.at=new Date().toISOString();logChange(el.dataset.id+" marked "+APPR[cur.status].toLowerCase());}else{cur.note=el.value.trim();logChange("Approval note on "+el.dataset.id);}sp.approvals[el.dataset.id]=cur;save();rerender();}
  if(a==="map"){importDraft.map[el.dataset.k]=+el.value;if(el.dataset.k==="exportDate")importDraft.fileDate=fileDateOf(importDraft);if(el.dataset.k==="module")importDraft.moduleVal="";render();}
  if(a==="sprintVal"){importDraft.sprintVal=el.value;render();}
@@ -3393,6 +3400,26 @@ function viewCarried(){const T=activeT();if(!T)return "";const R=blockedRegister
  const rows=R.bySprint.slice(-6);
  if(rows.length)h+=`<h3>Sprint by sprint</h3><div class="scroll"><table><thead><tr><th>Sprint</th><th>Blocked at the end</th><th>Of those, moved on since</th><th>Unblocked in this sprint</th></tr></thead><tbody>${rows.map(r=>{const moved=r.blocked.filter(e=>e.status!=="waiting"&&e.status!=="back").length;const run=sprintStatus(r.sp)!=="finished";return `<tr><td>${esc(r.sp.name)}</td><td>${run?'<span class="muted">still running</span>':r.blocked.length+(r.blocked.length?` <span class="muted small-t">(${fmt(sum(r.blocked,e=>e.points))} pts)</span>`:"")}</td><td>${r.blocked.length?moved+" of "+r.blocked.length:"–"}</td><td>${r.resolvedHere.length}</td></tr>`;}).join("")}</tbody></table></div>`;
  return h+`</div>`;}
+/* ---------- Stories taken out mid-sprint ---------- */
+/* The export can't say who took a story out, so Headroom records the decision instead: why, and whether the Product Owner was told.
+   What happened next is read from later pastes: back in this sprint, moved to a later sprint, or not seen since. */
+const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
+function remWhy(sp,id){return (sp.remWhy||{})[id]||{why:"",note:"",po:false};}
+/* where a removed story is now */
+function remFate(sp,c){if(liveStories(sp).some(s=>s.id===c.id))return {k:"back",txt:"back in this sprint"};
+ const later=sortedSprints().find(x=>x.start>sp.start&&(x.stories||[]).some(s=>s.id===c.id&&stState(s)!=="cancel"));
+ return later?{k:"moved",txt:"moved to "+later.name,sp:later}:{k:"gone",txt:"not in a sprint since"};}
+/* removals still out of the sprint with no reason recorded */
+function remUnexplained(sp){return ((sp&&sp.changes)||[]).filter(c=>c.type==="removed"&&!remWhy(sp,c.id).why&&remFate(sp,c).k!=="back");}
+function viewRemovals(sp,x){if(!x.rem.length)return "";const R=ro(),un=remUnexplained(sp).length;
+ let h=`<h3>Taken out mid-sprint ${un?`<span class="chip c-warn">${un} without a reason</span>`:""}</h3><p class="muted small-t">The export doesn't say who took a story out, so record the decision here: why, and whether the Product Owner was told. If the story comes back, in this sprint or a later one, this list shows it.</p>
+  <div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Out since</th><th>Now</th><th>Why</th><th>PO told</th><th>Note</th></tr></thead><tbody>`;
+ x.rem.forEach(c=>{const w=remWhy(sp,c.id),f=remFate(sp,c);
+  h+=`<tr><td><b>${esc(c.id)}</b> ${esc(c.title)}</td><td>${fmt(c.points)}</td><td>${niceDate(c.date)}</td><td class="small-t">${f.k==="back"?`<span class="chip c-ok" style="margin:0">Back</span> `:""}${esc(f.txt)}</td>
+   <td>${R?esc(REMWHY[w.why]||"–"):`<select aria-label="Why ${esc(c.id)} was taken out" data-act="remWhy" data-id="${esc(c.id)}"><option value="">Not recorded</option>${Object.entries(REMWHY).map(([k,l])=>`<option value="${k}" ${w.why===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`}</td>
+   <td>${R?(w.po?"Yes":"–"):`<input type="checkbox" aria-label="Product Owner told about ${esc(c.id)}" data-act="remPo" data-id="${esc(c.id)}" ${w.po?"checked":""}>`}</td>
+   <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(c.id)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
+ return h+`</tbody></table></div>`;}
 </script>
 </body>
 </html>

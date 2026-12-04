@@ -74,8 +74,9 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
    <td>${ap.status?esc(APPR[ap.status]||ap.status)+(ap.status==="approved"?`<div class="muted small-t">${ap.trade?esc(tradeTxt(sp,ap)):"no trade-off recorded"}</div>`:"")+`<button class="small" data-act="apprReopen" data-id="${esc(s.id)}" aria-label="Decide ${esc(s.id)} again">Change</button>`:`<span class="muted">Waiting: decide above</span>`}</td>
    <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
   h+=`</tbody></table></div>`;}
- if(x.rem.length||x.re.length){h+=`<h3>Removed or re-estimated</h3>`;
-  x.rem.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Removed</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.points)} pts · ${niceDate(c.date)}</div>`);
+ h+=viewRemovals(sp,x);
+ if(x.re.length){h+=`<h3>Re-estimated</h3>`;
+
   x.re.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Re-estimated</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.from)} → ${fmt(c.to)} pts · ${niceDate(c.date)}</div>`);}
  return h+`<p class="muted small-t" style="margin-bottom:0">"Opened by" is who created the story, which isn't always who pulled it into the sprint. Record approvals here; the export has no approval field. Removals and re-estimates are found by comparing pastes.</p></div>`;}
 /* stories that need attention (unpointed, too big, stuck, unassigned and so on) */

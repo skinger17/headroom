@@ -1086,6 +1086,24 @@ async def main():
         check("with Leadership off, the pickers still show on the Dashboard it falls back to", await X.evaluate("tab==='dash'&&!document.querySelector('#sprintSel').hidden"))
         await X.close()
 
+        # stories taken out mid-sprint: reason, PO told, and where they went
+        Y = await page(b, errors); await Y.click("[data-act=setupDemo]")
+        rid = await Y.evaluate("""(()=>{const sp=sprint();const o=sp.stories.find(s=>stState(s)==='open');sp.stories=sp.stories.filter(s=>s!==o);sp.changes.push({type:'removed',id:o.id,title:o.title,points:o.points,owner:o.pid,by:'',date:today()});save();tab='dash';sub.dash='today';render();return o.id})()""")
+        check("Today asks why a story was taken out", await Y.evaluate("document.body.innerText.includes('taken out of the sprint with no reason recorded')"))
+        await Y.evaluate("tab='lead';render()")
+        check("Leadership asks about stories taken out without a reason", await Y.evaluate("document.body.innerText.includes('taken out mid-sprint with no reason recorded')"))
+        await Y.evaluate("tab='dash';sub.dash='po';render()")
+        await Y.select_option(f'select[data-act=remWhy][data-id="{rid}"]', "goal"); await Y.check(f'input[data-act=remPo][data-id="{rid}"]')
+        check("the reason and PO told are recorded", await Y.evaluate(f"(()=>{{const w=sprint().remWhy['{rid}'];return w.why==='goal'&&w.po===true&&!!w.at}})()"))
+        check("a recorded reason clears the Today item", await Y.evaluate("!remUnexplained(sprint()).length"))
+        check("the reason survives a save and reload of the data", await Y.evaluate(f"(()=>{{const w=wrap(JSON.parse(JSON.stringify(S)));const sp=w.teams.find(t=>t.id===S.active).sprints.find(x=>x.id===S.current);return sp.remWhy['{rid}'].why==='goal'}})()"))
+        check("a made-up reason is dropped on load", await Y.evaluate(f"(()=>{{const d=JSON.parse(JSON.stringify(S));d.teams.find(t=>t.id===S.active).sprints.find(x=>x.id===S.current).remWhy['{rid}'].why='<img>';const w=wrap(d);return w.teams.find(t=>t.id===S.active).sprints.find(x=>x.id===S.current).remWhy['{rid}'].why===''}})()"))
+        await Y.evaluate("(()=>{const sp=sprint();delete sp.remWhy;render()})()")
+        # the story comes back in the same sprint
+        await Y.evaluate(f"(()=>{{const sp=sprint();const c=sp.changes.find(x=>x.id==='{rid}');sp.stories.push({{id:c.id,title:c.title,assignee:'',pid:null,points:c.points,unpointed:false,state:'Ready',closed:'',updated:'',created:'',firstSeen:today(),doneSeen:null}});render()}})()")
+        check("a story taken out and back again shows as back, with nothing to ask", await Y.evaluate(f"remFate(sprint(),sprint().changes.find(x=>x.id==='{rid}')).k==='back'&&!remUnexplained(sprint()).length"))
+        await Y.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]
