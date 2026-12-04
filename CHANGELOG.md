@@ -4,6 +4,14 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.17.0
+
+- Stories taken out mid-sprint: under Product Owner and scope, record why each one left and whether the Product Owner was told. The export can't say who took a story out, so Headroom records the decision, not a name.
+- Each story taken out shows where it went next: back in this sprint, moved to a later sprint, or not in any sprint since. It updates with every paste. A story taken out a second time needs its own reason.
+- Until a reason is recorded, Today lists it as a to-do and Leadership asks about it. The Leadership scope detail shows the stories taken out, with why and whether the PO knew.
+- The retro suggests a team agreement when stories left the sprint with no reason: a word with the Product Owner first, and the reason in Headroom.
+- A story taken out twice now counts its points once in the scope numbers.
+
 ## 2.16.0
 
 - Blocked stories from earlier sprints, under Dashboard → Blockers: a story still blocked when its sprint ended stays on the list after you take it out of the next sprint. When a later export has it back and not blocked, it moves on by itself. Stories that never come back can be marked resolved or dropped.

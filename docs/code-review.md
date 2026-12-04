@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.16.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.16.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 342 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.17.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.17.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 352 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,14 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Stories taken out mid-sprint (2.17.0)
+
+An independent review of the removal tracking found one critical issue and three medium ones, all fixed with tests:
+
+- **A saved reason broke start-up.** The list of reasons was defined in a file that loads after the saved data is read, so any saved reason threw an error while loading. With the browser database the app recovered; without it, the app opened empty and the next save would have overwritten the data. The list now loads first. Test: "a saved reason survives a reload without the browser database", which reloads the page with the database switched off and fails on the old code.
+- **One reason covered two removals.** Reasons were keyed by story alone, so a story taken out, brought back and taken out again inherited the first reason. They're now keyed by story and day. Test: "taken out a second time, the story needs a new reason".
+- **Smaller fixes:** the retro topic no longer claims a metric it doesn't track, the Leadership scope detail lists the stories taken out, a later sprint starting the same day is found, and a story taken out twice counts its points once.
 
 ## Blocked stories across sprints, stand-up and look (2.16.0)
 

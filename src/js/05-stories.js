@@ -33,7 +33,7 @@ function appr(sp,id){return (sp.approvals||{})[id]||{status:"",note:""};}
 const APPR={"":"Not recorded",approved:"Approved",rejected:"Not approved"};
 /* scope change in a sprint: added, unapproved, removed and re-estimated points */
 function scope(sp){const a=added(sp),c=committedPts(sp),ch=sp.changes||[];const un=a.filter(s=>appr(sp,s.id).status!=="approved");
- return {a,aPts:sum(a,s=>s.points),un,unPts:sum(un,s=>s.points),rem:ch.filter(x=>x.type==="removed"),remPts:sum(ch.filter(x=>x.type==="removed"),x=>x.points),
+ return {a,aPts:sum(a,s=>s.points),un,unPts:sum(un,s=>s.points),rem:ch.filter(x=>x.type==="removed"),remPts:sum([...new Map(ch.filter(x=>x.type==="removed").map(x=>[x.id,x])).values()],x=>x.points),
   re:ch.filter(x=>x.type==="reestimated"),reDelta:sum(ch.filter(x=>x.type==="reestimated"),x=>x.to-x.from),c,pct:c?sum(a,s=>s.points)/c:0};}
 /* what was still open when a finished sprint ended */
 function spill(sp){if(sprintStatus(sp)!=="finished")return null;const live=liveStories(sp),open=live.filter(s=>!doneBy(s,sp)),all=sum(live,s=>s.points);
