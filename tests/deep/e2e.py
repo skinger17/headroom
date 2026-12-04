@@ -44,7 +44,8 @@ async def journey(b):
     # 5. Product Owner approves it with a trade-off
     await pg.click("nav >> text=Dashboard"); await pg.click("[data-act=sub][data-g=dash][data-k=po]")
     await pg.click("[data-act=poAppr][data-k=approved] >> nth=0")
-    if await pg.locator("[data-act=poApprGo]").count(): await pg.click("[data-act=poApprGo]")
+    if await pg.locator("[data-act=poApprGo]").count():
+        await pg.select_option("#tradeSel", "risk"); await pg.click("[data-act=poApprGo]")
     check("approval recorded", await pg.evaluate("appr(sprint(),'S5').status==='approved'"))
     # 5b. 2.14: work moves to test, an old backlog story, planned leave, a second holiday calendar
     old = "2026-01-10"

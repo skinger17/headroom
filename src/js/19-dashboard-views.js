@@ -98,13 +98,13 @@ function viewFlags(sp){const flags=flagsOf(sp);let h=`<div class="card"><h2>Need
  return h+`</tbody></table></div></div>`;}
 
 /* Team and leave: teams, people, the leave calendar and sprint percentages */
-function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT();
+function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=activeT();
  h+=`<div class="card"><h2>Scrum teams</h2>${S.teams.length?`<div class="row" role="group" aria-label="Pick a team">${S.teams.filter(x=>!x.archived||x.id===S.active).map(x=>`<button class="small" aria-pressed="${x.id===S.active}" data-act="pickTeam" data-id="${esc(x.id)}" ${x.id===S.active?'style="border-color:var(--pri);border-width:2px;font-weight:600"':""}>${esc(x.name)} <span class="muted">${x.team.filter(m=>!m.archived).length}</span></button>`).join("")}</div>
   <div class="row" style="margin-top:10px"><label>Name of this team <input data-act="tname" value="${esc(AT?AT.name:"")}" style="width:180px"></label><button class="small" data-act="archiveTeam">${AT&&AT.archived?"Restore this team":"Archive this team"}</button><button class="small danger" data-act="delTeam">Delete permanently…</button></div>
   ${AT&&AT.archived?`<p class="small-t muted">Archived. Its people, sprints, leave, KPIs and retro history are kept, but it's left out of the header, Leadership, dependencies and the report. Restore brings it back.</p>`:""}
   ${S.teams.some(x=>x.archived&&x.id!==S.active)?`<p class="small-t" style="margin-bottom:0">Archived teams: ${S.teams.filter(x=>x.archived&&x.id!==S.active).map(x=>`<button class="small" data-act="pickTeam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join(" ")} <span class="muted">Open one to see its history or restore it.</span></p>`:""}`:`<p class="muted small-t">Start by naming your first team, such as Payments.</p>`}
   <div class="row" style="margin-top:10px"><label class="sr" for="newTeam">New team name</label><input id="newTeam" placeholder="Platform" style="width:180px"><button data-act="addTeam" ${S.teams.length?"":'class="primary"'}>Add team</button></div></div>`;
- if(!AT)return h;
+ if(!AT)return top+h;
  h+=`<div class="card"><h2>Unplanned work reserve for ${esc(AT.name)}</h2><div class="row"><label>Set aside <input type="number" min="0" max="90" step="5" data-act="reserve" value="${esc(AT.reserve||0)}" style="width:80px"> % of focus hours for incidents and support work</label></div><p class="muted small-t" style="margin-bottom:0">For teams that also run support or operations. The reserve comes off capacity before planning. Log what actually came in under Dashboard → Unplanned work; Headroom suggests a better figure after a few sprints.</p></div>`;
  h+=`<div class="card"><h2>People in ${esc(AT.name)}</h2><div class="row" style="margin-bottom:10px"><label for="nm" class="sr">Name</label><input id="nm" placeholder="Full name, as in your Scrum tool" style="min-width:240px">
   <label for="rl" class="sr">Role</label><input id="rl" placeholder="Role, e.g. Developer or QA" list="roles" style="width:200px"><button class="primary" data-act="addPerson">Add person</button></div>`;
@@ -122,13 +122,15 @@ function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT(
    <td class="row">${others.length&&!m.archived?`<label class="sr" for="mv-${esc(m.id)}">Team to move ${esc(m.name)} to</label><select class="small" id="mv-${esc(m.id)}" style="width:auto"><option value="">Move to…</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select><button class="small" data-act="movePerson" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)}">Move</button><button class="small" data-act="copyPerson" data-id="${esc(m.id)}" aria-label="Also add ${esc(m.name)} to that team" title="Keep them here and add them there too, for people who support several teams">Also add</button>`:""}<button class="small" data-act="archive" data-id="${esc(m.id)}">${m.archived?"Restore":"Archive"}</button><button class="small danger" data-act="delPerson" data-id="${esc(m.id)}" title="Delete permanently">Delete…</button></td></tr>`;});
   h+=`</tbody></table></div><datalist id="roles">${["Developer","QA","Tester","Business analyst","Designer","Tech lead","Product Owner","Scrum Master"].map(r=>`<option value="${r}">`).join("")}</datalist><datalist id="companies">${[...new Set(allTeams().flatMap(t=>t.team.map(m=>(m.company||"").trim())).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join("")}</datalist><p class="muted small-t">Company is optional: fill it in when several companies supply people to the program, and Leadership → Companies compares them. Archive someone who left: past sprints keep their leave, stories and numbers, and Restore brings them back. Delete removes them and their leave everywhere, for good. Use "other names" when an export spells a name differently, separated by semicolons.</p>`;}
  h+=`</div>`;
- if(!sp)return h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
- h+=viewPlanned();
+ if(!sp)return top+h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ /* leave is the everyday job here, so it comes first; team setup follows */
+ const adm=h;h=viewPlanned();
  h+=leaveGrid(sp,true);
  h+=`<div class="card"><h2>Team events this sprint</h2><p class="muted small-t">Workshops, offsites or town halls that take time from everyone.</p>
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
  (sp.events||[]).forEach((e,i)=>{h+=`<div class="flag">${niceDate(e.date)} · ${esc(e.label)} · ${fmt(e.hours)} h <button class="small danger" data-act="delEvent" data-i="${i}">Remove</button></div>`;});
- return h+`</div>`;}
+ h+=`</div>`;
+ return S.team.length?top+h+`<h2 class="sect">Team setup</h2>`+adm:top+adm+h;}
 
 const CALS=()=>S.settings.calendars||[];
 /* planned leave: dates off entered once on a person, counted in whichever sprint they fall in */
@@ -381,6 +383,8 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  if(viewing&&priv&&!meOk&&tab!=="me")html=`<div class="card"><h2>${esc(activeT().name)} keeps names and leave for its own members</h2><p>If you're on this team, open My sprint and pick your name to see the team's Dashboard, calendar, Stories and Trends. Leaders see this team, as its file allows, on the Leadership tab.</p><div class="row"><button class="primary" data-act="go" data-tab="me">Open My sprint</button><button data-act="go" data-tab="lead">Leadership</button></div></div>`;
  if(viewing)html=`<div class="note" role="status"><b>View only:</b> ${esc(activeT().name)}, from ${esc(ve?ve.name:"a watched file")}${ve&&ve.at?", read "+esc(new Date(ve.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})):""}. ${esc(ownerAsk())} to change anything, including your leave.</div>`+html;
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
+ /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
+ if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
 /* shows the end date while a new sprint's start and length are typed */

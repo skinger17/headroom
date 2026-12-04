@@ -923,6 +923,52 @@ async def main():
         check("a forgotten passphrase can erase and start again", await until(L1, "STORE.ready&&!lockOn()&&!S.teams.length", 10))
         await ctx.close()
 
+        # 2.15: UI and UX review fixes
+        U = await page(b, errors); await U.click("[data-act=setupDemo]")
+        await U.evaluate("tab='dash';sub.dash='today';render()")
+        check("Dashboard sub-views are grouped pills", await U.evaluate("document.querySelectorAll('.subnav .sgrp').length===3&&!!document.querySelector('.subnav .seg button[aria-current=true]')"))
+        check("counts are badges, not brackets", await U.evaluate("![...document.querySelectorAll('.subnav button')].some(b=>/\\(\\d/.test(b.textContent))"))
+        check("Today puts to-dos before passed checks", await U.evaluate("(()=>{const a=document.querySelector('.todo'),b=document.querySelector('.okl');return !!a&&(!b||(a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING))})()"))
+        check("full tiles show on Today", await U.evaluate("!!document.querySelector('#main .grid.metrics')"))
+        await U.evaluate("sub.dash='blockers';render()")
+        check("other views get one stat line instead of the tiles", await U.evaluate("!!document.querySelector('.statline')&&!document.querySelector('#main > .grid.metrics')"))
+        await U.evaluate("sub.dash='scope';render()")
+        check("the old Scope changes link opens the merged Product Owner view", await U.evaluate("sub.dash==='po'&&document.body.innerText.includes('Scope changes since the sprint started')"))
+        check("Capacity never shows free and behind for one person", await U.evaluate("(()=>{sub.dash='cap';render();return [...document.querySelectorAll('.person')].every(p=>!(p.innerText.includes('free')&&p.innerText.includes('behind')))})()"))
+        # a message shows at the bottom of the window, wherever the page was scrolled
+        await U.evaluate("tab='team';render()")
+        await U.click("[data-act=addPlanned]")
+        check("a message floats in view after an action", await U.evaluate("(()=>{const e=document.querySelector('.toast');if(!e)return false;const r=e.getBoundingClientRect();return getComputedStyle(e).position==='fixed'&&r.bottom<=innerHeight&&r.top>=0})()"))
+        check("Team and leave starts with leave", await U.evaluate("(()=>{const h=[...document.querySelectorAll('#main h2')].map(x=>x.textContent);return h.findIndex(x=>x.startsWith('Planned leave'))<h.findIndex(x=>x.startsWith('Scrum teams'))})()"))
+        await U.evaluate("window.scrollTo(0,800)"); await U.evaluate("tab='stories';render()")
+        check("a new tab opens at its top", await U.evaluate("scrollY===0"))
+        # creating the next sprint keeps the running one selected, and the plan counts carry-over from it
+        cur = await U.evaluate("sprint().id")
+        await U.evaluate("tab='sprint';render()")
+        nx = await U.evaluate("(()=>{const sp=sprint();const d=new Date(sp.end+'T12:00:00');d.setDate(d.getDate()+3);return d.toISOString().slice(0,10)})()")
+        await U.fill("#sn", "Next one"); await U.fill("#ss", nx); await U.fill("#sl", "10"); await U.click("[data-act=createSprint]")
+        check("creating a future sprint keeps the running sprint selected", await U.evaluate(f"sprint().id==='{cur}'&&S.sprints.some(x=>x.name==='Next one')"))
+        await U.evaluate("S.current=S.sprints.find(x=>x.name==='Next one').id;tab='dash';sub.dash='plan';render()")
+        check("Plan next sprint counts carry-over from the running sprint", await U.evaluate(f"(()=>{{const t=document.body.innerText;const run=S.sprints.find(x=>x.id==='{cur}');return t.includes('still open in '+run.name)}})()"))
+        # paste checks
+        await U.evaluate(f"S.current='{cur}';tab='stories';render()")
+        await U.fill("#paste", "Number\tShort description\tAssigned to\tPoints\tState\tSprint\nX1\tOne\tZed Nobody\t3\tReady\tSprint 1\nX2\tTwo\tYan Nobody\t2\tReady\tSprint 1")
+        await U.click("[data-act=readPaste]")
+        w = await U.evaluate("(document.querySelector('.chk')||{}).innerText||''")
+        check("a paste that names another sprint is flagged", "Sprint column says Sprint 1" in w, w[:200])
+        check("a paste whose names aren't on the team is flagged", "names in this export are on" in w, w[:200])
+        # leadership
+        await U.evaluate("tab='lead';sub.lead='overview';render()")
+        check("Load leads with teams over capacity when any are", await U.evaluate("(()=>{const t=[...document.querySelectorAll('.metric')].find(x=>x.innerText.startsWith('Load'));return !!t&&(/\\d of \\d over/.test(t.innerText)||t.innerText.includes('none over capacity'))})()"))
+        await U.click(".askbtn >> nth=0")
+        check("a decision on Leadership opens that team's detail", await U.evaluate("!!DRILL&&!!DRILL.team"))
+        check("no screen points to a Settings → Privacy section", await U.evaluate("!document.documentElement.innerHTML.includes('Settings → Privacy')"))
+        # My sprint takes leave further ahead
+        await U.evaluate("localStorage.setItem(KEY+'.who.'+activeT().id,activeTeam()[0].id);tab='me';render()")
+        has = await U.evaluate("!!document.querySelector('#main [data-act=addPlanned]')")
+        check("My sprint can add days off further ahead", has)
+        await U.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

@@ -204,6 +204,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+ case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
  case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;

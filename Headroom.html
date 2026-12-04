@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nYYL5ckM6GPMvNR49WNl3dT4vdIw41at9pKEHb4gFcQ='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mXmrrwPwcx0ruA+RNxl+W28dO1RAaobhmJCW1AKMBBI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -125,7 +125,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertic
 th{font-weight:600;color:var(--muted);font-size:13px}
 .scroll{overflow-x:auto;position:relative}
 .att td,.att th{padding:2px;text-align:center;border:1px solid var(--line)}
-.att th.name,.att td.name{text-align:left;padding:4px 8px;white-space:nowrap}
+.att th.name,.att td.name{text-align:left;padding:4px 8px;white-space:nowrap;position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
 .att button{width:100%;min-width:42px;min-height:36px;border:0;border-radius:0;padding:0;font-size:12px;font-weight:600}
 .att .hol{background:var(--hol);color:var(--muted);font-size:11px}
 .att .today{outline:2px solid var(--accent);outline-offset:-2px}
@@ -160,6 +160,10 @@ svg text{fill:var(--muted);font-size:11px}
 .note{background:var(--accent-bg);color:var(--accent-soft,var(--accent));border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 0}
 .podone{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ok-bg);color:var(--ink);border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14px}
 .askbtn{all:unset;cursor:pointer;display:inline;border-radius:4px}.askbtn:hover{text-decoration:underline}.askbtn:focus-visible{outline:2px solid var(--pri);outline-offset:2px}.askbtn .more{color:var(--muted)}
+.statline{font-size:13.5px;color:var(--muted);margin:-4px 0 12px}.statline b{color:var(--ink);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 24px));margin:0;padding:10px 10px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.18);border:1px solid var(--line)}.toast.note{background:var(--card);color:var(--ink)}.toast button{flex:none}
+@media print{.toast{display:none}}
+h2.sect{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
 .chk{background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;margin:10px 0}.chk ul{margin:6px 0;padding-left:18px}.chk li{margin:4px 0}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 0}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
@@ -178,8 +182,9 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
 
 .card svg[role=img]{max-height:280px}
 @media (max-width:1400px){header h1 .tag{display:none}}
-@media (max-width:1100px){nav button span{display:none}nav button{padding:8px}}
-@media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
+@media (max-width:1100px){nav button svg{display:none}nav button{padding:6px 8px;font-size:14px}}
+@media (max-width:700px){nav button span{display:none}nav button svg{display:inline}nav button{padding:8px}}
+@media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.scroll{background:linear-gradient(to left,var(--card) 30%,transparent) right/28px 100% no-repeat local,linear-gradient(to left,rgba(0,0,0,.12),transparent) right/14px 100% no-repeat scroll}.metric .v{font-size:20px}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}details.l3:not([open])>*:not(summary){display:none}.drillrep{break-inside:auto}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-width:640px){.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.today-note{flex-wrap:wrap}}
@@ -1956,7 +1961,8 @@ function banner(){let pre="";
  if(NEWER)pre+=`<div class="err" role="status">This data was saved by a newer version of Headroom than this one (${VERSION}). To keep it safe, this copy won't save or sync changes. Download the latest Headroom.html and open that instead.</div>`;
  if(UPDATED){const wn=whatsNew(UPDATED);pre+=`<div class="note" role="status"><b>Updated from ${esc(UPDATED)} to ${VERSION}.</b> Your data is unchanged, and a copy from before the update is kept under Settings → About.${wn.length?`<ul style="margin:6px 0 0;padding-left:20px">${wn.flatMap(([,it])=>it).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""} <button class="small" data-act="dismissUpdate">Got it</button></div>`;}
  if(!msg)return pre;return pre+banner2();}
-function banner2(){const h=msg.err?`<div class="err" role="alert">${esc(msg.err)}</div>`:`<div class="note" role="status">${esc(msg.ok)}</div>`;msg=null;return h;}
+/* the latest message floats at the bottom of the window, so it's seen wherever on the page the button was */
+function banner2(){const h=`<div class="toast ${msg.err?"err":"note"}" role="${msg.err?"alert":"status"}"><span>${esc(msg.err||msg.ok)}</span><button class="small" data-act="toastX" aria-label="Close message">×</button></div>`;msg=null;clearTimeout(banner2.t);if(!/err/.test(h.slice(0,30)))banner2.t=setTimeout(()=>{const e=document.querySelector(".toast.note");if(e)e.remove();},7000);return h;}
 
 /* "Will Headroom work here?": what this browser and computer allow, in plain words */
 function envCheck(){const ua=navigator.userAgent,br=/EdgiOS|EdgA/.test(ua)?"Microsoft Edge (mobile)":/CriOS/.test(ua)?"Google Chrome (iPhone or iPad)":/FxiOS/.test(ua)?"Firefox (iPhone or iPad)":/Edg\//.test(ua)?"Microsoft Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Google Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"this browser";
@@ -2013,7 +2019,8 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="row noprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Download Excel</button><button data-act="go" data-tab="stories">Paste export</button><button data-act="print">Print</button></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
- h+=`<div class="grid metrics">
+ const h0=h.length;
+h+=`<div class="grid metrics">
   <div class="metric"><div class="l">Capacity</div><div class="v">${fmt(capT)} pts</div><div class="s">${fmt(capH)} focus hours after leave${(activeT()||{}).reserve?" and a "+activeT().reserve+"% reserve":""}</div></div>
   <div class="metric"><div class="l">Planned</div><div class="v">${fmt(allPts)} pts</div><div class="s">${capT?Math.round(allPts/capT*100):0}% of capacity${unassigned.length?" · "+fmt(sum(unassigned,s=>s.points))+" unassigned":""}</div></div>
   <div class="metric"><div class="l">Safe commit</div><div class="v">${ratio==null?"–":fmt(capT*Math.min(1,ratio))+" pts"}</div><div class="s">${ratio==null?"Shows after your first finished sprint":"capacity × "+Math.round(ratio*100)+"% say/do (last "+hist.length+")"}</div></div>
@@ -2021,6 +2028,8 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="metric"><div class="l">Over capacity</div><div class="v" style="color:${over.length?"var(--bad)":"inherit"}">${over.length} ${over.length===1?"person":"people"}</div><div class="s">open work vs. time ${leftTxt}</div></div>
   <div class="metric"><div class="l">Spare bandwidth</div><div class="v" style="color:var(--ok)">${fmt(spare)} pts</div><div class="s">${leftTxt}</div></div></div>`;
  if(ratio!=null&&allPts>capT*Math.min(1,ratio)+0.5)h+=`<div class="err">The plan is ${fmt(allPts-capT*Math.min(1,ratio))} pts above the safe commit. Based on recent sprints, expect some of it to carry over.</div>`;
+ /* the full tiles on Today and Capacity; one quiet line of the same numbers on the other views */
+ if(sub.dash!=="today"&&sub.dash!=="cap")h=h.slice(0,h0)+`<p class="statline">Capacity <b>${fmt(capT)}</b> · Planned <b>${fmt(allPts)}</b> · Done <b>${fmt(dn)}</b> pts · Over capacity <b${over.length?' style="color:var(--bad)"':""}>${over.length}</b> · Spare <b>${fmt(spare)}</b> pts</p>`;
  const nF=flagsOf(sp).length,scx=sp.committed?scope(sp):null;
  const nPO=sp.committed?scope(sp).un.length:0,nBl=blockersFor(activeT()).filter(b=>b.status==="open").length+waitingOnUs(activeT()).length,nRe=(activeT()||{actions:[]}).actions.filter(a=>a.status!=="done").length,uh=sp.interrupts&&sp.interrupts.length?interruptHours(sp):0;
  h+=subnav("dash",[["|","Every day"],["today","Today"]].concat(on("standup")?[["standup","Stand-up",suRunning(sp)?{n:"Live",tone:"live",say:"running now"}:null]]:[]).concat([
@@ -2122,8 +2131,13 @@ function viewMe(){const T=activeT();let h=banner();if(!T)return h+(EXT.length?`<
   h+=`<div class="card"><h2>My leave in ${esc(x.name)} <span class="muted small-t">${niceDate(x.start)} – ${niceDate(x.end)}</span></h2>
    <div class="row brush noprint" role="group" aria-label="What to mark" style="margin-bottom:10px"><span class="small-t muted">Pick, then tap days:</span>${Object.keys(CODES).map(k=>`<button class="small code-${k}" aria-pressed="${brush===k}" data-act="brush" data-k="${k}">${k?TAG[k]+" "+CODES[k]:"Clear"}</button>`).join("")}</div>
    <div class="scroll"><table class="att"><thead><tr>${days.map(d=>`<th class="${d.holiday?"hol":""} ${d.date===t?"today":""}">${dayLabel(d.date)}</th>`).join("")}</tr></thead><tbody><tr>${days.map(d=>{if(d.holiday)return `<td class="hol" title="${esc(d.holiday)}">Hol</td>`;const cd=code(x,m.id,d.date);
-    return `<td class="${d.date===t?"today":""}"><button class="code-${esc(cd)}" data-act="myCell" data-s="${esc(x.id)}" data-d="${d.date}" aria-label="${esc(dayLabel(d.date)+": "+(CODES[cd]||""))}">${TAG[cd]||"·"}</button></td>`;}).join("")}</tr></tbody></table></div>
+    return `<td class="${d.date===t?"today":""}"><button class="code-${esc(cd)}" data-act="myCell" data-s="${esc(x.id)}" data-d="${d.date}" aria-label="${esc(dayLabel(d.date)+": "+(CODES[cd]||""))}">${TAG[cd]||""}</button></td>`;}).join("")}</tr></tbody></table></div>
    <div class="row" style="margin-top:10px">${ro()?`<span class="muted small-t">${esc(ownerAsk())} to change your leave or confirm it.</span>`:""}${ro()?"":c?`<span class="chip c-ok" style="margin:0">Confirmed ${esc(new Date(x.confirm[m.id]).toLocaleDateString(undefined,{day:"numeric",month:"short"}))}</span><button class="small" data-act="unconfirm" data-s="${esc(x.id)}">Change</button>`:`<button class="primary" data-act="confirmMe" data-s="${esc(x.id)}">My leave for ${esc(x.name)} is correct</button>`}${ro()&&c?`<span class="chip c-ok" style="margin:0">Confirmed</span>`:""}</div></div>`;});
+ /* days off further ahead: the same planned leave the Scrum Master sees, for any date */
+ if(!ro()){const t0=today(),mineL=linked(m).flatMap(p=>p.leave||[]).filter(x=>x.to>=t0).sort((a,b)=>a.from<b.from?-1:1);
+  h+=`<div class="card"><h2>Days off further ahead</h2><p class="muted small-t">For leave after these sprints, or as soon as you know it. It counts in whichever sprint it falls in. No reason is recorded.</p>
+   <div class="row"><input type="hidden" id="plWho" value="${esc(m.id)}"><label for="plFrom">From</label><input type="date" id="plFrom" value="${esc(t0)}"><label for="plTo">To</label><input type="date" id="plTo" value="${esc(t0)}"><label class="row" style="gap:4px"><input type="checkbox" id="plHalf"> Half day</label><button data-act="addPlanned">Add days off</button></div>
+   ${mineL.length?`<ul class="okl" style="margin-top:10px">${mineL.slice(0,12).map(x=>`<li><span aria-hidden="true">·</span><div>${x.from===x.to?niceDate(x.from):niceDate(x.from)+" to "+niceDate(x.to)}${x.half?" · half day":""}</div></li>`).join("")}</ul>`:""}</div>`;}
  h+=`<div class="card"><h2>My stories in ${esc(sp.name)}</h2>${mine.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Points</th><th>State</th></tr></thead><tbody>${mine.map(s=>`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${doneBy(s,sp)?' <span class="chip c-ok">done</span>':inTest(s)?' <span class="chip c-acc">in test</span>':""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted" style="margin:0">No stories assigned to you in the last paste.</p>`}</div>`;
  if(isQA(m)){const q=liveStories(sp).filter(inTest),c2=suToTest(sp);h+=`<div class="card"><h2>Waiting for test</h2>${q.length?q.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts · ${esc(s.state)}</div>`).join(""):`<p class="muted" style="margin:0">Nothing waiting.</p>`}${c2.length?`<h3>Coming, from today's stand-up</h3>${c2.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts</div>`).join("")}`:""}</div>`;}
  const bl=blockersFor(T).filter(b=>b.status==="open"&&b.owner===m.id),ac=(T.actions||[]).filter(a=>a.status!=="done"&&(a.owner===m.id||a.owner==="team"));
@@ -2398,13 +2412,13 @@ function viewFlags(sp){const flags=flagsOf(sp);let h=`<div class="card"><h2>Need
  return h+`</tbody></table></div></div>`;}
 
 /* Team and leave: teams, people, the leave calendar and sprint percentages */
-function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT();
+function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=activeT();
  h+=`<div class="card"><h2>Scrum teams</h2>${S.teams.length?`<div class="row" role="group" aria-label="Pick a team">${S.teams.filter(x=>!x.archived||x.id===S.active).map(x=>`<button class="small" aria-pressed="${x.id===S.active}" data-act="pickTeam" data-id="${esc(x.id)}" ${x.id===S.active?'style="border-color:var(--pri);border-width:2px;font-weight:600"':""}>${esc(x.name)} <span class="muted">${x.team.filter(m=>!m.archived).length}</span></button>`).join("")}</div>
   <div class="row" style="margin-top:10px"><label>Name of this team <input data-act="tname" value="${esc(AT?AT.name:"")}" style="width:180px"></label><button class="small" data-act="archiveTeam">${AT&&AT.archived?"Restore this team":"Archive this team"}</button><button class="small danger" data-act="delTeam">Delete permanently…</button></div>
   ${AT&&AT.archived?`<p class="small-t muted">Archived. Its people, sprints, leave, KPIs and retro history are kept, but it's left out of the header, Leadership, dependencies and the report. Restore brings it back.</p>`:""}
   ${S.teams.some(x=>x.archived&&x.id!==S.active)?`<p class="small-t" style="margin-bottom:0">Archived teams: ${S.teams.filter(x=>x.archived&&x.id!==S.active).map(x=>`<button class="small" data-act="pickTeam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join(" ")} <span class="muted">Open one to see its history or restore it.</span></p>`:""}`:`<p class="muted small-t">Start by naming your first team, such as Payments.</p>`}
   <div class="row" style="margin-top:10px"><label class="sr" for="newTeam">New team name</label><input id="newTeam" placeholder="Platform" style="width:180px"><button data-act="addTeam" ${S.teams.length?"":'class="primary"'}>Add team</button></div></div>`;
- if(!AT)return h;
+ if(!AT)return top+h;
  h+=`<div class="card"><h2>Unplanned work reserve for ${esc(AT.name)}</h2><div class="row"><label>Set aside <input type="number" min="0" max="90" step="5" data-act="reserve" value="${esc(AT.reserve||0)}" style="width:80px"> % of focus hours for incidents and support work</label></div><p class="muted small-t" style="margin-bottom:0">For teams that also run support or operations. The reserve comes off capacity before planning. Log what actually came in under Dashboard → Unplanned work; Headroom suggests a better figure after a few sprints.</p></div>`;
  h+=`<div class="card"><h2>People in ${esc(AT.name)}</h2><div class="row" style="margin-bottom:10px"><label for="nm" class="sr">Name</label><input id="nm" placeholder="Full name, as in your Scrum tool" style="min-width:240px">
   <label for="rl" class="sr">Role</label><input id="rl" placeholder="Role, e.g. Developer or QA" list="roles" style="width:200px"><button class="primary" data-act="addPerson">Add person</button></div>`;
@@ -2422,13 +2436,15 @@ function viewTeam(){const sp=sprint(),t=today();let h=banner();const AT=activeT(
    <td class="row">${others.length&&!m.archived?`<label class="sr" for="mv-${esc(m.id)}">Team to move ${esc(m.name)} to</label><select class="small" id="mv-${esc(m.id)}" style="width:auto"><option value="">Move to…</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select><button class="small" data-act="movePerson" data-id="${esc(m.id)}" aria-label="Move ${esc(m.name)}">Move</button><button class="small" data-act="copyPerson" data-id="${esc(m.id)}" aria-label="Also add ${esc(m.name)} to that team" title="Keep them here and add them there too, for people who support several teams">Also add</button>`:""}<button class="small" data-act="archive" data-id="${esc(m.id)}">${m.archived?"Restore":"Archive"}</button><button class="small danger" data-act="delPerson" data-id="${esc(m.id)}" title="Delete permanently">Delete…</button></td></tr>`;});
   h+=`</tbody></table></div><datalist id="roles">${["Developer","QA","Tester","Business analyst","Designer","Tech lead","Product Owner","Scrum Master"].map(r=>`<option value="${r}">`).join("")}</datalist><datalist id="companies">${[...new Set(allTeams().flatMap(t=>t.team.map(m=>(m.company||"").trim())).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join("")}</datalist><p class="muted small-t">Company is optional: fill it in when several companies supply people to the program, and Leadership → Companies compares them. Archive someone who left: past sprints keep their leave, stories and numbers, and Restore brings them back. Delete removes them and their leave everywhere, for good. Use "other names" when an export spells a name differently, separated by semicolons.</p>`;}
  h+=`</div>`;
- if(!sp)return h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
- h+=viewPlanned();
+ if(!sp)return top+h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ /* leave is the everyday job here, so it comes first; team setup follows */
+ const adm=h;h=viewPlanned();
  h+=leaveGrid(sp,true);
  h+=`<div class="card"><h2>Team events this sprint</h2><p class="muted small-t">Workshops, offsites or town halls that take time from everyone.</p>
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
  (sp.events||[]).forEach((e,i)=>{h+=`<div class="flag">${niceDate(e.date)} · ${esc(e.label)} · ${fmt(e.hours)} h <button class="small danger" data-act="delEvent" data-i="${i}">Remove</button></div>`;});
- return h+`</div>`;}
+ h+=`</div>`;
+ return S.team.length?top+h+`<h2 class="sect">Team setup</h2>`+adm:top+adm+h;}
 
 const CALS=()=>S.settings.calendars||[];
 /* planned leave: dates off entered once on a person, counted in whichever sprint they fall in */
@@ -2681,6 +2697,8 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  if(viewing&&priv&&!meOk&&tab!=="me")html=`<div class="card"><h2>${esc(activeT().name)} keeps names and leave for its own members</h2><p>If you're on this team, open My sprint and pick your name to see the team's Dashboard, calendar, Stories and Trends. Leaders see this team, as its file allows, on the Leadership tab.</p><div class="row"><button class="primary" data-act="go" data-tab="me">Open My sprint</button><button data-act="go" data-tab="lead">Leadership</button></div></div>`;
  if(viewing)html=`<div class="note" role="status"><b>View only:</b> ${esc(activeT().name)}, from ${esc(ve?ve.name:"a watched file")}${ve&&ve.at?", read "+esc(new Date(ve.at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})):""}. ${esc(ownerAsk())} to change anything, including your leave.</div>`+html;
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
+ /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
+ if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
 /* shows the end date while a new sprint's start and length are typed */
@@ -3130,6 +3148,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+ case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
  case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;
