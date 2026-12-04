@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-I/C3hV/2Civ2wQHQoXGnCo+W8V8X32UbSWsjjjYQrRs='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tqp04GPUTJ+doAMKer7QEKYXSaZcjaIaEeGF2NU8iYg='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
 <title>Headroom · sprint capacity at a glance</title>
 <style>
-:root{--pri:#6367FF;--on-pri:#fff;--sec:#5A9CB5;--ok-fill:#005461;--bad-fill:#810B38;--bg:#f6f6f3;--card:#fff;--ink:#1c1c1a;--muted:#5f5e5a;--line:#e2e0d8;--accent:#185fa5;--accent-bg:#e6f1fb;--ok:#3b6d11;--ok-bg:#eaf3de;--warn:#854f0b;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--hol:#ecebe6;--radius:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--ink:#ecebe6;--muted:#a9a8a1;--line:#3a3a37;--accent:#85b7eb;--accent-bg:#0c2a48;--ok:#97c459;--ok-bg:#1f3309;--warn:#efb35a;--warn-bg:#3d2805;--bad:#f09595;--bad-bg:#4a1717;--hol:#2a2a28}}
+:root{--pri:#6367FF;--on-pri:#fff;--sec:#5A9CB5;--ok-fill:#005461;--bad-fill:#810B38;--bg:#f6f6f3;--card:#fff;--ink:#1c1c1a;--muted:#5f5e5a;--line:#e2e0d8;--control:#8f8d86;--accent:#185fa5;--accent-bg:#e6f1fb;--ok:#3b6d11;--ok-bg:#eaf3de;--warn:#854f0b;--warn-bg:#faeeda;--bad:#a32d2d;--bad-bg:#fcebeb;--hol:#ecebe6;--radius:10px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1e;--ink:#ecebe6;--muted:#a9a8a1;--line:#3a3a37;--control:#6b6a64;--accent:#85b7eb;--accent-bg:#0c2a48;--ok:#97c459;--ok-bg:#1f3309;--warn:#efb35a;--warn-bg:#3d2805;--bad:#f09595;--bad-bg:#4a1717;--hol:#2a2a28}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
 header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}
@@ -101,7 +101,7 @@ body.ro .brush{display:none}
 input[type=color]{width:44px;height:36px;padding:2px}
 button.small{padding:3px 8px;min-height:28px;font-size:13px}
 button.danger{color:var(--bad)}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--control,var(--line));border-radius:8px;padding:6px 8px;min-height:36px}
 textarea{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 input[type=number]{width:90px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -172,6 +172,8 @@ footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color
 .why{margin:6px 0;padding-left:20px}.why li{margin:3px 0}
 details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cursor:pointer;font-weight:600}.drillrep h3{margin-top:0}
 .podl{margin:0;padding-left:18px}.podl li{margin:2px 0;font-size:14px}.card.pod h3{margin:0 0 2px}
+
+.card svg[role=img]{max-height:280px}
 @media (max-width:1400px){header h1 .tag{display:none}}
 @media (max-width:1100px){nav button span{display:none}nav button{padding:8px}}
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.metric .v{font-size:20px}}
@@ -2446,7 +2448,7 @@ function leaveGrid(sp,full){const t=today(),days=sprintDays(sp),team=activeTeam(
  h+=`<div class="scroll"><table class="att"><thead><tr><th class="name">Person</th>${days.map(d=>{const all=team.length&&team.every(m=>hol(m,d));return `<th class="${all?"hol":""} ${d.date===t?"today":""}" title="${esc(all?d.holiday||hol(team[0],d)||"":d.holiday?d.holiday+" (default calendar)":"")}">${dayLabel(d.date)}</th>`;}).join("")}${full?"<th>% this sprint</th>":""}<th>Capacity</th><th></th></tr></thead><tbody>`;
  team.forEach(m=>{h+=`<tr><td class="name">${esc(m.name)}</td>`;
   days.forEach(d=>{const hn=hol(m,d);if(hn){h+=`<td class="hol" title="${esc(hn)}">Hol</td>`;return;}const c=code(sp,m.id,d.date),pl=fromPlan(sp,m.id,d.date);
-   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}${pl?" planned":""}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}"${pl?` title="Planned leave"`:""} aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||"")+(pl?" (planned leave)":""))}">${TAG[c]||"·"}</button></td>`;});
+   h+=`<td class="${d.date===t?"today":""}"><button class="code-${esc(c)}${pl?" planned":""}" data-act="cell" data-id="${esc(m.id)}" data-d="${d.date}"${pl?` title="Planned leave"`:""} aria-label="${esc(m.name+", "+dayLabel(d.date)+": "+(CODES[c]||"")+(pl?" (planned leave)":""))}">${TAG[c]||""}</button></td>`;});
   const ov=sp.pct&&sp.pct[m.id]!=null?sp.pct[m.id]:"";
   if(full)h+=`<td><input type="number" min="0" max="100" step="5" aria-label="Percent this sprint for ${esc(m.name)}" placeholder="${esc(m.pct==null?100:m.pct)}" value="${esc(ov)}" data-act="spct" data-id="${esc(m.id)}" style="width:70px"></td>`;
   h+=`<td style="white-space:nowrap;padding:4px 8px">${fmt(capPts(sp,m))} pts<div class="muted small-t">${fmt(capHours(sp,m))} h</div></td>
