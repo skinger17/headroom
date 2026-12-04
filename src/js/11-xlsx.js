@@ -71,7 +71,7 @@ function excelSheets() {
   if (sp && r && r.sp !== sp) { const st = sprintStatus(sp), wd = workingDays(sp), t = today(), planned = sum(live, s => s.points), cap = sum(team, m => capPts(sp, m));
     r = { sp, status: st, wd, day: wd.filter(d => d <= t).length, level: -1, why: [], cap, capH: sum(team, m => capHours(sp, m)), planned, committed: committedPts(sp), done: donePts(sp), sc: scope(sp), sayDo: sayDo(sp),
       over: team.filter(m => sum(personStories(sp, m.id), s => s.points) - capPts(sp, m) > 0.5), blockers: r.blockers, lateBlockers: r.lateBlockers }; }
-  const sum0 = [["Item", "Value"], ["Team", T ? T.name : ""], ["Exported", today()], ["Headroom version", VERSION], ["Names", NM ? "shown" : "hidden (Settings → Privacy)"]];
+  const sum0 = [["Item", "Value"], ["Team", T ? T.name : ""], ["Exported", today()], ["Headroom version", VERSION], ["Names", NM ? "shown" : "hidden (Settings → What leadership sees)"]];
   if (sp && r && r.sp === sp) {
     sum0.push(["Sprint", sp.name], ["Dates", sp.start + " to " + sp.end], ["Working day", r.wd.length ? r.day + " of " + r.wd.length : ""], ["Sprint goal", hideNames(sp.goal || "", T)],
       ["Status", r.level >= 0 ? LVTXT[r.level] : r.status === "finished" ? "Finished" : r.status === "upcoming" ? "Not started" : "Not judged yet"], ["Why", r.why.map(w => hideNames(w, T)).join("; ")],

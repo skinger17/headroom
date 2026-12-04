@@ -84,3 +84,15 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
  const un=fresh.filter(s=>s.assignee&&!s.pid).length;
  msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
 
+
+/* signs that an export is going into the wrong sprint or team: the Sprint column, the export date, and how many names match the team */
+function importChecks(d,prev,sp){const W=[];if(!sp)return W;
+ if(d.map.sprint>=0){const vals=d.sprintVal?[d.sprintVal]:[...new Set(d.table.rows.map(r=>(r[d.map.sprint]||"").trim()).filter(Boolean))];
+  if(vals.length&&!vals.some(v=>norm(v)===norm(sp.name))){const other=vals.length===1?S.sprints.find(x=>norm(x.name)===norm(vals[0])&&x!==sp):null;
+   W.push({t:`The Sprint column says ${vals.slice(0,3).join(", ")}${vals.length>3?" and more":""}, but you're importing into ${sp.name}.`,id:other?other.id:"",name:other?other.name:""});}}
+ const pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)?pick:today();
+ if(t>sp.end)W.push({t:`The export is from ${niceDate(t)}, after ${sp.name} ended on ${niceDate(sp.end)}.`});
+ else if(workDaysBetween(t,sp.start)>5&&t<sp.start)W.push({t:`The export is from ${niceDate(t)}, more than a week before ${sp.name} starts on ${niceDate(sp.start)}.`});
+ const names=[...new Set(prev.map(s=>s.assignee).filter(Boolean))];
+ if(S.team.length>=2&&names.length>=2){const hit=names.filter(n=>matchPerson(n)).length;if(hit<names.length/2)W.push({t:`Only ${hit} of ${names.length} names in this export are on ${(activeT()||{}).name||"this team"}. Check you've picked the right team.`});}
+ return W;}

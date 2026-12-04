@@ -126,11 +126,14 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>{ta.select();document.execCommand("copy");done();});else{ta.select();document.execCommand("copy");done();}break;}
  case "poApprCancel":{const id=(PENDAPPR||"").split("|").slice(1).join("|");PENDAPPR=null;render();const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();break;}
  case "poApprGo":{if(!sp)return;const id=b.dataset.id,s0=liveStories(sp).find(s=>s.id===id),sel=$("#tradeSel");if(!s0||!sel)return;
+  if(!sel.value){msg={err:"Pick what makes room for "+id+", or choose Nothing moves out."};render();const t=$("#tradeSel");if(t)t.focus();break;}
+  const prevA=sp.approvals&&sp.approvals[id]?Object.assign({},sp.approvals[id]):null;
   const v=sel.value,out=v!=="risk"&&swapCandidates(sp,s0).some(x=>x.id===v)?v:"";
   sp.approvals=sp.approvals||{};sp.approvals[id]={status:"approved",note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString(),trade:out?{kind:"swap",out}:{kind:"risk",out:""}};
-  PENDAPPR=null;logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();break;}
+  PENDAPPR=null;PODONE={sp:sp.id,id,prev:prevA};logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
+ case "poUndo":{if(!sp||!PODONE||PODONE.sp!==sp.id)return;const d=PODONE;sp.approvals=sp.approvals||{};if(d.prev)sp.approvals[d.id]=d.prev;else delete sp.approvals[d.id];PODONE=null;logChange("Undid the decision on "+d.id);save();msg={ok:"Decision on "+d.id+" undone."};render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===d.id);if(btn)btn.focus();}break;}
  case "poAppr":{if(!sp)return;const id=b.dataset.id,k=b.dataset.k;if(!["approved","rejected"].includes(k)||!liveStories(sp).some(s=>s.id===id))return;
-  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();break;}
+  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};const prevR=sp.approvals[id]?Object.assign({},sp.approvals[id]):null;sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};PODONE={sp:sp.id,id,prev:prevR};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
  case "suMode":SU.mode=b.dataset.k==="story"?"story":"person";render();break;
  case "suWho":SU.who=b.dataset.id;SU.personStart=suRunning(sp)?Date.now():0;render();break;
  case "suStart":{if(!sp)return;sp.standups=sp.standups||[];if(suRunning(sp)){render();break;}const r={id:suNewId(sp),date:today(),start:new Date().toISOString(),end:"",mode:SU.mode,entries:[]};sp.standups.push(r);SU.who=(suPresent(sp)[0]||{}).id||null;SU.personStart=Date.now();logChange("Started the stand-up");save();render();break;}
@@ -188,7 +191,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "createSprint":{if(!activeT()){const T=newTeam("My team");S.teams.push(T);S.active=T.id;}const n=$("#sn").value.trim(),s=$("#ss").value,l=parseInt($("#sl").value,10);if(!n||!s||!(l>0)){msg={err:"Enter a name, a start date and a length."};render();return;}
    const ns={id:uid(),name:n,start:s,end:endFromLength(s,l),goal:$("#sg").value.trim(),att:{},events:[],stories:[],pct:{},committed:null};
    const prev=S.sprints.filter(x=>x.start<s).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)ns.pct=Object.assign({},prev.pct);
-   S.sprints.push(ns);S.current=ns.id;logChange("Created "+n);save();msg={ok:n+" created. Mark any known leave, then paste the stories export."};tab="team";render();break;}
+   S.sprints.push(ns);const run=S.sprints.find(x=>x!==ns&&sprintStatus(x)==="active");logChange("Created "+n);
+   if(run&&ns.start>today()){save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
+   S.current=ns.id;save();msg={ok:n+" created. Mark any known leave, then paste the stories export."};tab="team";render();break;}
  case "saveSprint":{const n=$("#en").value.trim(),e2=$("#ee").value;if(!n||!e2||e2<sp.start){msg={err:"Name and an end date after the start are needed."};render();return;}sp.name=n;sp.goal=$("#eg").value.trim();sp.end=e2;logChange("Edited "+sp.name);save();msg={ok:"Saved."};render();break;}
  case "relock":sp.committed=liveStories(sp).map(s=>s.id);logChange("Reset the commitment of "+sp.name);save();msg={ok:"Commitment reset to the "+sp.committed.length+" stories now in the sprint."};render();break;
  case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=(S.sprints[S.sprints.length-1]||{}).id||null;logChange("Deleted "+sp.name);save();tab="dash";render();break;
@@ -200,6 +205,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
  case "cancelImport":importDraft=null;render();break;
+ case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
  case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;
    if(!m||!from){msg={err:"Pick a person and a start date."};render();return;}
    if(to<from){msg={err:"The end date is before the start date."};render();return;}
@@ -369,4 +375,4 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  initWatch().then(()=>{if(!S.teams.length&&EXT.length){const x=extTeams();if(x.length===1){S.active=x[0].id;tab="dash";}else tab="lead";render();}});
  try{if(navigator.storage){if(navigator.storage.persisted){STORE.persist=await navigator.storage.persisted();if(!STORE.persist&&S.teams.length&&navigator.storage.persist)STORE.persist=await navigator.storage.persist();}
   if(navigator.storage.estimate){const e=await navigator.storage.estimate();STORE.usage=e.usage;STORE.quota=e.quota;}if(tab==="settings")rerender();}}catch(e){console.warn(e);}}
-S=load();if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();
+S=load();if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;{const c=sprint(),run=S.sprints.find(x=>sprintStatus(x)==="active");if(c&&run&&c!==run&&sprintStatus(c)==="upcoming")S.current=run.id;}if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();

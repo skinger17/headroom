@@ -43,7 +43,7 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
  const safe=ratio!=null?cap*Math.min(1,ratio):null;
  const lo=v?Math.max(0,v.avg-v.sd):null,hi=v?v.avg+v.sd:null;
  const rec=safe!=null&&v?Math.min(safe,hi):safe!=null?safe:v?v.avg:cap*0.8;
- const carry=next===sp?[]:liveStories(sp).filter(s=>stState(s)==="open");const carryPts=sum(carry,s=>s.points);
+ const from=next===sp?sortedSprints().filter(x=>x.end<next.start).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
  const planned=sum(liveStories(next),s=>s.points),hols=sprintDays(next).filter(d=>d.holiday);
  const openActs=(activeT().actions||[]).filter(a=>a.status!=="done");
  let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>
@@ -51,7 +51,7 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
   <div class="metric"><div class="l">Capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capH)} focus hours, leave marked so far</div></div>
   <div class="metric"><div class="l">Recommended commit</div><div class="v">${fmt(rec)} pts</div><div class="s">${safe!=null?"capacity × "+pctTxt(ratio)+" recent say/do":v?"average velocity":"80% of capacity until there's history"}${v&&safe!=null&&hi<safe?", capped at the forecast high":""}</div></div>
   <div class="metric"><div class="l">Forecast from velocity</div><div class="v">${v?fmt(lo)+"–"+fmt(hi):"–"}</div><div class="s">${v?"last "+v.n+" finished sprints":"needs a finished sprint"}</div></div>
-  <div class="metric"><div class="l">Likely carry-over</div><div class="v">${fmt(carryPts)} pts</div><div class="s">${carry.length} stories still open in ${esc(sp.name)}</div></div>
+  <div class="metric"><div class="l">Likely carry-over</div><div class="v">${fmt(carryPts)} pts</div><div class="s">${carry.length} stories still open in ${esc(from?from.name:sp.name)}</div></div>
   ${planned?`<div class="metric"><div class="l">Already planned</div><div class="v" ${planned>rec+0.5?'style="color:var(--bad)"':""}>${fmt(planned)} pts</div><div class="s">${pctTxt(rec?planned/rec:0)} of the recommended commit</div></div>`:""}</div>
   ${carryPts&&rec?`<p class="small-t">If all ${fmt(carryPts)} pts carry over, that leaves about <b>${fmt(Math.max(0,rec-carryPts))} pts</b> for new work.</p>`:""}
   ${hols.length?`<p class="small-t">Holidays in this sprint: ${hols.map(d=>esc(niceDate(d.date)+" "+d.holiday)).join(", ")}.</p>`:""}</div>`;
@@ -223,6 +223,7 @@ function viewStories(){const sp=sprint();let h=banner();
    if(un.length)h+=`<div class="note"><b>${firstTeam?"Your team, from this export":"New names in this export"}</b><br><span class="small-t">${firstTeam?"Everyone assigned a story is ticked and will be added when you import. Untick anyone who isn't on this team, such as someone from another team who picked up one story.":"Ticked people join the team when you import. Unticked names are remembered and stay unticked next time."}</span>
     <div class="row" style="margin-top:6px">${un.map(n=>`<label class="chip" style="margin:0;cursor:pointer"><input type="checkbox" data-act="pickNew" data-n="${esc(n)}" ${isSkipped(n)?"":"checked"}> ${esc(niceName(n))}</label>`).join("")}</div>
     <span class="small-t muted">Roles and % on the team are left for you to fill in and check under Team and leave. The export only names people who have a story, so add anyone missing there too (QA who only test, people on leave, new joiners).</span></div>`;
+   {const W=importChecks(d,prev,sp);if(W.length)h+=`<div class="chk" role="note"><b>Check before importing</b><ul>${W.map(w=>`<li>${esc(w.t)}${w.id?` <button class="small" data-act="importSwitch" data-id="${esc(w.id)}">Switch to ${esc(w.name)}</button>`:""}</li>`).join("")}</ul><span class="small-t">Importing replaces ${esc(sp.name)}'s stories. If this is right, go ahead.</span></div>`;}
    h+=`<h3>Preview</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Assigned to</th><th>Points</th><th>State</th><th>Closed</th></tr></thead><tbody>${prev.slice(0,8).map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.title)}</td><td>${esc(s.assignee)}${s.assignee&&!s.pid?' <span class="chip c-warn">?</span>':""}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}</td><td>${esc(s.closed)}</td></tr>`).join("")}</tbody></table></div>
    <div class="row" style="margin-top:10px"><button class="primary" data-act="doImport">Import ${prev.length} stories${(()=>{const k=un.filter(n=>!isSkipped(n)).length;return k?" and add "+k+" "+(k===1?"person":"people"):"";})()}</button><button data-act="cancelImport">Cancel</button></div>
    <p class="muted small-t">Importing replaces this sprint's stories with the new export and keeps the history the charts need.</p>`;}
@@ -366,7 +367,7 @@ function viewSettings(){const st=S.settings;const wdN=["Sun","Mon","Tue","Wed","
 /* makes sure the selected team still exists (a watched file may have gone) */
 function fixActive(){if(!allTeams().some(t=>t.id===S.active))S.active=(S.teams.find(t=>!t.archived)||S.teams[0]||extTeams()[0]||{}).id||null;}
 /* rebuilds the page for the current tab; caches are cleared first so every number is fresh */
-function render(){if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAPPR.startsWith(sprint().id+"|")))PENDAPPR=null;if(!STORE.ready){$("#main").innerHTML=locked()?viewUnlock():`<div class="card"><p class="muted" style="margin:0">Loading your data…</p></div>`;return;}PPH={};EXTC=null;MEMO=new WeakMap();fixActive();applyPalette();renderNav();if(S.teams.length&&!setupDone())setSetup();
+function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PENDAPPR&&!(tab==="dash"&&sub.dash==="po"&&sprint()&&PENDAPPR.startsWith(sprint().id+"|")))PENDAPPR=null;if(!STORE.ready){$("#main").innerHTML=locked()?viewUnlock():`<div class="card"><p class="muted" style="margin:0">Loading your data…</p></div>`;return;}PPH={};EXTC=null;MEMO=new WeakMap();fixActive();applyPalette();renderNav();if(S.teams.length&&!setupDone())setSetup();
  const first=!S.teams.length&&!setupDone()&&!SYNC.fh&&!["help","settings"].includes(tab);
  /* hidden features: never land on a tab or sub-tab that's switched off */
  if(tab==="lead"&&!on("multiTeam")&&!EXT.length)tab="dash";

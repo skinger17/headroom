@@ -1,5 +1,5 @@
 /* the addition whose trade-off is being chosen in the Product Owner view, and whether the sprint summary is open */
-let PENDAPPR=null,SUMMARY=false,IMPORT_ASOF="",PPLFIND="";
+let PENDAPPR=null,PODONE=null,SUMMARY=false,IMPORT_ASOF="",PPLFIND="";
 /* the latest date in the Export date column, if it's mapped */
 function fileDateOf(d){if(!d||d.map.exportDate<0)return "";const ds=d.table.rows.map(r=>parseDate(r[d.map.exportDate])).filter(x=>ISO.test(x)&&x<=today()).sort();return ds.length?ds[ds.length-1]:"";}
 /* before a person's usual % changes, finished sprints keep the % they had, so past capacity doesn't move */
