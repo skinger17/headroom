@@ -38,7 +38,7 @@ async function syncNow(){if(!SYNC.fh||NEWER)return;if(SYNC.busy){SYNC.again=true
 /* take in shared data but keep this person's own selected team and sprints */
 function adopt(d){const view={a:S.active,c:{}};S.teams.forEach(t=>{view.c[t.id]=t.current;});S=wrap(JSON.parse(J(d)));
  if(allTeams().some(t=>t.id===view.a))S.active=view.a;
- S.teams.forEach(t=>{t.current=view.c[t.id]&&t.sprints.find(x=>x.id===view.c[t.id])?view.c[t.id]:(t.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0]||{}).id||null;});
+ S.teams.forEach(t=>{t.current=view.c[t.id]&&t.sprints.find(x=>x.id===view.c[t.id])?view.c[t.id]:null;if(!t.current)fixCurrent(t);});
  {const json=J(S),at=Date.now();STORE.at=at;lsPut(json,at);idbSave(json,at);}
  const ae=document.activeElement;if(ae&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!["checkbox","color","button","file"].includes(ae.type)))){SYNC.pending=true;renderSync();}else rerender();}
 /* starts syncing with a file handle the person picked */

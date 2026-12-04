@@ -6,7 +6,7 @@ document.addEventListener("keydown",e=>{if(!DRILL||tab!=="lead")return;
  if(e.key==="Tab"){const d=document.querySelector(".drawer");if(!d)return;const f=[...d.querySelectorAll("button,[href],[tabindex]:not([tabindex='-1'])")].filter(x=>!x.disabled);if(!f.length)return;
   const first=f[0],last=f[f.length-1];if(!d.contains(document.activeElement)){e.preventDefault();first.focus();}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 /* after closing the drill-down, focus goes back to whatever opened it */
-function drillReturn(f){if(!f)return;const t=f.team?document.querySelector('.cellbtn[data-k="'+f.k+'"][data-team="'+CSS.escape(f.team)+'"]'):document.querySelector('.metric[data-k="'+f.k+'"]');if(t)t.focus();}
+function drillReturn(f){if(!f)return;const t=f.ask!=null?document.querySelectorAll('.askbtn')[f.ask]:f.team?document.querySelector('.cellbtn[data-k="'+f.k+'"][data-team="'+CSS.escape(f.team)+'"]'):document.querySelector('.metric[data-k="'+f.k+'"]');if(t)t.focus();}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT"||b.tagName==="SELECT")return;const k=fkey(b);onClick(b);
  setTimeout(()=>{const ae=document.activeElement;if(ae&&ae!==document.body&&document.contains(ae))return;const al=document.querySelector("#main [role=alert]");
   if(al){al.tabIndex=-1;al.focus();return;}const n=k&&document.querySelector(k);if(n)n.focus();else $("#main").focus();},0);});
@@ -19,9 +19,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "openTeam":{const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
   const go=()=>{tab=tt;if(ss&&sub[tt]!==undefined)sub[tt]=ss;render();$("#main").focus();};
   if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;go();break;}S.active=b.dataset.id;importDraft=null;save();go();break;}
- case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;const from=DRILL?DRILL.from:(b.classList.contains("cellbtn")?{k,team:b.dataset.team}:{k});DRILL=b.dataset.team?{k,team:b.dataset.team,from}:{k,from};render();const hd=$("#drillH");if(hd)hd.focus();break;}
+ case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;const from=DRILL?DRILL.from:(b.classList.contains("cellbtn")?{k,team:b.dataset.team}:b.classList.contains("askbtn")?{k,ask:[...document.querySelectorAll(".askbtn")].indexOf(b)}:{k});DRILL=b.dataset.team?{k,team:b.dataset.team,from}:{k,from};render();const hd=$("#drillH");if(hd)hd.focus();break;}
  case "drillClose":{const f=DRILL&&DRILL.from;DRILL=null;render();drillReturn(f);break;}
- case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
+ case "pickTeam":S.active=b.dataset.id;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
    const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
@@ -130,10 +130,10 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
   const prevA=sp.approvals&&sp.approvals[id]?Object.assign({},sp.approvals[id]):null;
   const v=sel.value,out=v!=="risk"&&swapCandidates(sp,s0).some(x=>x.id===v)?v:"";
   sp.approvals=sp.approvals||{};sp.approvals[id]={status:"approved",note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString(),trade:out?{kind:"swap",out}:{kind:"risk",out:""}};
-  PENDAPPR=null;PODONE={sp:sp.id,id,prev:prevA};logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
- case "poUndo":{if(!sp||!PODONE||PODONE.sp!==sp.id)return;const d=PODONE;sp.approvals=sp.approvals||{};if(d.prev)sp.approvals[d.id]=d.prev;else delete sp.approvals[d.id];PODONE=null;logChange("Undid the decision on "+d.id);save();msg={ok:"Decision on "+d.id+" undone."};render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===d.id);if(btn)btn.focus();}break;}
+  PENDAPPR=null;PODONE={sp:sp.id,id,prev:prevA,after:J(sp.approvals[id])};logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
+ case "poUndo":{if(!sp||!PODONE||PODONE.sp!==sp.id||J((sp.approvals||{})[PODONE.id])!==PODONE.after){PODONE=null;render();return;}const d=PODONE;sp.approvals=sp.approvals||{};if(d.prev)sp.approvals[d.id]=d.prev;else delete sp.approvals[d.id];PODONE=null;logChange("Undid the decision on "+d.id);save();msg={ok:"Decision on "+d.id+" undone."};render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===d.id);if(btn)btn.focus();}break;}
  case "poAppr":{if(!sp)return;const id=b.dataset.id,k=b.dataset.k;if(!["approved","rejected"].includes(k)||!liveStories(sp).some(s=>s.id===id))return;
-  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};const prevR=sp.approvals[id]?Object.assign({},sp.approvals[id]):null;sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};PODONE={sp:sp.id,id,prev:prevR};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
+  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};const prevR=sp.approvals[id]?Object.assign({},sp.approvals[id]):null;sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};PODONE={sp:sp.id,id,prev:prevR,after:J(sp.approvals[id])};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
  case "suMode":SU.mode=b.dataset.k==="story"?"story":"person";render();break;
  case "suWho":SU.who=b.dataset.id;SU.personStart=suRunning(sp)?Date.now():0;render();break;
  case "suStart":{if(!sp)return;sp.standups=sp.standups||[];if(suRunning(sp)){render();break;}const r={id:suNewId(sp),date:today(),start:new Date().toISOString(),end:"",mode:SU.mode,entries:[]};sp.standups.push(r);SU.who=(suPresent(sp)[0]||{}).id||null;SU.personStart=Date.now();logChange("Started the stand-up");save();render();break;}
@@ -192,11 +192,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    const ns={id:uid(),name:n,start:s,end:endFromLength(s,l),goal:$("#sg").value.trim(),att:{},events:[],stories:[],pct:{},committed:null};
    const prev=S.sprints.filter(x=>x.start<s).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)ns.pct=Object.assign({},prev.pct);
    S.sprints.push(ns);const run=S.sprints.find(x=>x!==ns&&sprintStatus(x)==="active");logChange("Created "+n);
-   if(run&&ns.start>today()){save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
+   if(run&&ns.start>today()){S.current=run.id;save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
    S.current=ns.id;save();msg={ok:n+" created. Mark any known leave, then paste the stories export."};tab="team";render();break;}
  case "saveSprint":{const n=$("#en").value.trim(),e2=$("#ee").value;if(!n||!e2||e2<sp.start){msg={err:"Name and an end date after the start are needed."};render();return;}sp.name=n;sp.goal=$("#eg").value.trim();sp.end=e2;logChange("Edited "+sp.name);save();msg={ok:"Saved."};render();break;}
  case "relock":sp.committed=liveStories(sp).map(s=>s.id);logChange("Reset the commitment of "+sp.name);save();msg={ok:"Commitment reset to the "+sp.committed.length+" stories now in the sprint."};render();break;
- case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=(S.sprints[S.sprints.length-1]||{}).id||null;logChange("Deleted "+sp.name);save();tab="dash";render();break;
+ case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=null;fixCurrent(activeT());logChange("Deleted "+sp.name);save();tab="dash";render();break;
  case "readPaste":{const txt=$("#paste").value;if(!txt.trim()){msg={err:"Paste the export or choose a file first."};render();return;}startDraft(txt);break;}
  case "doImport":{const T=activeT();if(!T||!importDraft)return;T.ignore=T.ignore||[];const un=newNames(buildStories(importDraft));let added=0;
    un.forEach(n=>{if(isSkipped(n)){if(!T.ignore.includes(n))T.ignore.push(n);return;}T.ignore=T.ignore.filter(x=>x!==n);const nm=niceName(n);
@@ -204,6 +204,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+ case "apprReopen":{if(!sp)return;const id=b.dataset.id,a=sp.approvals&&sp.approvals[id];if(!a)return;PODONE=null;sp.approvals[id]={status:"",note:a.note||"",by:me(),at:new Date().toISOString()};logChange("Reopened the decision on "+id);save();sub.dash="po";render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();}break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
@@ -285,14 +286,14 @@ function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find 
   const hit=vals.find(v=>T&&T.moduleVal&&v===T.moduleVal)||(T&&T.moduleVal==="*"?"*":"")||vals.find(v=>T&&norm(v)===norm(T.name));if(hit)importDraft.moduleVal=hit;}
  /* an Export date column, added by hand when the report is pulled, sets the "taken on" day */
  importDraft.fileDate=fileDateOf(importDraft);
- if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1){const hit=vals.find(v=>norm(v)===norm(sp.name));if(hit)importDraft.sprintVal=hit;}}
+ if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
  render();}
 document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
  if(a==="pickNew"&&importDraft){importDraft.skip=importDraft.skip||Object.create(null);importDraft.skip[el.dataset.n]=!el.checked;render();return;}
- if(el.id==="teamSel"){S.active=el.value;importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
+ if(el.id==="teamSel"){S.active=el.value;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
  if(a==="setMe"){const T=activeT();try{localStorage.setItem(KEY+".who."+T.id,el.value);}catch(e){}rerender();return;}
  if(a==="depNote"){const T=S.teams.find(x=>x.id===el.dataset.team),x=T&&blockersFor(T).find(y=>y.id===el.dataset.id);if(x){x.notes=el.value.trim().slice(0,500);logChange("Notes on a dependency: "+x.text);save();rerender();}return;}
  if(a==="myName"){try{localStorage.setItem(KEY+".me",el.value.trim().slice(0,80));}catch(e){}rerender();return;}
@@ -303,7 +304,7 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="goalStatus"||a==="goalNote"){const sp=sprint();if(sp){if(a==="goalStatus"){sp.goalStatus=Object.prototype.hasOwnProperty.call(GOAL,el.value)?el.value:"";logChange(sp.name+" goal: "+GOAL[sp.goalStatus].toLowerCase());}else sp.goalNote=el.value.trim();save();rerender();}return;}
  if(a==="tname"){const T=activeT(),v=el.value.trim();if(T&&v){logChange("Renamed team "+T.name+" to "+v);T.name=v;save();rerender();}return;}
  if(a==="pal"||a==="palHex"){if(!PSLOTS.some(([k])=>k===el.dataset.k))return;let v=el.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-fA-F]{6}$/.test(v)){msg={err:"Use a 6-digit hex colour, like #6367FF."};render();return;}S.settings.palette[el.dataset.k]=v.toUpperCase();logChange("Changed the "+el.dataset.k+" colour");save();rerender();return;}
- if(el.id==="asof"){IMPORT_ASOF=ISO.test(el.value)?el.value:"";return;}
+ if(el.id==="asof"){IMPORT_ASOF=ISO.test(el.value)?el.value:"";if(importDraft){render();const a=$("#asof");if(a)a.focus();}return;}
  if(el.id==="sprintSel"){S.current=el.value;importDraft=null;IMPORT_ASOF="";save();render();return;}
  if((el.id==="file"||el.id==="restore")&&el.files[0]&&el.files[0].size>MAXFILE){el.value="";msg={err:"That file is over "+(MAXFILE>>20)+" MB, which is far bigger than a Headroom backup or a stories export. Check you picked the right file."};render();return;}
  if(el.id==="file"&&el.files[0]){const r=new FileReader();r.onload=()=>{$("#paste").value=r.result;startDraft(r.result);};r.readAsText(el.files[0]);return;}
@@ -363,7 +364,7 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  try{const d=await kvGet("data");STORE.idbOk=true;
   /* localStorage says the data was saved but holds no copy, and the database has none either: stop rather than show an empty app */
   if(!STORE.ready&&at0&&!(d&&typeof d.json==="string"))throw new Error("your saved data wasn't found in the browser's database");
-  if(d&&typeof d.json==="string"&&(!STORE.ready||(Number(d.at)||0)>Math.max(at0,STORE.at))){S=wrap(JSON.parse(d.json));STORE.at=Number(d.at)||0;if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;if(S.teams.length>1&&on("multiTeam"))tab="lead";}
+  if(d&&typeof d.json==="string"&&(!STORE.ready||(Number(d.at)||0)>Math.max(at0,STORE.at))){S=wrap(JSON.parse(d.json));STORE.at=Number(d.at)||0;S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="lead";}
   else if(STORE.ready&&(S.teams.length||S.sprints.length)&&!(d&&(Number(d.at)||0)>=at0)){await kvSet("data",{json:JSON.stringify(S),at:at0||Date.now()});}
   for(const [ls,k] of [[KEY+".before-update","before"],[KEY+".base","base"]]){let v=null;try{v=localStorage.getItem(ls);}catch(e){}
    if(v!=null){await kvSet(k,k==="before"?JSON.parse(v):v);try{localStorage.removeItem(ls);}catch(e){}}}
@@ -376,4 +377,4 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  initWatch().then(()=>{if(!S.teams.length&&EXT.length){const x=extTeams();if(x.length===1){S.active=x[0].id;tab="dash";}else tab="lead";render();}});
  try{if(navigator.storage){if(navigator.storage.persisted){STORE.persist=await navigator.storage.persisted();if(!STORE.persist&&S.teams.length&&navigator.storage.persist)STORE.persist=await navigator.storage.persist();}
   if(navigator.storage.estimate){const e=await navigator.storage.estimate();STORE.usage=e.usage;STORE.quota=e.quota;}if(tab==="settings")rerender();}}catch(e){console.warn(e);}}
-S=load();if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;{const c=sprint(),run=S.sprints.find(x=>sprintStatus(x)==="active");if(c&&run&&c!==run&&sprintStatus(c)==="upcoming")S.current=run.id;}if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();
+S=load();S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();

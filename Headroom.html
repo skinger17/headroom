@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mXmrrwPwcx0ruA+RNxl+W28dO1RAaobhmJCW1AKMBBI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eBbOKmH7i+yhv89yEZo0qX0fM7Xbr2cA+7nWJq7vUE8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -163,7 +163,7 @@ svg text{fill:var(--muted);font-size:11px}
 .statline{font-size:13.5px;color:var(--muted);margin:-4px 0 12px}.statline b{color:var(--ink);font-weight:600}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(640px,calc(100vw - 24px));margin:0;padding:10px 10px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.18);border:1px solid var(--line)}.toast.note{background:var(--card);color:var(--ink)}.toast button{flex:none}
 @media print{.toast{display:none}}
-h2.sect{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
+.sect{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px}
 .chk{background:var(--warn-bg);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;margin:10px 0}.chk ul{margin:6px 0;padding-left:18px}.chk li{margin:4px 0}
 .err{background:var(--bad-bg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:14px;margin:8px 0}
 footer{max-width:1200px;margin:0 auto;padding:8px 16px 32px;font-size:12px;color:var(--muted)}
@@ -187,7 +187,7 @@ details.l3{border-top:1px solid var(--line);padding:6px 0}details.l3>summary{cur
 @media (max-width:700px){header{position:static}main{padding:10px}.scroll table{min-width:560px}.scroll{background:linear-gradient(to left,var(--card) 30%,transparent) right/28px 100% no-repeat local,linear-gradient(to left,rgba(0,0,0,.12),transparent) right/14px 100% no-repeat scroll}.metric .v{font-size:20px}}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header nav,header button,.noprint{display:none}.card,.metric,.tcard,tr,.hb-r{break-inside:avoid}h2,h3{break-after:avoid}details.l3:not([open])>*:not(summary){display:none}.drillrep{break-inside:auto}.sec{break-before:page}.sec.first,.sec.nb{break-before:auto}details.allnums>*{display:block}.metrics{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));break-inside:avoid}.scroll{overflow:visible}.allnums table{font-size:10.5px}.allnums th,.allnums td{padding:4px 5px}.grid.two{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:640px){.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.today-note{flex-wrap:wrap}}
+@media (max-width:640px){.todo li{flex-wrap:wrap}.todo .tb{flex-basis:calc(100% - 40px)}.todo li>button{margin-left:38px}.subnav{gap:10px;flex-direction:column;align-items:stretch}.sgrp{width:100%}.seg{max-width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;border-radius:999px}.seg::-webkit-scrollbar{display:none}.seg.ov{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.today-note{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -609,7 +609,7 @@ const MAXFILE=25*1024*1024; /* files read into memory (exports, backups, shared 
 function ownerAsk(){const e=extOf(activeT()),pv=e&&e.settings&&e.settings.privacy;return e&&e.owner&&!(pv&&pv.names===false&&!myId())?"Ask "+e.owner+" (who updates this file)":"Ask the person who manages this file";}
 /* true while the selected team comes from a watched file, so nothing may be edited */
 function ro(){const T=activeT();return !!T&&isExt(T);}
-const RO_SAFE=new Set(["summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
+const RO_SAFE=new Set(["toastX","summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
 let EXTC=null;
 /* teams from watched files, minus any this browser owns; cached until the next render */
 function extTeams(){if(EXTC)return EXTC;const own=new Set(S.teams.map(t=>t.id)),seen=new Set();const out=[];EXT.forEach(e=>(e.teams||[]).forEach(t=>{if(!own.has(t.id)&&!seen.has(t.id)){seen.add(t.id);out.push(t);}}));EXTC=out;return out;}
@@ -699,6 +699,10 @@ let MEMO=new WeakMap();
 function memo(kind,key,fn){let m=MEMO.get(S.settings);if(!m){m={};MEMO.set(S.settings,m);}const b=m[kind]||(m[kind]=new Map());if(b.has(key))return b.get(key);const v=fn();b.set(key,v);return v;}
 function holidayMap(){return memo("hol","",()=>{const m={};S.settings.holidays.forEach(h=>m[h.date]=h.name);return m;});}
 /* the selected sprint of the selected team */
+/* the sprint a team opens on: the one running today, else the latest that has started, else the latest */
+function bestSprint(t){const d=today(),sp=(t&&t.sprints)||[],by=(a,b)=>a.start<b.start?1:-1;const run=sp.find(x=>x.start<=d&&x.end>=d);return (run||sp.filter(x=>x.start<=d).sort(by)[0]||sp.slice().sort(by)[0]||{}).id||null;}
+/* at start-up or when shared data arrives: an unset choice, or a future sprint while another runs, moves to the running one */
+function fixCurrent(t){if(!t)return;const sp=t.sprints||[],c=sp.find(x=>x.id===t.current),d=today();if(!c||(c.start>d&&sp.some(x=>x.start<=d&&x.end>=d)))t.current=bestSprint(t);}
 function sprint(){return S.sprints.find(x=>x.id===S.current)||null;}
 /* a person on the selected team by id */
 function member(id){return S.team.find(m=>m.id===id);}
@@ -945,12 +949,14 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
  msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")};importDraft=null;tab="dash";render();}
 
 
+/* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */
+function sprintMatch(v,name){const a=norm(String(v||"").split(/[\\/]/).pop()),b=norm(name);if(!a||!b)return false;if(a===b)return true;const ends=(x,y)=>x.length>y.length&&x.endsWith(y)&&/[\s_\-:]/.test(x[x.length-y.length-1]);return ends(a,b)||ends(b,a);}
 /* signs that an export is going into the wrong sprint or team: the Sprint column, the export date, and how many names match the team */
 function importChecks(d,prev,sp){const W=[];if(!sp)return W;
  if(d.map.sprint>=0){const vals=d.sprintVal?[d.sprintVal]:[...new Set(d.table.rows.map(r=>(r[d.map.sprint]||"").trim()).filter(Boolean))];
-  if(vals.length&&!vals.some(v=>norm(v)===norm(sp.name))){const other=vals.length===1?S.sprints.find(x=>norm(x.name)===norm(vals[0])&&x!==sp):null;
+  if(vals.length&&!vals.some(v=>sprintMatch(v,sp.name))){const other=vals.length===1?S.sprints.find(x=>x!==sp&&sprintMatch(vals[0],x.name)):null;
    W.push({t:`The Sprint column says ${vals.slice(0,3).join(", ")}${vals.length>3?" and more":""}, but you're importing into ${sp.name}.`,id:other?other.id:"",name:other?other.name:""});}}
- const pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)?pick:today();
+ const pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=today()?pick:today();
  if(t>sp.end)W.push({t:`The export is from ${niceDate(t)}, after ${sp.name} ended on ${niceDate(sp.end)}.`});
  else if(workDaysBetween(t,sp.start)>5&&t<sp.start)W.push({t:`The export is from ${niceDate(t)}, more than a week before ${sp.name} starts on ${niceDate(sp.start)}.`});
  const names=[...new Set(prev.map(s=>s.assignee).filter(Boolean))];
@@ -1071,7 +1077,7 @@ async function syncNow(){if(!SYNC.fh||NEWER)return;if(SYNC.busy){SYNC.again=true
 /* take in shared data but keep this person's own selected team and sprints */
 function adopt(d){const view={a:S.active,c:{}};S.teams.forEach(t=>{view.c[t.id]=t.current;});S=wrap(JSON.parse(J(d)));
  if(allTeams().some(t=>t.id===view.a))S.active=view.a;
- S.teams.forEach(t=>{t.current=view.c[t.id]&&t.sprints.find(x=>x.id===view.c[t.id])?view.c[t.id]:(t.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0]||{}).id||null;});
+ S.teams.forEach(t=>{t.current=view.c[t.id]&&t.sprints.find(x=>x.id===view.c[t.id])?view.c[t.id]:null;if(!t.current)fixCurrent(t);});
  {const json=J(S),at=Date.now();STORE.at=at;lsPut(json,at);idbSave(json,at);}
  const ae=document.activeElement;if(ae&&(ae.tagName==="TEXTAREA"||(ae.tagName==="INPUT"&&!["checkbox","color","button","file"].includes(ae.type)))){SYNC.pending=true;renderSync();}else rerender();}
 /* starts syncing with a file handle the person picked */
@@ -1435,7 +1441,7 @@ function leadKpis(R){const w=R.filter(r=>r.sp),act=w.filter(r=>r.status==="activ
  return `<div class="grid metrics">
   ${tile("Teams on track",live?cnt(0)+" of "+live:"–",`<span style="color:var(--warn)">${cnt(1)} at risk</span> · <span style="color:var(--bad)">${cnt(2)} off track</span>`,!live?"":cnt(2)?"bad":cnt(1)?"warn":"ok")}
   ${tile("Work done",dn==null?"–":Math.round(dn)+"%",tg==null?"of planned":Math.round(tg)+"% of the sprint gone",dn==null?"":tBehind(dn,tg),dn==null?"":`<div class="bar mini"><b style="width:${Math.min(100,dn)}%;background:${TONEFILL[tBehind(dn,tg)]}"></b><span class="mark" style="left:calc(${Math.min(100,tg)}% - 1px)"></span></div>`)}
-  ${(()=>{const L=w.filter(r=>r.planned).map(r=>r.cap>0?r.planned/r.cap*100:Infinity),hi=L.length?Math.max(...L):null,over=L.filter(v=>Math.round(v)>100).length;return tile("Load",load==null?"–":over?`${over} of ${L.length} over`:Math.round(load)+"%",`${over?`<span style="color:var(--bad)">${over===1?"team":"teams"} over capacity</span> · average ${Math.round(load)}%`:"average of teams · none over capacity"} · ${fmt(Math.round(sum(w,r=>r.capH)))} focus hours`,tLoad(hi));})()}
+  ${(()=>{const L=w.filter(r=>r.planned).map(r=>r.cap>0?r.planned/r.cap*100:Infinity),hi=L.length?Math.max(...L):null,over=L.filter(v=>Math.round(v)>100).length;return tile("Load",load==null?"–":over?`${over} of ${L.length}`:Math.round(load)+"%",`${over?`<span style="color:var(--bad)">${over===1?"team":"teams"} over capacity</span>${load==null?"":" · average "+Math.round(load)+"%"}`:"average of teams · none over capacity"} · ${fmt(Math.round(sum(w,r=>r.capH)))} focus hours`,tLoad(hi));})()}
   ${tile("Scope added",scp==null?"–":Math.round(scp)+"%",unN?`<span style="color:var(--bad)">${unN} ${unN===1?"story":"stories"} without approval</span>`:"of commitments, all approved",unN?"bad":toneHi(scp,10,20))}
   ${tile("Say/do",pctTxt(sd),"average of teams, last 3 sprints",tSayDo(sd))}
   ${tile("Sprint goals met",g.n?g.m+" of "+g.n:"–","all teams, last 6 sprints each",g.n?toneLo(g.m/g.n,0.5,0.8):"")}
@@ -1934,7 +1940,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <li><b>Paste your stories.</b> Export the sprint's stories (include Closed, Updated, Created and Opened by), paste them under Stories, check the columns and import. Paste again every day or two.</li>
   <li><b>Set your name.</b> Settings → You, so the change history and approvals show who did what.</li>
   <li><b>Run-the-business teams.</b> On Team and leave, set the unplanned work reserve (for example 20% for a team that also handles support), then log incidents and support time under Dashboard → Unplanned work.</li>
-  <li><b>During the sprint.</b> Dashboard → Capacity for the team calendar, load and suggested moves; Scope changes to approve additions; Needs attention for flags; Blockers for impediments and waits on other teams.</li>
+  <li><b>During the sprint.</b> Dashboard → Capacity for the team calendar, load and suggested moves; Product Owner and scope to approve additions; Needs attention for flags; Blockers for impediments and waits on other teams.</li>
   <li><b>At review and retro.</b> Dashboard → Retro: record whether the goal was met, open with the sprint facts and add retro actions.</li>
   <li><b>Before planning.</b> Create the next sprint, mark known leave, then Dashboard → Plan next sprint for capacity and a recommended commit.</li>
   <li><b>For leadership.</b> The Leadership tab shows every team. Download report saves a read-only copy to email.</li></ol>
@@ -1942,7 +1948,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <div class="card"><h2>What each tab is for</h2><table>
   <tr><th>Leadership</th><td>All teams' current sprints: health, progress, load, scope changes, goals met and data age. Compare, Dependencies (the Scrum of Scrums board), Epics, Risks, and Download report.</td></tr>
   <tr><th>My sprint</th><td>For each team member: my stories, my load, my leave for this sprint and the next, and what I own.</td></tr>
-  <tr><th>Dashboard</th><td>One team's sprint: Today (the morning checklist), Capacity (with the team calendar and the developer and QA split), Scope changes, Needs attention, Burndown and burnup, Unplanned work, Blockers, Retro and Plan next sprint.</td></tr>
+  <tr><th>Dashboard</th><td>One team's sprint: Today (the morning checklist), Capacity (with the team calendar and the developer and QA split), Product Owner and scope, Needs attention, Burndown and burnup, Unplanned work, Blockers, Retro and Plan next sprint.</td></tr>
   <tr><th>Team and leave</th><td>Teams, people, the team calendar and team events.</td></tr>
   <tr><th>Stories</th><td>Paste or choose an export, match columns, import, and see the sprint's stories.</td></tr>
   <tr><th>Trends</th><td>The last 6 sprints: velocity, predictability, where mid-sprint work comes from, people, spillover and a sprint table.</td></tr>
@@ -1962,7 +1968,7 @@ function banner(){let pre="";
  if(UPDATED){const wn=whatsNew(UPDATED);pre+=`<div class="note" role="status"><b>Updated from ${esc(UPDATED)} to ${VERSION}.</b> Your data is unchanged, and a copy from before the update is kept under Settings → About.${wn.length?`<ul style="margin:6px 0 0;padding-left:20px">${wn.flatMap(([,it])=>it).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""} <button class="small" data-act="dismissUpdate">Got it</button></div>`;}
  if(!msg)return pre;return pre+banner2();}
 /* the latest message floats at the bottom of the window, so it's seen wherever on the page the button was */
-function banner2(){const h=`<div class="toast ${msg.err?"err":"note"}" role="${msg.err?"alert":"status"}"><span>${esc(msg.err||msg.ok)}</span><button class="small" data-act="toastX" aria-label="Close message">×</button></div>`;msg=null;clearTimeout(banner2.t);if(!/err/.test(h.slice(0,30)))banner2.t=setTimeout(()=>{const e=document.querySelector(".toast.note");if(e)e.remove();},7000);return h;}
+function banner2(){const h=`<div class="toast ${msg.err?"err":"note"}" role="${msg.err?"alert":"status"}"><span>${esc(msg.err||msg.ok)}</span><button class="small" data-act="toastX" aria-label="Close message">×</button></div>`;msg=null;clearTimeout(banner2.t);const err=/err/.test(h.slice(0,30));banner2.t=setTimeout(()=>{const e=document.querySelector(".toast");if(!e||e.contains(document.activeElement)||e.matches(":hover"))return;e.remove();},err?15000:7000);return h;}
 
 /* "Will Headroom work here?": what this browser and computer allow, in plain words */
 function envCheck(){const ua=navigator.userAgent,br=/EdgiOS|EdgA/.test(ua)?"Microsoft Edge (mobile)":/CriOS/.test(ua)?"Google Chrome (iPhone or iPad)":/FxiOS/.test(ua)?"Firefox (iPhone or iPad)":/Edg\//.test(ua)?"Microsoft Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Google Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"this browser";
@@ -2036,7 +2042,6 @@ h+=`<div class="grid metrics">
   ["blockers","Blockers",nBl?{n:nBl,tone:"bad",say:nBl+" open"}:null],["flags","Needs attention",nF?{n:nF,tone:"warn",say:nF+" to look at"}:null],
   ["|","This sprint"],["po","Product Owner and scope",nPO?{n:nPO,tone:"bad",say:nPO+" waiting for a decision"}:null],["cap","Capacity"]]).concat(on("unplanned")?[["unplanned","Unplanned work",uh?{n:fmt(uh)+" h",say:fmt(uh)+" hours this sprint"}:null]]:[]).concat([["burn","Burndown and burnup"],
   ["|","Sprint end"],["retro","Retro",nRe?{n:nRe,say:nRe+" open actions"}:null],["plan","Plan next sprint"]]));
- if(sub.dash==="scope")sub.dash="po";
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  const D={};if(sub.dash==="standup")D.standup=viewStandup(sp);if(sub.dash==="po")D.po=viewPO(sp);D.cap=leaveGrid(sp,false)+(on("qa")?viewRoles(sp):"")+`<div class="grid two"><div class="card"><h2>Capacity vs. allocation <span class="muted small-t">(whole sprint)</span></h2>${!team.length?'<p class="muted">Add people under Team and leave.</p>':""}`;
  rows.sort((a,b)=>(b.a/(b.c||0.01))-(a.a/(a.c||0.01))).forEach(r=>{const pct=r.c?Math.round(r.a/r.c*100):(r.a?999:0);const col=pct>100?"var(--bad-fill)":pct<70?"var(--ok-fill)":"var(--pri)";
@@ -2103,12 +2108,12 @@ function viewToday(sp){const t=today(),st=sprintStatus(sp),team=activeTeam(),T=a
   const qa=team.filter(isQA),q=sum(liveStories(sp).filter(inTest),s=>s.points),qc=sum(qa,m=>capPts(sp,m,t));if(on("qa")&&qa.length&&q)it(q<=qc+0.5,`${fmt(q)} pts waiting for or in test`,`QA has about ${fmt(qc)} pts of time left.`,"cap","Capacity");
   const left=wd.filter(d=>d>t).length;if(left<=2)it(!!sp.goalStatus,left?`${left} working day${left>1?"s":""} left: prepare the review and retro`:"Last day: review and retro",sp.goalStatus?"Goal recorded.":"Record whether the goal was met, and look at the suggested retro actions.","retro","Retro");}
  if(on("standup")&&st==="active"&&wd.includes(t)){const r=todaysStandup(sp),run=suRunning(sp),dn=r&&!run&&r.entries.length;it(!!dn,dn?`Stand-up done in ${mmss(suDur(r))} with ${r.entries.length} updates`:run?"Stand-up is running":"Run today's stand-up",dn?"":"15 minutes, story by story. Blockers raised there show up here and on Leadership.","standup","Stand-up");}
- const todo=items.filter(x=>!x.ok&&!x.info).length;
+ const todo=items.filter(x=>!x.ok&&!x.info&&!x.op).length;
  const goBtn=x=>`<button class="small noprint" data-act="${x.go==="stories"||x.go==="me"?"go":"sub"}" ${x.go==="stories"||x.go==="me"?`data-tab="${x.go}"`:`data-g="dash" data-k="${x.go}"`}>${esc(x.goLabel)} <span aria-hidden="true">→</span></button>`;
  const todoI=items.filter(x=>!x.ok&&!x.info),okI=items.filter(x=>x.ok&&!x.info),infoI=items.filter(x=>x.info);
- return `<div class="card today"><div class="today-h"><h2>What needs you today</h2><span class="muted small-t">${todo?`${todo} to do`:"All clear"}${okI.length?` · ${okI.length} check${okI.length>1?"s":""} fine`:""}</span></div>
+ return `<div class="card today"><div class="today-h"><h2>What needs you today</h2><span class="muted small-t">${todo?`${todo} to do`:todoI.length?"Nothing urgent":"All clear"}${okI.length?` · ${okI.length} check${okI.length>1?"s":""} fine`:""}</span></div>
   ${infoI.map(x=>`<div class="today-note"><span>${esc(x.title)}</span>${goBtn(x)}</div>`).join("")}
-  ${todoI.length?`<ul class="todo">${todoI.map(x=>`<li class="${x.op?"op":"bad"}"><span class="ti" aria-hidden="true">${x.op?"+":"!"}</span><div class="tb"><div class="tt">${esc(x.title)}</div>${x.detail?`<div class="muted small-t">${esc(x.detail)}</div>`:""}</div>${goBtn(x)}</li>`).join("")}</ul>`:`<div class="todo-empty"><span class="ti" aria-hidden="true">✓</span><div><b>Nothing needs you right now.</b><div class="muted small-t">Every check below is fine.</div></div></div>`}
+  ${todoI.length?`<ul class="todo">${todoI.map(x=>`<li class="${x.op?"op":"bad"}"><span class="ti" aria-hidden="true">${x.op?"+":"!"}</span><div class="tb"><div class="tt">${esc(x.title)}</div>${x.detail?`<div class="muted small-t">${esc(x.detail)}</div>`:""}</div>${goBtn(x)}</li>`).join("")}</ul>`:`<div class="todo-empty"><span class="ti" aria-hidden="true">✓</span><div><b>Nothing needs you right now.</b>${okI.length?`<div class="muted small-t">Every check below is fine.</div>`:""}</div></div>`}
   ${okI.length?`<h3 class="okh">Checked and fine</h3><ul class="okl">${okI.map(x=>`<li><span aria-hidden="true">✓</span><div><div>${esc(x.title)}</div>${x.detail?`<div class="muted small-t">${esc(x.detail)}</div>`:""}</div></li>`).join("")}</ul>`:""}
   ${todo?`<p class="muted small-t" style="margin:12px 0 0">Clear these and the numbers everyone sees stay right.</p>`:""}</div>
   <div class="card"><h2>Daily pastes for ${esc(sp.name)}</h2><div class="row">${wd.map((d,i)=>`<span class="chip ${pd[d]?"c-ok":d<t?"c-bad":""}" style="margin:0" title="${esc(niceDate(d))}">Day ${i+1}${pd[d]?" ✓":d<t?" missed":d===t?" (today)":""}</span>`).join("")}</div>
@@ -2137,7 +2142,7 @@ function viewMe(){const T=activeT();let h=banner();if(!T)return h+(EXT.length?`<
  if(!ro()){const t0=today(),mineL=linked(m).flatMap(p=>p.leave||[]).filter(x=>x.to>=t0).sort((a,b)=>a.from<b.from?-1:1);
   h+=`<div class="card"><h2>Days off further ahead</h2><p class="muted small-t">For leave after these sprints, or as soon as you know it. It counts in whichever sprint it falls in. No reason is recorded.</p>
    <div class="row"><input type="hidden" id="plWho" value="${esc(m.id)}"><label for="plFrom">From</label><input type="date" id="plFrom" value="${esc(t0)}"><label for="plTo">To</label><input type="date" id="plTo" value="${esc(t0)}"><label class="row" style="gap:4px"><input type="checkbox" id="plHalf"> Half day</label><button data-act="addPlanned">Add days off</button></div>
-   ${mineL.length?`<ul class="okl" style="margin-top:10px">${mineL.slice(0,12).map(x=>`<li><span aria-hidden="true">·</span><div>${x.from===x.to?niceDate(x.from):niceDate(x.from)+" to "+niceDate(x.to)}${x.half?" · half day":""}</div></li>`).join("")}</ul>`:""}</div>`;}
+   ${mineL.length?`<ul class="okl" style="margin-top:10px">${mineL.slice(0,12).map(x=>{const own=linked(m).find(p=>(p.leave||[]).includes(x))||m,yr=x.from.slice(0,4)!==t0.slice(0,4)?" "+x.from.slice(0,4):"";return `<li><span aria-hidden="true">·</span><div>${x.from===x.to?niceDate(x.from):niceDate(x.from)+" to "+niceDate(x.to)}${yr}${x.half?" · half day":""} <button class="small danger" data-act="delPlanned" data-id="${esc(own.id)}" data-lv="${esc(x.id)}" aria-label="Remove my days off from ${esc(niceDate(x.from))}">Remove</button></div></li>`;}).join("")}</ul>`:""}</div>`;}
  h+=`<div class="card"><h2>My stories in ${esc(sp.name)}</h2>${mine.length?`<div class="scroll"><table><thead><tr><th>Story</th><th>Points</th><th>State</th></tr></thead><tbody>${mine.map(s=>`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${doneBy(s,sp)?' <span class="chip c-ok">done</span>':inTest(s)?' <span class="chip c-acc">in test</span>':""}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted" style="margin:0">No stories assigned to you in the last paste.</p>`}</div>`;
  if(isQA(m)){const q=liveStories(sp).filter(inTest),c2=suToTest(sp);h+=`<div class="card"><h2>Waiting for test</h2>${q.length?q.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts · ${esc(s.state)}</div>`).join(""):`<p class="muted" style="margin:0">Nothing waiting.</p>`}${c2.length?`<h3>Coming, from today's stand-up</h3>${c2.map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts</div>`).join("")}`:""}</div>`;}
  const bl=blockersFor(T).filter(b=>b.status==="open"&&b.owner===m.id),ac=(T.actions||[]).filter(a=>a.status!=="done"&&(a.owner===m.id||a.owner==="team"));
@@ -2357,7 +2362,7 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
  const safe=ratio!=null?cap*Math.min(1,ratio):null;
  const lo=v?Math.max(0,v.avg-v.sd):null,hi=v?v.avg+v.sd:null;
  const rec=safe!=null&&v?Math.min(safe,hi):safe!=null?safe:v?v.avg:cap*0.8;
- const from=next===sp?sortedSprints().filter(x=>x.end<next.start).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
+ const from=next===sp?sortedSprints().filter(x=>x.end<next.start&&x.start<=today()).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
  const planned=sum(liveStories(next),s=>s.points),hols=sprintDays(next).filter(d=>d.holiday);
  const openActs=(activeT().actions||[]).filter(a=>a.status!=="done");
  let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>
@@ -2385,8 +2390,8 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
  if(!x.a.length&&!x.rem.length&&!x.re.length)return h+`<p class="muted" style="margin:0">No changes. The sprint is running on what was committed.</p></div>`;
  if(x.a.length){h+=`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Added</th><th>Opened by</th><th>Owner</th><th>Approval</th><th>Note</th></tr></thead><tbody>`;
   x.a.forEach(s=>{const ap=appr(sp,s.id),m=member(s.pid);h+=`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${niceDate(addedFrom(sp,s))}</td><td>${esc(s.openedBy||"–")}</td><td>${esc(m?m.name:s.assignee||"–")}</td>
-   <td><select aria-label="Approval for ${esc(s.id)}" data-act="appr" data-id="${esc(s.id)}">${Object.entries(APPR).map(([k,l])=>`<option value="${k}" ${ap.status===k?"selected":""}>${l}</option>`).join("")}</select></td>
-   <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status==="approved"?`<select aria-label="What made room for ${esc(s.id)}" data-act="apprTrade" data-id="${esc(s.id)}" style="width:170px;margin-top:4px"><option value="" ${ap.trade?"":"selected"}>Trade-off: not recorded</option><option value="risk" ${ap.trade&&ap.trade.kind==="risk"?"selected":""}>Risk accepted</option>${swapCandidates(sp,s).concat(ap.trade&&ap.trade.out&&!swapCandidates(sp,s).some(x=>x.id===ap.trade.out)?[{id:ap.trade.out,points:0,title:""}]:[]).map(x=>`<option value="${esc(x.id)}" ${ap.trade&&ap.trade.out===x.id?"selected":""}>Moved out ${esc(x.id)}</option>`).join("")}</select>`:""}${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
+   <td>${ap.status?esc(APPR[ap.status]||ap.status)+(ap.status==="approved"?`<div class="muted small-t">${ap.trade?esc(tradeTxt(sp,ap)):"no trade-off recorded"}</div>`:"")+`<button class="small" data-act="apprReopen" data-id="${esc(s.id)}" aria-label="Decide ${esc(s.id)} again">Change</button>`:`<span class="muted">Waiting: decide above</span>`}</td>
+   <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
   h+=`</tbody></table></div>`;}
  if(x.rem.length||x.re.length){h+=`<h3>Removed or re-estimated</h3>`;
   x.rem.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Removed</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.points)} pts · ${niceDate(c.date)}</div>`);
@@ -2444,7 +2449,7 @@ function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=a
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
  (sp.events||[]).forEach((e,i)=>{h+=`<div class="flag">${niceDate(e.date)} · ${esc(e.label)} · ${fmt(e.hours)} h <button class="small danger" data-act="delEvent" data-i="${i}">Remove</button></div>`;});
  h+=`</div>`;
- return S.team.length?top+h+`<h2 class="sect">Team setup</h2>`+adm:top+adm+h;}
+ return S.team.length?top+h+`<p class="sect">Team setup</p>`+adm:top+adm+h;}
 
 const CALS=()=>S.settings.calendars||[];
 /* planned leave: dates off entered once on a person, counted in whichever sprint they fall in */
@@ -2689,6 +2694,7 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  if(tab==="lead"&&!on("multiTeam")&&!EXT.length)tab="dash";
  if(tab!=="lead")DRILL=null;
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
+ if(sub.dash==="scope")sub.dash="po";
  if(["deps","epics","companies"].includes(sub.lead)&&!on(sub.lead))sub.lead="overview";
  const v=first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;
  if(ve&&ve.settings)S.settings=Object.assign({},ve.settings,{palette:ws.palette,privacy:ws.privacy});
@@ -2699,6 +2705,7 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
  /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
  if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
+ document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
 /* shows the end date while a new sprint's start and length are typed */
@@ -2858,7 +2865,7 @@ function viewPO(sp){const T=activeT(),st=sprintStatus(sp),t=today(),r0=teamStats
  let h=`<div class="grid two"><div class="card"><h2>Sprint goal</h2><p>${sp.goal?esc(sp.goal):'<span class="muted">No goal set yet. Add one under New sprint → Edit.</span>'}</p>
   <p class="small-t" style="margin-bottom:0">${L?`<span class="chip ${L[2]}" style="margin:0 6px 0 0">${L[0]}</span>`:""}${r.why&&r.why.length?r.why.map(esc).join(" · "):st==="finished"?"Sprint ended"+(sp.goalStatus?". Goal: "+esc((GOAL[sp.goalStatus]||"").toLowerCase())+".":"."):"Nothing stands out."}</p></div>`;
  const un=sc?sc.un:[];
- const done=PODONE&&PODONE.sp===sp.id?PODONE:null,dA=done?appr(sp,done.id):null;
+ const done=PODONE&&PODONE.sp===sp.id&&J((sp.approvals||{})[PODONE.id])===PODONE.after?PODONE:null,dA=done?appr(sp,done.id):null;
  h+=`<div class="card"><h2>Waiting for your decision${un.length?` <span class="chip c-bad">${un.length}</span>`:""}</h2>${done&&dA.status?`<div class="podone" role="status"><span>${dA.status==="approved"?"Approved":"Not approved"}: <b>${esc(done.id)}</b>${dA.status==="approved"&&dA.trade&&dA.trade.kind==="swap"?`. ${esc(dA.trade.out)} moves out: remove it in your Scrum tool, then paste the export.`:dA.status==="approved"?". Risk accepted.":"."}</span><button class="small" id="poUndo" data-act="poUndo">Undo</button></div>`:""}${un.length?un.map(s=>{const a=appr(sp,s.id);return `<div class="flag row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><b>${esc(s.id)}</b> ${esc(s.title)} <span class="muted small-t">· ${fmt(s.points)} pts${s.openedBy?" · opened by "+esc(s.openedBy):""}${a.status==="rejected"?" · not approved":""}</span></div>${PENDAPPR===sp.id+"|"+s.id?`<div style="min-width:260px"><label class="small-t" for="tradeSel">What makes room for it?</label><select id="tradeSel" style="width:100%;margin:4px 0"><option value="" selected>Choose…</option><option value="risk">Nothing moves out: accept the risk</option>${swapCandidates(sp,s).map(x=>`<option value="${esc(x.id)}">Move out ${esc(x.id)} · ${esc(x.title.slice(0,40))} (${fmt(x.points)} pts)</option>`).join("")}</select><div class="row" style="flex-wrap:nowrap"><button class="small primary" data-act="poApprGo" data-id="${esc(s.id)}" aria-label="Approve ${esc(s.id)}">Approve</button><button class="small" data-act="poApprCancel">Cancel</button></div></div>`:`<div class="row" style="flex-wrap:nowrap"><button class="small primary" data-act="poAppr" data-id="${esc(s.id)}" data-k="approved" aria-label="Approve ${esc(s.id)}">Approve</button><button class="small" data-act="poAppr" data-id="${esc(s.id)}" data-k="rejected" aria-label="Don't approve ${esc(s.id)}">Not approved</button></div>`}</div>`;}).join(""):`<p class="muted" style="margin:0">${sc?"Nothing added mid-sprint is waiting for you.":"Decisions appear once the sprint's commitment is set by the first paste."}</p>`}${(()=>{const ok=sc?sc.a.filter(s=>appr(sp,s.id).status==="approved"):[];return ok.length?`<h3 style="margin-top:14px">Approved this sprint</h3>${ok.map(s=>`<div class="small-t"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts${appr(sp,s.id).trade?" · "+esc(tradeTxt(sp,appr(sp,s.id))):` · <span class="muted">no trade-off recorded</span>`}</div>`).join("")}`:"";})()}</div></div>`;
  /* epics: this sprint and the last three, in this team's own points */
  const prev=history(sp,3),eps=Object.create(null),add=(e,k,v)=>{const x=eps[e]=eps[e]||{now:0,done:0,open:0,past:0};x[k]+=v;};
@@ -2950,7 +2957,7 @@ document.addEventListener("keydown",e=>{if(!DRILL||tab!=="lead")return;
  if(e.key==="Tab"){const d=document.querySelector(".drawer");if(!d)return;const f=[...d.querySelectorAll("button,[href],[tabindex]:not([tabindex='-1'])")].filter(x=>!x.disabled);if(!f.length)return;
   const first=f[0],last=f[f.length-1];if(!d.contains(document.activeElement)){e.preventDefault();first.focus();}else if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 /* after closing the drill-down, focus goes back to whatever opened it */
-function drillReturn(f){if(!f)return;const t=f.team?document.querySelector('.cellbtn[data-k="'+f.k+'"][data-team="'+CSS.escape(f.team)+'"]'):document.querySelector('.metric[data-k="'+f.k+'"]');if(t)t.focus();}
+function drillReturn(f){if(!f)return;const t=f.ask!=null?document.querySelectorAll('.askbtn')[f.ask]:f.team?document.querySelector('.cellbtn[data-k="'+f.k+'"][data-team="'+CSS.escape(f.team)+'"]'):document.querySelector('.metric[data-k="'+f.k+'"]');if(t)t.focus();}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT"||b.tagName==="SELECT")return;const k=fkey(b);onClick(b);
  setTimeout(()=>{const ae=document.activeElement;if(ae&&ae!==document.body&&document.contains(ae))return;const al=document.querySelector("#main [role=alert]");
   if(al){al.tabIndex=-1;al.focus();return;}const n=k&&document.querySelector(k);if(n)n.focus();else $("#main").focus();},0);});
@@ -2963,9 +2970,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "openTeam":{const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
   const go=()=>{tab=tt;if(ss&&sub[tt]!==undefined)sub[tt]=ss;render();$("#main").focus();};
   if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;go();break;}S.active=b.dataset.id;importDraft=null;save();go();break;}
- case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;const from=DRILL?DRILL.from:(b.classList.contains("cellbtn")?{k,team:b.dataset.team}:{k});DRILL=b.dataset.team?{k,team:b.dataset.team,from}:{k,from};render();const hd=$("#drillH");if(hd)hd.focus();break;}
+ case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;const from=DRILL?DRILL.from:(b.classList.contains("cellbtn")?{k,team:b.dataset.team}:b.classList.contains("askbtn")?{k,ask:[...document.querySelectorAll(".askbtn")].indexOf(b)}:{k});DRILL=b.dataset.team?{k,team:b.dataset.team,from}:{k,from};render();const hd=$("#drillH");if(hd)hd.focus();break;}
  case "drillClose":{const f=DRILL&&DRILL.from;DRILL=null;render();drillReturn(f);break;}
- case "pickTeam":S.active=b.dataset.id;importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
+ case "pickTeam":S.active=b.dataset.id;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
    const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
@@ -3074,10 +3081,10 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
   const prevA=sp.approvals&&sp.approvals[id]?Object.assign({},sp.approvals[id]):null;
   const v=sel.value,out=v!=="risk"&&swapCandidates(sp,s0).some(x=>x.id===v)?v:"";
   sp.approvals=sp.approvals||{};sp.approvals[id]={status:"approved",note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString(),trade:out?{kind:"swap",out}:{kind:"risk",out:""}};
-  PENDAPPR=null;PODONE={sp:sp.id,id,prev:prevA};logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
- case "poUndo":{if(!sp||!PODONE||PODONE.sp!==sp.id)return;const d=PODONE;sp.approvals=sp.approvals||{};if(d.prev)sp.approvals[d.id]=d.prev;else delete sp.approvals[d.id];PODONE=null;logChange("Undid the decision on "+d.id);save();msg={ok:"Decision on "+d.id+" undone."};render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===d.id);if(btn)btn.focus();}break;}
+  PENDAPPR=null;PODONE={sp:sp.id,id,prev:prevA,after:J(sp.approvals[id])};logChange(id+" approved by the Product Owner view, "+tradeTxt(sp,sp.approvals[id]));save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
+ case "poUndo":{if(!sp||!PODONE||PODONE.sp!==sp.id||J((sp.approvals||{})[PODONE.id])!==PODONE.after){PODONE=null;render();return;}const d=PODONE;sp.approvals=sp.approvals||{};if(d.prev)sp.approvals[d.id]=d.prev;else delete sp.approvals[d.id];PODONE=null;logChange("Undid the decision on "+d.id);save();msg={ok:"Decision on "+d.id+" undone."};render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===d.id);if(btn)btn.focus();}break;}
  case "poAppr":{if(!sp)return;const id=b.dataset.id,k=b.dataset.k;if(!["approved","rejected"].includes(k)||!liveStories(sp).some(s=>s.id===id))return;
-  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};const prevR=sp.approvals[id]?Object.assign({},sp.approvals[id]):null;sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};PODONE={sp:sp.id,id,prev:prevR};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
+  if(k==="approved"){PENDAPPR=sp.id+"|"+id;render();const t=$("#tradeSel");if(t)t.focus();break;}sp.approvals=sp.approvals||{};const prevR=sp.approvals[id]?Object.assign({},sp.approvals[id]):null;sp.approvals[id]={status:k,note:(sp.approvals[id]||{}).note||"",by:me(),at:new Date().toISOString()};PODONE={sp:sp.id,id,prev:prevR,after:J(sp.approvals[id])};logChange(id+" marked "+APPR[k].toLowerCase()+" by the Product Owner view");save();render();{const u=$("#poUndo");if(u)u.focus();}break;}
  case "suMode":SU.mode=b.dataset.k==="story"?"story":"person";render();break;
  case "suWho":SU.who=b.dataset.id;SU.personStart=suRunning(sp)?Date.now():0;render();break;
  case "suStart":{if(!sp)return;sp.standups=sp.standups||[];if(suRunning(sp)){render();break;}const r={id:suNewId(sp),date:today(),start:new Date().toISOString(),end:"",mode:SU.mode,entries:[]};sp.standups.push(r);SU.who=(suPresent(sp)[0]||{}).id||null;SU.personStart=Date.now();logChange("Started the stand-up");save();render();break;}
@@ -3136,11 +3143,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    const ns={id:uid(),name:n,start:s,end:endFromLength(s,l),goal:$("#sg").value.trim(),att:{},events:[],stories:[],pct:{},committed:null};
    const prev=S.sprints.filter(x=>x.start<s).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)ns.pct=Object.assign({},prev.pct);
    S.sprints.push(ns);const run=S.sprints.find(x=>x!==ns&&sprintStatus(x)==="active");logChange("Created "+n);
-   if(run&&ns.start>today()){save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
+   if(run&&ns.start>today()){S.current=run.id;save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
    S.current=ns.id;save();msg={ok:n+" created. Mark any known leave, then paste the stories export."};tab="team";render();break;}
  case "saveSprint":{const n=$("#en").value.trim(),e2=$("#ee").value;if(!n||!e2||e2<sp.start){msg={err:"Name and an end date after the start are needed."};render();return;}sp.name=n;sp.goal=$("#eg").value.trim();sp.end=e2;logChange("Edited "+sp.name);save();msg={ok:"Saved."};render();break;}
  case "relock":sp.committed=liveStories(sp).map(s=>s.id);logChange("Reset the commitment of "+sp.name);save();msg={ok:"Commitment reset to the "+sp.committed.length+" stories now in the sprint."};render();break;
- case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=(S.sprints[S.sprints.length-1]||{}).id||null;logChange("Deleted "+sp.name);save();tab="dash";render();break;
+ case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=null;fixCurrent(activeT());logChange("Deleted "+sp.name);save();tab="dash";render();break;
  case "readPaste":{const txt=$("#paste").value;if(!txt.trim()){msg={err:"Paste the export or choose a file first."};render();return;}startDraft(txt);break;}
  case "doImport":{const T=activeT();if(!T||!importDraft)return;T.ignore=T.ignore||[];const un=newNames(buildStories(importDraft));let added=0;
    un.forEach(n=>{if(isSkipped(n)){if(!T.ignore.includes(n))T.ignore.push(n);return;}T.ignore=T.ignore.filter(x=>x!==n);const nm=niceName(n);
@@ -3148,6 +3155,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
     S.team.push({id:uid(),name:nm,role:"",pct:100,aliases:nm!==n?[n]:[]});added++;});
    if(added){logChange("Added "+added+(added===1?" person":" people")+" from the stories export");relink();}
    doImport();if(added)msg={ok:"Imported, and added "+added+(added===1?" person":" people")+" to the team. Next: open Team and leave to fill in roles and % on the team, and add anyone the export didn't name."};render();break;}
+ case "apprReopen":{if(!sp)return;const id=b.dataset.id,a=sp.approvals&&sp.approvals[id];if(!a)return;PODONE=null;sp.approvals[id]={status:"",note:a.note||"",by:me(),at:new Date().toISOString()};logChange("Reopened the decision on "+id);save();sub.dash="po";render();{const btn=[...document.querySelectorAll('[data-act=poAppr][data-k=approved]')].find(x=>x.dataset.id===id);if(btn)btn.focus();}break;}
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
@@ -3229,14 +3237,14 @@ function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find 
   const hit=vals.find(v=>T&&T.moduleVal&&v===T.moduleVal)||(T&&T.moduleVal==="*"?"*":"")||vals.find(v=>T&&norm(v)===norm(T.name));if(hit)importDraft.moduleVal=hit;}
  /* an Export date column, added by hand when the report is pulled, sets the "taken on" day */
  importDraft.fileDate=fileDateOf(importDraft);
- if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1){const hit=vals.find(v=>norm(v)===norm(sp.name));if(hit)importDraft.sprintVal=hit;}}
+ if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
  render();}
 document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
  if(a==="pickNew"&&importDraft){importDraft.skip=importDraft.skip||Object.create(null);importDraft.skip[el.dataset.n]=!el.checked;render();return;}
- if(el.id==="teamSel"){S.active=el.value;importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
+ if(el.id==="teamSel"){S.active=el.value;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
  if(a==="setMe"){const T=activeT();try{localStorage.setItem(KEY+".who."+T.id,el.value);}catch(e){}rerender();return;}
  if(a==="depNote"){const T=S.teams.find(x=>x.id===el.dataset.team),x=T&&blockersFor(T).find(y=>y.id===el.dataset.id);if(x){x.notes=el.value.trim().slice(0,500);logChange("Notes on a dependency: "+x.text);save();rerender();}return;}
  if(a==="myName"){try{localStorage.setItem(KEY+".me",el.value.trim().slice(0,80));}catch(e){}rerender();return;}
@@ -3247,7 +3255,7 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="goalStatus"||a==="goalNote"){const sp=sprint();if(sp){if(a==="goalStatus"){sp.goalStatus=Object.prototype.hasOwnProperty.call(GOAL,el.value)?el.value:"";logChange(sp.name+" goal: "+GOAL[sp.goalStatus].toLowerCase());}else sp.goalNote=el.value.trim();save();rerender();}return;}
  if(a==="tname"){const T=activeT(),v=el.value.trim();if(T&&v){logChange("Renamed team "+T.name+" to "+v);T.name=v;save();rerender();}return;}
  if(a==="pal"||a==="palHex"){if(!PSLOTS.some(([k])=>k===el.dataset.k))return;let v=el.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-fA-F]{6}$/.test(v)){msg={err:"Use a 6-digit hex colour, like #6367FF."};render();return;}S.settings.palette[el.dataset.k]=v.toUpperCase();logChange("Changed the "+el.dataset.k+" colour");save();rerender();return;}
- if(el.id==="asof"){IMPORT_ASOF=ISO.test(el.value)?el.value:"";return;}
+ if(el.id==="asof"){IMPORT_ASOF=ISO.test(el.value)?el.value:"";if(importDraft){render();const a=$("#asof");if(a)a.focus();}return;}
  if(el.id==="sprintSel"){S.current=el.value;importDraft=null;IMPORT_ASOF="";save();render();return;}
  if((el.id==="file"||el.id==="restore")&&el.files[0]&&el.files[0].size>MAXFILE){el.value="";msg={err:"That file is over "+(MAXFILE>>20)+" MB, which is far bigger than a Headroom backup or a stories export. Check you picked the right file."};render();return;}
  if(el.id==="file"&&el.files[0]){const r=new FileReader();r.onload=()=>{$("#paste").value=r.result;startDraft(r.result);};r.readAsText(el.files[0]);return;}
@@ -3307,7 +3315,7 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  try{const d=await kvGet("data");STORE.idbOk=true;
   /* localStorage says the data was saved but holds no copy, and the database has none either: stop rather than show an empty app */
   if(!STORE.ready&&at0&&!(d&&typeof d.json==="string"))throw new Error("your saved data wasn't found in the browser's database");
-  if(d&&typeof d.json==="string"&&(!STORE.ready||(Number(d.at)||0)>Math.max(at0,STORE.at))){S=wrap(JSON.parse(d.json));STORE.at=Number(d.at)||0;if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;if(S.teams.length>1&&on("multiTeam"))tab="lead";}
+  if(d&&typeof d.json==="string"&&(!STORE.ready||(Number(d.at)||0)>Math.max(at0,STORE.at))){S=wrap(JSON.parse(d.json));STORE.at=Number(d.at)||0;S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="lead";}
   else if(STORE.ready&&(S.teams.length||S.sprints.length)&&!(d&&(Number(d.at)||0)>=at0)){await kvSet("data",{json:JSON.stringify(S),at:at0||Date.now()});}
   for(const [ls,k] of [[KEY+".before-update","before"],[KEY+".base","base"]]){let v=null;try{v=localStorage.getItem(ls);}catch(e){}
    if(v!=null){await kvSet(k,k==="before"?JSON.parse(v):v);try{localStorage.removeItem(ls);}catch(e){}}}
@@ -3320,7 +3328,7 @@ async function bootStore(){if(!window.indexedDB){STORE.ready=true;upgradeCheck()
  initWatch().then(()=>{if(!S.teams.length&&EXT.length){const x=extTeams();if(x.length===1){S.active=x[0].id;tab="dash";}else tab="lead";render();}});
  try{if(navigator.storage){if(navigator.storage.persisted){STORE.persist=await navigator.storage.persisted();if(!STORE.persist&&S.teams.length&&navigator.storage.persist)STORE.persist=await navigator.storage.persist();}
   if(navigator.storage.estimate){const e=await navigator.storage.estimate();STORE.usage=e.usage;STORE.quota=e.quota;}if(tab==="settings")rerender();}}catch(e){console.warn(e);}}
-S=load();if(!S.current&&S.sprints.length)S.current=S.sprints[S.sprints.length-1].id;{const c=sprint(),run=S.sprints.find(x=>sprintStatus(x)==="active");if(c&&run&&c!==run&&sprintStatus(c)==="upcoming")S.current=run.id;}if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();
+S=load();S.teams.forEach(fixCurrent);if(S.teams.length>1&&on("multiTeam"))tab="lead";render();bootStore();
 </script>
 </body>
 </html>

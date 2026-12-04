@@ -43,7 +43,7 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
  const safe=ratio!=null?cap*Math.min(1,ratio):null;
  const lo=v?Math.max(0,v.avg-v.sd):null,hi=v?v.avg+v.sd:null;
  const rec=safe!=null&&v?Math.min(safe,hi):safe!=null?safe:v?v.avg:cap*0.8;
- const from=next===sp?sortedSprints().filter(x=>x.end<next.start).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
+ const from=next===sp?sortedSprints().filter(x=>x.end<next.start&&x.start<=today()).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
  const planned=sum(liveStories(next),s=>s.points),hols=sprintDays(next).filter(d=>d.holiday);
  const openActs=(activeT().actions||[]).filter(a=>a.status!=="done");
  let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>
@@ -71,8 +71,8 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
  if(!x.a.length&&!x.rem.length&&!x.re.length)return h+`<p class="muted" style="margin:0">No changes. The sprint is running on what was committed.</p></div>`;
  if(x.a.length){h+=`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Added</th><th>Opened by</th><th>Owner</th><th>Approval</th><th>Note</th></tr></thead><tbody>`;
   x.a.forEach(s=>{const ap=appr(sp,s.id),m=member(s.pid);h+=`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${niceDate(addedFrom(sp,s))}</td><td>${esc(s.openedBy||"–")}</td><td>${esc(m?m.name:s.assignee||"–")}</td>
-   <td><select aria-label="Approval for ${esc(s.id)}" data-act="appr" data-id="${esc(s.id)}">${Object.entries(APPR).map(([k,l])=>`<option value="${k}" ${ap.status===k?"selected":""}>${l}</option>`).join("")}</select></td>
-   <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status==="approved"?`<select aria-label="What made room for ${esc(s.id)}" data-act="apprTrade" data-id="${esc(s.id)}" style="width:170px;margin-top:4px"><option value="" ${ap.trade?"":"selected"}>Trade-off: not recorded</option><option value="risk" ${ap.trade&&ap.trade.kind==="risk"?"selected":""}>Risk accepted</option>${swapCandidates(sp,s).concat(ap.trade&&ap.trade.out&&!swapCandidates(sp,s).some(x=>x.id===ap.trade.out)?[{id:ap.trade.out,points:0,title:""}]:[]).map(x=>`<option value="${esc(x.id)}" ${ap.trade&&ap.trade.out===x.id?"selected":""}>Moved out ${esc(x.id)}</option>`).join("")}</select>`:""}${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
+   <td>${ap.status?esc(APPR[ap.status]||ap.status)+(ap.status==="approved"?`<div class="muted small-t">${ap.trade?esc(tradeTxt(sp,ap)):"no trade-off recorded"}</div>`:"")+`<button class="small" data-act="apprReopen" data-id="${esc(s.id)}" aria-label="Decide ${esc(s.id)} again">Change</button>`:`<span class="muted">Waiting: decide above</span>`}</td>
+   <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
   h+=`</tbody></table></div>`;}
  if(x.rem.length||x.re.length){h+=`<h3>Removed or re-estimated</h3>`;
   x.rem.forEach(c=>h+=`<div class="flag"><span class="chip c-warn" style="margin:0 6px 0 0">Removed</span><b>${esc(c.id)}</b> ${esc(c.title)} · ${fmt(c.points)} pts · ${niceDate(c.date)}</div>`);
@@ -130,7 +130,7 @@ function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=a
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
  (sp.events||[]).forEach((e,i)=>{h+=`<div class="flag">${niceDate(e.date)} · ${esc(e.label)} · ${fmt(e.hours)} h <button class="small danger" data-act="delEvent" data-i="${i}">Remove</button></div>`;});
  h+=`</div>`;
- return S.team.length?top+h+`<h2 class="sect">Team setup</h2>`+adm:top+adm+h;}
+ return S.team.length?top+h+`<p class="sect">Team setup</p>`+adm:top+adm+h;}
 
 const CALS=()=>S.settings.calendars||[];
 /* planned leave: dates off entered once on a person, counted in whichever sprint they fall in */
@@ -375,6 +375,7 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  if(tab==="lead"&&!on("multiTeam")&&!EXT.length)tab="dash";
  if(tab!=="lead")DRILL=null;
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
+ if(sub.dash==="scope")sub.dash="po";
  if(["deps","epics","companies"].includes(sub.lead)&&!on(sub.lead))sub.lead="overview";
  const v=first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;
  if(ve&&ve.settings)S.settings=Object.assign({},ve.settings,{palette:ws.palette,privacy:ws.privacy});
@@ -385,6 +386,7 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
  /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
  if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
+ document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
 /* shows the end date while a new sprint's start and length are typed */

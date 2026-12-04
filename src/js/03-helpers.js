@@ -31,6 +31,10 @@ let MEMO=new WeakMap();
 function memo(kind,key,fn){let m=MEMO.get(S.settings);if(!m){m={};MEMO.set(S.settings,m);}const b=m[kind]||(m[kind]=new Map());if(b.has(key))return b.get(key);const v=fn();b.set(key,v);return v;}
 function holidayMap(){return memo("hol","",()=>{const m={};S.settings.holidays.forEach(h=>m[h.date]=h.name);return m;});}
 /* the selected sprint of the selected team */
+/* the sprint a team opens on: the one running today, else the latest that has started, else the latest */
+function bestSprint(t){const d=today(),sp=(t&&t.sprints)||[],by=(a,b)=>a.start<b.start?1:-1;const run=sp.find(x=>x.start<=d&&x.end>=d);return (run||sp.filter(x=>x.start<=d).sort(by)[0]||sp.slice().sort(by)[0]||{}).id||null;}
+/* at start-up or when shared data arrives: an unset choice, or a future sprint while another runs, moves to the running one */
+function fixCurrent(t){if(!t)return;const sp=t.sprints||[],c=sp.find(x=>x.id===t.current),d=today();if(!c||(c.start>d&&sp.some(x=>x.start<=d&&x.end>=d)))t.current=bestSprint(t);}
 function sprint(){return S.sprints.find(x=>x.id===S.current)||null;}
 /* a person on the selected team by id */
 function member(id){return S.team.find(m=>m.id===id);}

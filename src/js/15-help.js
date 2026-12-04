@@ -167,7 +167,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <li><b>Paste your stories.</b> Export the sprint's stories (include Closed, Updated, Created and Opened by), paste them under Stories, check the columns and import. Paste again every day or two.</li>
   <li><b>Set your name.</b> Settings → You, so the change history and approvals show who did what.</li>
   <li><b>Run-the-business teams.</b> On Team and leave, set the unplanned work reserve (for example 20% for a team that also handles support), then log incidents and support time under Dashboard → Unplanned work.</li>
-  <li><b>During the sprint.</b> Dashboard → Capacity for the team calendar, load and suggested moves; Scope changes to approve additions; Needs attention for flags; Blockers for impediments and waits on other teams.</li>
+  <li><b>During the sprint.</b> Dashboard → Capacity for the team calendar, load and suggested moves; Product Owner and scope to approve additions; Needs attention for flags; Blockers for impediments and waits on other teams.</li>
   <li><b>At review and retro.</b> Dashboard → Retro: record whether the goal was met, open with the sprint facts and add retro actions.</li>
   <li><b>Before planning.</b> Create the next sprint, mark known leave, then Dashboard → Plan next sprint for capacity and a recommended commit.</li>
   <li><b>For leadership.</b> The Leadership tab shows every team. Download report saves a read-only copy to email.</li></ol>
@@ -175,7 +175,7 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
   <div class="card"><h2>What each tab is for</h2><table>
   <tr><th>Leadership</th><td>All teams' current sprints: health, progress, load, scope changes, goals met and data age. Compare, Dependencies (the Scrum of Scrums board), Epics, Risks, and Download report.</td></tr>
   <tr><th>My sprint</th><td>For each team member: my stories, my load, my leave for this sprint and the next, and what I own.</td></tr>
-  <tr><th>Dashboard</th><td>One team's sprint: Today (the morning checklist), Capacity (with the team calendar and the developer and QA split), Scope changes, Needs attention, Burndown and burnup, Unplanned work, Blockers, Retro and Plan next sprint.</td></tr>
+  <tr><th>Dashboard</th><td>One team's sprint: Today (the morning checklist), Capacity (with the team calendar and the developer and QA split), Product Owner and scope, Needs attention, Burndown and burnup, Unplanned work, Blockers, Retro and Plan next sprint.</td></tr>
   <tr><th>Team and leave</th><td>Teams, people, the team calendar and team events.</td></tr>
   <tr><th>Stories</th><td>Paste or choose an export, match columns, import, and see the sprint's stories.</td></tr>
   <tr><th>Trends</th><td>The last 6 sprints: velocity, predictability, where mid-sprint work comes from, people, spillover and a sprint table.</td></tr>
