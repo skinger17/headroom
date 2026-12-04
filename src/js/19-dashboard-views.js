@@ -386,9 +386,12 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
  /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
  if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
- document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));
+ segFade();
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
+/* phone pill groups fade at the edge only when they scroll */
+function segFade(){document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));}
+window.addEventListener("resize",()=>{clearTimeout(segFade.t);segFade.t=setTimeout(segFade,150);});
 /* shows the end date while a new sprint's start and length are typed */
 function updEnd(){const s=$("#ss"),l=$("#sl"),o=$("#sEnd");if(!s||!o||!s.value)return;o.textContent="Ends "+niceDate(endFromLength(s.value,Math.max(1,+l.value||1)))+", skipping weekends and holidays.";}
 

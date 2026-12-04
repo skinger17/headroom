@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IpWu5P4FQbSnoB2Ubz1mDKqWUjvFJ05EQYvJV4FdY+0='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GNLVcjQ0/IZ83cAYoZfqULXf5+fSPs7B4OVkvbuOXXY='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -951,7 +951,7 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
 
 
 /* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */
-function sprintMatch(v,name){const a=norm(String(v||"").split(/[\\/]/).pop()),b=norm(name);if(!a||!b)return false;if(a===b)return true;const ends=(x,y)=>x.length>y.length&&x.endsWith(y)&&/[\s_\-:]/.test(x[x.length-y.length-1]);return ends(a,b)||ends(b,a);}
+function sprintMatch(v,name){const a=norm(String(v||"").split(/[\\/]/).pop()),b=norm(name);if(!a||!b)return false;if(a===b)return true;const ends=(x,y)=>y.length>=4&&x.length>y.length&&x.endsWith(y)&&/[\s_\-:]/.test(x[x.length-y.length-1]);return ends(a,b)||ends(b,a);}
 /* signs that an export is going into the wrong sprint or team: the Sprint column, the export date, and how many names match the team */
 function importChecks(d,prev,sp){const W=[];if(!sp)return W;
  if(d.map.sprint>=0){const vals=d.sprintVal?[d.sprintVal]:[...new Set(d.table.rows.map(r=>(r[d.map.sprint]||"").trim()).filter(Boolean))];
@@ -1969,7 +1969,7 @@ function banner(){let pre="";
  if(UPDATED){const wn=whatsNew(UPDATED);pre+=`<div class="note" role="status"><b>Updated from ${esc(UPDATED)} to ${VERSION}.</b> Your data is unchanged, and a copy from before the update is kept under Settings → About.${wn.length?`<ul style="margin:6px 0 0;padding-left:20px">${wn.flatMap(([,it])=>it).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""} <button class="small" data-act="dismissUpdate">Got it</button></div>`;}
  if(!msg)return pre;return pre+banner2();}
 /* the latest message floats at the bottom of the window, so it's seen wherever on the page the button was */
-function banner2(){const h=`<div class="toast ${msg.err?"err":"note"}" role="${msg.err?"alert":"status"}"><span>${esc(msg.err||msg.ok)}</span><button class="small" data-act="toastX" aria-label="Close message">×</button></div>`;msg=null;clearTimeout(banner2.t);const err=/err/.test(h.slice(0,30));banner2.t=setTimeout(()=>{const e=document.querySelector(".toast");if(!e||e.contains(document.activeElement)||e.matches(":hover"))return;e.remove();},err?15000:7000);return h;}
+function banner2(){const h=`<div class="toast ${msg.err?"err":"note"}" role="${msg.err?"alert":"status"}"><span>${esc(msg.err||msg.ok)}</span><button class="small" data-act="toastX" aria-label="Close message">×</button></div>`;msg=null;clearTimeout(banner2.t);const err=/err/.test(h.slice(0,30));const hide=()=>{const e=document.querySelector(".toast");if(!e)return;if(e.contains(document.activeElement)||e.matches(":hover")){banner2.t=setTimeout(hide,2000);return;}e.remove();};banner2.t=setTimeout(hide,err?15000:7000);return h;}
 
 /* "Will Headroom work here?": what this browser and computer allow, in plain words */
 function envCheck(){const ua=navigator.userAgent,br=/EdgiOS|EdgA/.test(ua)?"Microsoft Edge (mobile)":/CriOS/.test(ua)?"Google Chrome (iPhone or iPad)":/FxiOS/.test(ua)?"Firefox (iPhone or iPad)":/Edg\//.test(ua)?"Microsoft Edge":/OPR\//.test(ua)?"Opera":/Chrome\//.test(ua)?"Google Chrome":/Firefox\//.test(ua)?"Firefox":/Safari\//.test(ua)?"Safari":"this browser";
@@ -2706,9 +2706,12 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  $("#main").innerHTML=html;document.body.classList.toggle("ro",viewing);
  /* a new top tab opens at its top; re-drawing the same view keeps the scroll */
  if(render.lastTab!==undefined&&render.lastTab!==tab)window.scrollTo(0,0);render.lastTab=tab;
- document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));
+ segFade();
  if(viewing)document.querySelectorAll("#main button[data-act], #main input, #main select, #main textarea").forEach(x=>{const a=x.dataset.act||"";if(x.id==="helpQ"||x.id==="askMsg"||x.id==="sumTxt"||x.id==="pplFind"||RO_SAFE.has(a)&&a!=="brush")return;if(x.tagName==="BUTTON")x.hidden=true;else x.disabled=true;});$("#ver").textContent="v"+VERSION;applyPplFind();
  if(tab==="sprint")updEnd();;if(DRILL&&tab==="lead"){const ae=document.activeElement;if(!ae||ae===document.body){const t=$("#drillH");if(t)setTimeout(()=>{if(DRILL&&(document.activeElement===document.body||!document.activeElement))t.focus();},0);}}}
+/* phone pill groups fade at the edge only when they scroll */
+function segFade(){document.querySelectorAll(".seg").forEach(e=>e.classList.toggle("ov",e.scrollWidth>e.clientWidth+1));}
+window.addEventListener("resize",()=>{clearTimeout(segFade.t);segFade.t=setTimeout(segFade,150);});
 /* shows the end date while a new sprint's start and length are typed */
 function updEnd(){const s=$("#ss"),l=$("#sl"),o=$("#sEnd");if(!s||!o||!s.value)return;o.textContent="Ends "+niceDate(endFromLength(s.value,Math.max(1,+l.value||1)))+", skipping weekends and holidays.";}
 

@@ -86,7 +86,7 @@ function doImport(){const sp=sprint();if(!sp)return;const d=importDraft;const fr
 
 
 /* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */
-function sprintMatch(v,name){const a=norm(String(v||"").split(/[\\/]/).pop()),b=norm(name);if(!a||!b)return false;if(a===b)return true;const ends=(x,y)=>x.length>y.length&&x.endsWith(y)&&/[\s_\-:]/.test(x[x.length-y.length-1]);return ends(a,b)||ends(b,a);}
+function sprintMatch(v,name){const a=norm(String(v||"").split(/[\\/]/).pop()),b=norm(name);if(!a||!b)return false;if(a===b)return true;const ends=(x,y)=>y.length>=4&&x.length>y.length&&x.endsWith(y)&&/[\s_\-:]/.test(x[x.length-y.length-1]);return ends(a,b)||ends(b,a);}
 /* signs that an export is going into the wrong sprint or team: the Sprint column, the export date, and how many names match the team */
 function importChecks(d,prev,sp){const W=[];if(!sp)return W;
  if(d.map.sprint>=0){const vals=d.sprintVal?[d.sprintVal]:[...new Set(d.table.rows.map(r=>(r[d.map.sprint]||"").trim()).filter(Boolean))];
