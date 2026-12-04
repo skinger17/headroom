@@ -111,6 +111,8 @@ const FIELDS = [["id","Story ID",true],["title","Title",false],["assignee","Assi
 
 let S, tab = "dash", brush = "P", importDraft = null, msg = null;
 const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
+/* why a story left a sprint mid-way */
+const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
 const PALETTES = {
  brand:{name:"Brand default",primary:"#6367FF",soft:"#FFDBFD",alert:"#810B38",good:"#005461",secondary:"#5A9CB5"},
  classic:{name:"Classic",primary:"#185FA5",soft:"#E6F1FB",alert:"#A32D2D",good:"#3B6D11",secondary:"#BA7517"},

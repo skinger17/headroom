@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wGm3GfOAehXPmrFVYfOv7C+MSBec1hNAVgesFsk98Os='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-spNlOnrjq/cmLcw4yBavZi+iipJ4Ayv+YKc+nIp7z0g='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -322,6 +322,8 @@ const FIELDS = [["id","Story ID",true],["title","Title",false],["assignee","Assi
 
 let S, tab = "dash", brush = "P", importDraft = null, msg = null;
 const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
+/* why a story left a sprint mid-way */
+const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
 const PALETTES = {
  brand:{name:"Brand default",primary:"#6367FF",soft:"#FFDBFD",alert:"#810B38",good:"#005461",secondary:"#5A9CB5"},
  classic:{name:"Classic",primary:"#185FA5",soft:"#E6F1FB",alert:"#A32D2D",good:"#3B6D11",secondary:"#BA7517"},
@@ -507,7 +509,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
  return {id:sid(x.id),name:str(x.name,80)||"Sprint",start,end,goal:str(x.goal,300),goalStatus:["met","partly","missed"].includes(x.goalStatus)?x.goalStatus:"",goalNote:str(x.goalNote,300),
   att,pct,events:arr(x.events).filter(isObj).map(e=>({date:isoOr(e.date,start),label:str(e.label,120),hours:num(e.hours,0,0,24)})),
   stories:arr(x.stories).filter(isObj).map(cleanStory).filter(s=>s.id),committed:Array.isArray(x.committed)?x.committed.map(storyId).filter(Boolean):null,approvals:ap,
-  remWhy:isObj(x.remWhy)?Object.fromEntries(Object.keys(x.remWhy).filter(k=>k.length<=80&&okKey(k)&&isObj(x.remWhy[k])).slice(0,500).map(k=>{const w=x.remWhy[k];return [k,{why:Object.prototype.hasOwnProperty.call(REMWHY,w.why)?w.why:"",note:str(w.note,300),po:w.po===true,by:str(w.by,80),at:typeof w.at==="string"&&w.at.length<=40&&!isNaN(Date.parse(w.at))?new Date(w.at).toISOString():""}];})):{},
+  remWhy:isObj(x.remWhy)?Object.fromEntries(Object.keys(x.remWhy).filter(k=>k.length<=100&&okKey(k)&&isObj(x.remWhy[k])).slice(0,500).map(k=>{const w=x.remWhy[k];return [k,{why:Object.prototype.hasOwnProperty.call(REMWHY,w.why)?w.why:"",note:str(w.note,300),po:w.po===true,by:str(w.by,80),at:typeof w.at==="string"&&w.at.length<=40&&!isNaN(Date.parse(w.at))?new Date(w.at).toISOString():""}];})):{},
   changes:arr(x.changes).filter(c=>isObj(c)&&(c.type==="removed"||c.type==="reestimated")).map(c=>({type:c.type,id:storyId(c.id),title:str(c.title,300),points:num(c.points,0,0,1000),from:num(c.from,0,0,1000),to:num(c.to,0,0,1000),owner:typeof c.owner==="string"?c.owner:null,by:str(c.by,120),date:isoOr(c.date,start)})),
   snaps:isObj(x.snaps)?Object.fromEntries(Object.keys(x.snaps).filter(d=>ISO.test(d)&&isObj(x.snaps[d])).slice(0,400).map(d=>{const v=x.snaps[d];return [d,{done:num(v.done,0,0,1e5),open:num(v.open,0,0,1e5),scope:num(v.scope,0,0,1e5),n:Math.round(num(v.n,0,0,1e5)),test:num(v.test,0,0,1e5)}];})):{},
   confirm:isObj(x.confirm)?Object.fromEntries(Object.keys(x.confirm).filter(k=>okKey(k)&&typeof x.confirm[k]==="string"&&!isNaN(Date.parse(x.confirm[k]))).map(k=>[k,x.confirm[k]])):{},
@@ -1635,7 +1637,8 @@ function drillL3(k,T,r){return withTeam(T,()=>{
  if(k==="scope"){const sc=r.sc;
   h+=`<p>${fmt(sc.aPts)} pts added after the start (${pctTxt(sc.pct)} of the ${fmt(sc.c)} pts committed)${sc.un.length?", "+fmt(sc.unPts)+" pts of it without approval":""}.${sc.remPts?" "+fmt(sc.remPts)+" pts were taken out.":""}${sc.re.length?" Re-estimates changed the total by "+(sc.reDelta>0?"+":"")+fmt(sc.reDelta)+" pts.":""}</p>`;
   if(sc.a.length)h+=`<div class="scroll"><table class="dtab"><thead><tr><th>Story added</th><th>Points</th><th>Added</th><th>Approval</th><th>Trade-off</th></tr></thead><tbody>${sc.a.slice().sort((a,b)=>(appr(sp,a.id).status==="approved")-(appr(sp,b.id).status==="approved")).slice(0,40).map(s=>{const a=appr(sp,s.id);return `<tr><td>${id(s)} ${st(s)}</td><td>${fmt(s.points)}</td><td>${esc(niceDate(addedFrom(sp,s)||""))||"–"}</td><td>${toneChip(esc(APPR[a.status]||APPR[""]),a.status==="approved"?"ok":"bad")}</td><td class="small-t">${esc(tradeTxt(sp,a)||"–")}</td></tr>`;}).join("")}</tbody></table></div>${more(sc.a.length,40)}`;
-  else h+=`<p class="muted">Nothing was added after the sprint started.</p>`;}
+  else h+=`<p class="muted">Nothing was added after the sprint started.</p>`;
+  if(sc.rem.length)h+=`<div class="scroll"><table class="dtab"><thead><tr><th>Story taken out</th><th>Points</th><th>Out since</th><th>Now</th><th>Why</th><th>PO told</th></tr></thead><tbody>${sc.rem.slice(0,40).map(c=>{const w=remWhy(sp,c),f=remFate(sp,c);return `<tr><td>${esc(c.id)} ${esc(c.title)}</td><td>${fmt(c.points)}</td><td>${esc(niceDate(c.date))}</td><td class="small-t">${esc(f.txt)}</td><td>${w.why?esc(REMWHY[w.why]):toneChip("Not recorded",f.k==="back"?"":"bad")}</td><td>${w.po?"Yes":"–"}</td></tr>`;}).join("")}</tbody></table></div>${more(sc.rem.length,40)}`;}
  if(k==="saydo"){const sps=history(sp,6);
   h+=`<p>Say/do ${pctTxt(r.sayDo)} and spillover ${pctTxt(r.spill)}, averaged over the 3 most recent sprints marked "counts".</p>`;
   h+=sps.length?`<div class="scroll"><table class="dtab"><thead><tr><th>Sprint</th><th>Committed</th><th>Done of it</th><th>Say/do</th><th>Left open</th></tr></thead><tbody>${sps.map((x,i)=>{const c=committedPts(x),v=sayDo(x),q=spill(x);return `<tr><td>${esc(x.name)}${i<3?' <span class="muted small-t">· counts</span>':""}</td><td>${fmt(c)} pts</td><td>${v==null?"–":fmt(Math.round(v*c*10)/10)+" pts"}</td><td>${toneChip(pctTxt(v),tSayDo(v))}</td><td>${q?toneChip(pctTxt(q.rate),tSpill(q.rate)):"–"}</td></tr>`;}).join("")}</tbody></table></div>`:`<p class="muted">No finished sprints with stories yet.</p>`;
@@ -2257,7 +2260,7 @@ function suggestRetro(sp){const out=[],st=S.settings,T=activeT(),team=activeTeam
  const sc=sp.committed?scope(sp):null;
  if(sc&&(sc.pct>0.1||sc.unPts>0)){const by=Object.create(null);sc.a.forEach(s=>{const k=s.openedBy||"";if(k&&!maybeTeam(k))by[k]=(by[k]||0)+s.points;}); /* name a requester only when they can't be a team member */const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
   add("scope","Scope",sc.unPts&&sc.pct>0.1?2:1,`${fmt(sc.aPts)} pts were added after the start (${pctTxt(sc.pct)} of the commitment), ${fmt(sc.unPts)} pts without a recorded approval${top?". Most came from "+top[0]+" ("+fmt(top[1])+" pts)":""}.`,"Agree an intake rule: nothing enters mid-sprint without the Product Owner's yes, and something of the same size comes out.","scope");}
- {const ru=remUnexplained(sp);if(ru.length)add("removedWhy","Scope",2,`${ru.length} ${ru.length===1?"story was":"stories were"} taken out during the sprint with no reason recorded.`,"Agree as a team: a story leaves the sprint only after a word with the Product Owner, and the reason goes in Headroom. It's about the process, not who did it.","scope");}
+ {const ru=remUnexplained(sp);if(ru.length)add("removedWhy","Scope",2,`${ru.length} ${ru.length===1?"story was":"stories were"} taken out during the sprint with no reason recorded.`,"Agree as a team: a story leaves the sprint only after a word with the Product Owner, and the reason goes in Headroom. It's about the process, not who did it.","");}
  if(sc&&sc.remPts+Math.abs(sc.reDelta)>=Math.max(5,sc.c*0.1))add("churn","Refinement",1,`${fmt(sc.remPts)} pts were removed and ${sc.reDelta>0?"+":""}${fmt(sc.reDelta)} pts re-estimated during the sprint.`,"Spend more refinement time on acceptance criteria and sizing before stories enter a sprint.","scope");
  const prev=S.sprints.filter(x=>x.start<sp.start),rep=live.filter(s=>!doneBy(s,sp)&&prev.some(p=>(p.stories||[]).some(o=>o.id===s.id)));
  if(rep.length)add("repeat","Stories",rep.length>2?2:1,`${pl(rep.length,"open story has","open stories have")} already been through an earlier sprint: ${rep.slice(0,3).map(s=>s.id).join(", ")}${rep.length>3?" and more":""}.`,"Before planning, split these or send them back to refinement instead of carrying them over as they are.","");
@@ -3309,9 +3312,9 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
    if((k==="focusHours"||k==="hoursPerPoint"||k==="sprintDays"||k==="staleDays")&&v<=0){msg={err:"That value must be above zero."};render();return;}S.settings[k]=v;}logChange("Changed setting: "+k);save();rerender();}
  if(a==="ww"){const i=+el.dataset.i;const w=new Set(S.settings.workWeek);el.checked?w.add(i):w.delete(i);if(!w.size){msg={err:"Keep at least one working day."};render();return;}S.settings.workWeek=[...w].sort();logChange("Changed the working week");save();rerender();}
  if(a==="apprTrade"){const id=el.dataset.id,cur=(sp.approvals||{})[id];if(!cur||cur.status!=="approved")return;const v=el.value,s0=liveStories(sp).find(x=>x.id===id);if(v&&v!=="risk"&&!(s0&&swapCandidates(sp,s0).some(x=>x.id===v))&&!(cur.trade&&cur.trade.out===v))return;cur.trade=v==="risk"?{kind:"risk",out:""}:v?{kind:"swap",out:v}:null;logChange("Trade-off for "+id+": "+(cur.trade?tradeTxt(sp,cur):"cleared"));save();rerender();return;}
- if(a==="remWhy"||a==="remPo"||a==="remNote"){const id=el.dataset.id;if(!id||!okKey(id)||!(sp.changes||[]).some(c=>c.type==="removed"&&c.id===id))return;sp.remWhy=sp.remWhy||{};const w=Object.assign({why:"",note:"",po:false},sp.remWhy[id]);
+ if(a==="remWhy"||a==="remPo"||a==="remNote"){const id=el.dataset.id;if(!id||!okKey(id)||!(sp.changes||[]).some(c=>c.type==="removed"&&remKey(c)===id))return;sp.remWhy=sp.remWhy||{};const w=Object.assign({why:"",note:"",po:false},sp.remWhy[id]);
   if(a==="remWhy")w.why=Object.prototype.hasOwnProperty.call(REMWHY,el.value)?el.value:"";else if(a==="remPo")w.po=el.checked;else w.note=el.value.trim().slice(0,300);
-  w.by=me();w.at=new Date().toISOString();sp.remWhy[id]=w;logChange((a==="remWhy"?"Reason recorded for taking out ":a==="remPo"?"PO told about taking out ":"Note on taking out ")+id);save();rerender();return;}
+  w.by=me();w.at=new Date().toISOString();sp.remWhy[id]=w;logChange((a==="remWhy"?"Reason recorded for taking out ":a==="remPo"?"PO told about taking out ":"Note on taking out ")+id.split("|")[0]);save();rerender();return;}
  if(a==="appr"||a==="apprNote"){sp.approvals=sp.approvals||{};const cur=sp.approvals[el.dataset.id]||{status:"",note:""};if(a==="appr"){cur.status=["approved","rejected"].includes(el.value)?el.value:"";if(cur.status!=="approved")cur.trade=null;cur.by=me();cur.at=new Date().toISOString();logChange(el.dataset.id+" marked "+APPR[cur.status].toLowerCase());}else{cur.note=el.value.trim();logChange("Approval note on "+el.dataset.id);}sp.approvals[el.dataset.id]=cur;save();rerender();}
  if(a==="map"){importDraft.map[el.dataset.k]=+el.value;if(el.dataset.k==="exportDate")importDraft.fileDate=fileDateOf(importDraft);if(el.dataset.k==="module")importDraft.moduleVal="";render();}
  if(a==="sprintVal"){importDraft.sprintVal=el.value;render();}
@@ -3404,22 +3407,23 @@ function viewCarried(){const T=activeT();if(!T)return "";const R=blockedRegister
 /* ---------- Stories taken out mid-sprint ---------- */
 /* The export can't say who took a story out, so Headroom records the decision instead: why, and whether the Product Owner was told.
    What happened next is read from later pastes: back in this sprint, moved to a later sprint, or not seen since. */
-const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
-function remWhy(sp,id){return (sp.remWhy||{})[id]||{why:"",note:"",po:false};}
+function remKey(c){return c.id+"|"+c.date;}
+function remWhy(sp,c){return (sp.remWhy||{})[remKey(c)]||{why:"",note:"",po:false};}
 /* where a removed story is now */
-function remFate(sp,c){if(liveStories(sp).some(s=>s.id===c.id))return {k:"back",txt:"back in this sprint"};
- const later=sortedSprints().find(x=>x.start>sp.start&&(x.stories||[]).some(s=>s.id===c.id&&stState(s)!=="cancel"));
- return later?{k:"moved",txt:"moved to "+later.name,sp:later}:{k:"gone",txt:"not in a sprint since"};}
+function remFate(sp,c){if((sp.changes||[]).some(x=>x!==c&&x.type==="removed"&&x.id===c.id&&x.date>c.date))return {k:"again",txt:"came back, then taken out again"};
+ if(liveStories(sp).some(s=>s.id===c.id))return {k:"back",txt:"back in this sprint"};
+ const later=sortedSprints().find(x=>x!==sp&&x.start>=sp.start&&(x.stories||[]).some(s=>s.id===c.id&&stState(s)!=="cancel"));
+ return later?{k:"moved",txt:"moved to "+later.name,sp:later}:{k:"gone",txt:"not in any sprint since"};}
 /* removals still out of the sprint with no reason recorded */
-function remUnexplained(sp){return ((sp&&sp.changes)||[]).filter(c=>c.type==="removed"&&!remWhy(sp,c.id).why&&remFate(sp,c).k!=="back");}
+function remUnexplained(sp){return ((sp&&sp.changes)||[]).filter(c=>c.type==="removed"&&!remWhy(sp,c).why&&remFate(sp,c).k!=="back");}
 function viewRemovals(sp,x){if(!x.rem.length)return "";const R=ro(),un=remUnexplained(sp).length;
  let h=`<h3>Taken out mid-sprint ${un?`<span class="chip c-warn">${un} without a reason</span>`:""}</h3><p class="muted small-t">The export doesn't say who took a story out, so record the decision here: why, and whether the Product Owner was told. If the story comes back, in this sprint or a later one, this list shows it.</p>
   <div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Out since</th><th>Now</th><th>Why</th><th>PO told</th><th>Note</th></tr></thead><tbody>`;
- x.rem.forEach(c=>{const w=remWhy(sp,c.id),f=remFate(sp,c);
+ x.rem.forEach(c=>{const w=remWhy(sp,c),f=remFate(sp,c),key=remKey(c);
   h+=`<tr><td><b>${esc(c.id)}</b> ${esc(c.title)}</td><td>${fmt(c.points)}</td><td>${niceDate(c.date)}</td><td class="small-t">${f.k==="back"?`<span class="chip c-ok" style="margin:0">Back</span> `:""}${esc(f.txt)}</td>
-   <td>${R?esc(REMWHY[w.why]||"–"):`<select aria-label="Why ${esc(c.id)} was taken out" data-act="remWhy" data-id="${esc(c.id)}"><option value="">Not recorded</option>${Object.entries(REMWHY).map(([k,l])=>`<option value="${k}" ${w.why===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`}</td>
-   <td>${R?(w.po?"Yes":"–"):`<input type="checkbox" aria-label="Product Owner told about ${esc(c.id)}" data-act="remPo" data-id="${esc(c.id)}" ${w.po?"checked":""}>`}</td>
-   <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(c.id)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
+   <td>${R?esc(REMWHY[w.why]||"–"):`<select aria-label="Why ${esc(c.id)} was taken out" data-act="remWhy" data-id="${esc(key)}"><option value="">Not recorded</option>${Object.entries(REMWHY).map(([k,l])=>`<option value="${k}" ${w.why===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`}</td>
+   <td>${R?(w.po?"Yes":"–"):`<input type="checkbox" aria-label="Product Owner told about ${esc(c.id)}" data-act="remPo" data-id="${esc(key)}" ${w.po?"checked":""}>`}</td>
+   <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(key)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
  return h+`</tbody></table></div>`;}
 </script>
 </body>

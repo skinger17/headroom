@@ -1,20 +1,21 @@
 /* ---------- Stories taken out mid-sprint ---------- */
 /* The export can't say who took a story out, so Headroom records the decision instead: why, and whether the Product Owner was told.
    What happened next is read from later pastes: back in this sprint, moved to a later sprint, or not seen since. */
-const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
-function remWhy(sp,id){return (sp.remWhy||{})[id]||{why:"",note:"",po:false};}
+function remKey(c){return c.id+"|"+c.date;}
+function remWhy(sp,c){return (sp.remWhy||{})[remKey(c)]||{why:"",note:"",po:false};}
 /* where a removed story is now */
-function remFate(sp,c){if(liveStories(sp).some(s=>s.id===c.id))return {k:"back",txt:"back in this sprint"};
- const later=sortedSprints().find(x=>x.start>sp.start&&(x.stories||[]).some(s=>s.id===c.id&&stState(s)!=="cancel"));
- return later?{k:"moved",txt:"moved to "+later.name,sp:later}:{k:"gone",txt:"not in a sprint since"};}
+function remFate(sp,c){if((sp.changes||[]).some(x=>x!==c&&x.type==="removed"&&x.id===c.id&&x.date>c.date))return {k:"again",txt:"came back, then taken out again"};
+ if(liveStories(sp).some(s=>s.id===c.id))return {k:"back",txt:"back in this sprint"};
+ const later=sortedSprints().find(x=>x!==sp&&x.start>=sp.start&&(x.stories||[]).some(s=>s.id===c.id&&stState(s)!=="cancel"));
+ return later?{k:"moved",txt:"moved to "+later.name,sp:later}:{k:"gone",txt:"not in any sprint since"};}
 /* removals still out of the sprint with no reason recorded */
-function remUnexplained(sp){return ((sp&&sp.changes)||[]).filter(c=>c.type==="removed"&&!remWhy(sp,c.id).why&&remFate(sp,c).k!=="back");}
+function remUnexplained(sp){return ((sp&&sp.changes)||[]).filter(c=>c.type==="removed"&&!remWhy(sp,c).why&&remFate(sp,c).k!=="back");}
 function viewRemovals(sp,x){if(!x.rem.length)return "";const R=ro(),un=remUnexplained(sp).length;
  let h=`<h3>Taken out mid-sprint ${un?`<span class="chip c-warn">${un} without a reason</span>`:""}</h3><p class="muted small-t">The export doesn't say who took a story out, so record the decision here: why, and whether the Product Owner was told. If the story comes back, in this sprint or a later one, this list shows it.</p>
   <div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Out since</th><th>Now</th><th>Why</th><th>PO told</th><th>Note</th></tr></thead><tbody>`;
- x.rem.forEach(c=>{const w=remWhy(sp,c.id),f=remFate(sp,c);
+ x.rem.forEach(c=>{const w=remWhy(sp,c),f=remFate(sp,c),key=remKey(c);
   h+=`<tr><td><b>${esc(c.id)}</b> ${esc(c.title)}</td><td>${fmt(c.points)}</td><td>${niceDate(c.date)}</td><td class="small-t">${f.k==="back"?`<span class="chip c-ok" style="margin:0">Back</span> `:""}${esc(f.txt)}</td>
-   <td>${R?esc(REMWHY[w.why]||"–"):`<select aria-label="Why ${esc(c.id)} was taken out" data-act="remWhy" data-id="${esc(c.id)}"><option value="">Not recorded</option>${Object.entries(REMWHY).map(([k,l])=>`<option value="${k}" ${w.why===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`}</td>
-   <td>${R?(w.po?"Yes":"–"):`<input type="checkbox" aria-label="Product Owner told about ${esc(c.id)}" data-act="remPo" data-id="${esc(c.id)}" ${w.po?"checked":""}>`}</td>
-   <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(c.id)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
+   <td>${R?esc(REMWHY[w.why]||"–"):`<select aria-label="Why ${esc(c.id)} was taken out" data-act="remWhy" data-id="${esc(key)}"><option value="">Not recorded</option>${Object.entries(REMWHY).map(([k,l])=>`<option value="${k}" ${w.why===k?"selected":""}>${esc(l)}</option>`).join("")}</select>`}</td>
+   <td>${R?(w.po?"Yes":"–"):`<input type="checkbox" aria-label="Product Owner told about ${esc(c.id)}" data-act="remPo" data-id="${esc(key)}" ${w.po?"checked":""}>`}</td>
+   <td>${R?esc(w.note||""):`<input aria-label="Note on taking out ${esc(c.id)}" data-act="remNote" data-id="${esc(key)}" value="${esc(w.note||"")}" placeholder="Agreed with whom" style="width:160px">`}${w.by?`<div class="muted small-t">${esc(w.by)}</div>`:""}</td></tr>`;});
  return h+`</tbody></table></div>`;}
