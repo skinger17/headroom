@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.13.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.13.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 263 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.14.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.14.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 286 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,3 +158,17 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Leave planner, calendars, Excel, pilot feedback and a security review (2.14.0)
+
+- **Planned leave** is stored on the person, with no reason field, and counts only when the sprint has no mark for that day. It's shared across a person's linked copies in this file's teams; groups are capped at 12 and indexed by day. Trimming old sprints counts it once, then drops the dates.
+- **Holiday calendars:** each person can follow their own list. Every capacity count uses that person's own working days.
+- **Excel export** is a real .xlsx built in the page: a stored zip with escaped inline strings, so it can't carry formulas, links or macros. With names hidden it has no names, and no row describes fewer than three people.
+- **Developer load:** a story in test counts a set share (default 15%) against its developer, and the testers carry the rest. Free time is flagged to the Scrum Master and the Product Owner.
+- **Stale** is now measured as working days in the same state within the sprint, not from the export's Updated date.
+- **POD map:** an inline SVG. It shows a name only when every team the person sits in allows names.
+- **Reviews:** three independent reviews ran on this release.
+  - First, the backlog features: one high, six medium and five low findings.
+  - Second, the pilot changes: one critical, four high, three medium and four low.
+  - Third, an adversarial security review: no back doors, no injection, two medium findings (a way to skip the retention clean-up, and a page freeze caused by a crafted file) and four low.
+  - All were fixed with tests, except two kept by decision. With names hidden, POD help still shows as counts so managers can see who to thank. CI still installs Playwright by version only, with no hash pin.

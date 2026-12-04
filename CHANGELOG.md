@@ -4,6 +4,17 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.14.0
+
+- Planned leave: under Team and leave, enter someone's days off as soon as you know them, even for a sprint that doesn't exist yet. They count in whichever sprint they fall in. A mark in the sprint calendar overrides them, and no reason is recorded.
+- Holiday calendars for other locations: add one in Settings for people who follow different holidays, such as a vendor's office in another state, and pick it for them under Team and leave. Their capacity uses their own holidays.
+- Download Excel, on the Dashboard and Leadership, saves a spreadsheet of the sprint and of every team. It follows your privacy setting: with names hidden, it has no names and no row describes fewer than three people.
+- When a developer's story moves to testing, only 15% of it still counts against them, for fixes that come back. If that frees a working day or more, What needs you today and the Product Owner tab say so. You can change the share in Settings.
+- Stale now means a story has been in the same state for 3 or more working days of this sprint. Before, the count ran from the last edit in your export, so a story pulled in from an old backlog could show as stale for months.
+- Leadership → PODs opens with a map: one box per POD and arrows for the time each gives another POD, solid when it was planned and dashed when it wasn't.
+- A quieter look: no coloured bars on tiles, team cards or the header. Status shows as a small dot.
+- Security review fixes: trimming old sprints now always removes day-level leave, a badly formed shared file can no longer freeze the page, and a watched file can no longer change your team's capacity.
+
 ## 2.13.0
 
 - Optional passphrase lock under Settings → Your data. In Chrome and Edge, other pages opened from files on your computer can read what Headroom keeps in the browser. With the lock on, that data is encrypted, and Headroom asks for the passphrase each time it opens. Close other Headroom tabs before you turn it on. If you forget the passphrase, the data in this browser can't be recovered, so keep a backup or a shared file.
