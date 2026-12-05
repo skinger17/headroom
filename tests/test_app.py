@@ -922,7 +922,7 @@ async def main():
         check("with the lock off, no passphrase is asked and the data is there", await until(L1, "STORE.ready&&S.teams[0].name==='Payments Locked'", 10) and await L1.locator("#lockPass").count() == 0)
         await L1.click("nav >> text=Settings"); await L1.fill("#lockNew", "maple river lantern"); await L1.fill("#lockNew2", "maple river lantern"); await L1.click("[data-act=lockOn]")
         await until(L1, "lockOn()&&!!LOCK.key", 20)
-        await L1.evaluate("""(async()=>{const [box]=await lockRaw('data');const c=new Uint8Array(box.ct);c[5]^=255;box.ct=c.buffer;await kvTx('readwrite',s=>s.put(box,'data.s'));})()""")
+        await L1.evaluate("""(async()=>{let box;for(let i=0;i<100&&!box;i++){[box]=await lockRaw('data');if(!box)await new Promise(r=>setTimeout(r,100));}const c=new Uint8Array(box.ct);c[5]^=255;box.ct=c.buffer;await kvTx('readwrite',s=>s.put(box,'data.s'));})()""")
         await L1.reload(); await L1.fill("#lockPass", "maple river lantern"); await L1.click("[data-act=unlock]")
         check("a damaged sealed copy is reported, not shown as empty", await until(L1, "!!document.querySelector('[data-act=storeFresh]')", 20))
         await L1.click("[data-act=storeFresh]"); await until(L1, "!!document.querySelector('#lockPass')", 10)
