@@ -81,7 +81,7 @@ It doesn't hold passwords, contact details, health information or analytics.
   - On Mac or Linux: `shasum -a 256 Headroom.html`
 - **Build provenance:** from 2.13.0, each release's Headroom.html gets a signed GitHub attestation. A workflow rebuilds the file from the source at the release tag, checks it matches the download byte for byte, and signs it. To check a download: `gh attestation verify Headroom.html --repo skinger17/headroom`.
 - **Pinned build tools:** the GitHub Actions the checks use are pinned to exact commits, so a changed upstream tag can't change what runs.
-- **Tests:** an automated suite of more than 250 browser tests runs on every change and before each release. It includes checks that injected markup in names and settings is not executed, and that no team member's name can be read from browser storage while the lock is on.
+- **Tests:** an automated suite of more than 380 browser tests runs on every change and before each release. It includes checks that injected markup in names and settings is not executed, and that no team member's name can be read from browser storage while the lock is on.
 - **Code review:** each medium or large change gets an independent review. The findings are recorded in [code-review.md](code-review.md).
 
 ## Limits to know

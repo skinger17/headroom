@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 tests/deep/out/
+
+# release download checksum, attached to each GitHub release
+SHA256SUMS.txt
