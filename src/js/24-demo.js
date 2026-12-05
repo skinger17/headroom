@@ -31,6 +31,10 @@ function demoTeam(names,v,goal,P,po){
   const a=open(s22).slice(-2),c=open(s23).slice(-1);a.concat(c).forEach(x=>{x.blocked=true;x.state="Blocked";});
   const w=workingDays(s24),cp=(x,st,bl)=>Object.assign({},x,{state:st,blocked:bl,closed:"",doneSeen:null,firstSeen:s24.start,updated:w[0]});
   [[a[0],"Work in progress",false],[c[0],"Blocked",true]].forEach(([x,st,bl])=>{if(!x)return;s24.stories.push(cp(x,st,bl));s24.committed.push(x.id);});}
+ /* Payments: a backlog snapshot, some items ready and some not */
+ if(v===0){const d=k=>addDays(today(),-k),B=[["PAY2001","Saved cards: let customers remove a card",5,1,1,d(3)],["PAY2002","Refund status in the customer portal",3,1,1,d(6)],["PAY2003","Retry failed card payments overnight",8,1,1,d(2)],["PAY2004","Apple Pay at checkout",13,1,1,d(9)],["PAY2005","Show card expiry warnings",3,0,1,d(12)],["PAY2006","Partial refunds for split orders",0,1,1,d(20)],["PAY2007","Invoice PDF redesign",5,1,1,d(140)],["PAY2008","Currency rounding fix for JPY",2,1,1,d(1)],["PAY2009","3-D Secure on saved cards",21,1,1,d(4)],["PAY2010","Payment links by SMS",5,1,0,d(15)],["PAY2011","Chargeback evidence upload",8,1,1,d(7)],["PAY2012","Settlement report export",5,1,1,d(30)]];
+  activeT().backlog={at:new Date().toISOString(),cols:{ac:true,desc:true,dep:false,updated:true,rank:true},more:0,items:B.map(([id,title,pts,ac,desc,up],i)=>({id,title,points:pts,unpointed:!pts,state:"Ready",blocked:i===10,updated:up,epic:i<5?"Checkout":"Payments ops",ac:!!ac,desc:!!desc,dep:null,rank:i+1}))};
+  activeT().backlogLog=[{at:new Date(Date.now()-14*864e5).toISOString(),n:12,ready:3,pts:13},{at:new Date(Date.now()-7*864e5).toISOString(),n:12,ready:4,pts:18},{at:new Date().toISOString(),n:12,ready:6,pts:36}];}
  S.current=S.sprints[3].id;}
 /* replaces the data with three made-up teams */
 function demo(){if(S.teams.length&&!confirm("Replace your current data with sample data? Download a backup first if you want to keep it."))return;

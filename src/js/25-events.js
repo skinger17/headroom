@@ -215,6 +215,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
   try{if(navigator.clipboard&&window.ClipboardItem){navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([card.innerHTML],{type:"text/html"}),"text/plain":new Blob([txt?txt.value:card.innerText],{type:"text/plain"})})]).then(done,viaSelect);}else viaSelect();}catch(e){viaSelect();}break;}
  case "emailCopySubj":{const s=$("#emSubj");if(!s)return;const t=s.textContent,done=()=>{msg={ok:"Subject copied."};render();},viaSelect=()=>{const r=document.createRange();r.selectNodeContents(s);const g=getSelection();g.removeAllRanges();g.addRange(r);let ok=false;try{ok=document.execCommand("copy");}catch(e){}g.removeAllRanges();if(ok)done();else{msg={err:"Your browser blocked copying. Select the subject and press Ctrl+C."};render();}};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,viaSelect);else viaSelect();break;}
+ case "blRead":{const T=activeT(),ta=$("#blPaste");if(!T||!ta)return;const r=blRead(ta.value);if(r.err){msg={err:r.err};render();break;}
+  T.backlog={at:new Date().toISOString(),items:r.items,cols:r.cols,more:r.more};MEMO=new WeakMap();const C=blCheck(T);T.backlogLog=(T.backlogLog||[]).concat([{at:T.backlog.at,n:C.live.length,ready:C.ready.length,pts:sum(C.ready,x=>x.it.points)}]).slice(-24);
+  logChange("Backlog readiness checked: "+C.ready.length+" of "+C.live.length+" ready");save();msg={ok:`Checked ${C.live.length} backlog item${C.live.length===1?"":"s"}: ${C.ready.length} ready to plan.`};sub.dash="backlog";render();break;}
+ case "blClear":{const T=activeT();if(!T||!T.backlog)return;T.backlog=null;logChange("Cleared the backlog snapshot");save();msg={ok:"Backlog snapshot cleared. Readiness over time is kept."};render();break;}
+ case "blMore":BLSHOW=1e4;render();break;
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}

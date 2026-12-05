@@ -1159,6 +1159,33 @@ async def main():
         check("view-only users can copy the email", await E.evaluate("RO_SAFE.has('emailCopy')&&RO_SAFE.has('emailKind')"))
         await E.close()
 
+        # backlog readiness
+        G = await page(b, errors); await G.click("[data-act=setupDemo]")
+        await G.evaluate("S.active=S.teams.find(t=>t.name==='Payments').id;tab='dash';sub.dash='backlog';render()")
+        check("the demo backlog shows ready and not-ready items with reasons", await G.evaluate("(()=>{const t=document.body.innerText;return t.includes('Ready to plan')&&t.includes('No acceptance criteria')&&t.includes('Not estimated')&&t.includes('Bigger than anyone')})()"))
+        inS = await G.evaluate("sprint().stories[0].id")
+        paste = "ID\tWork Item Type\tTitle\tStory Points\tState\tBacklog Priority\tAcceptance Criteria\tDescription\tDepends on\tChanged Date\n" + \
+          "B-3\tUser Story\tThird by rank\t3\tNew\t30\t<p>Given a card</p>\tSome text\t\t" + "2026-11-30" + "\n" + \
+          "B-1\tUser Story\tFirst by rank\t\tNew\t10\tGiven x\tDesc\t\t2026-11-30\n" + \
+          "B-2\tUser Story\tSecond by rank\t2\tNew\t20\t\tDesc\tB-9\t2026-11-30\n" + \
+          inS + "\tUser Story\tAlready planned\t2\tNew\t5\tx\ty\t\t2026-11-30"
+        await G.fill("#blPaste", paste); await G.click("[data-act=blRead]")
+        order = await G.evaluate("activeT().backlog.items.map(i=>i.id).join(',')")
+        check("backlog items follow the export's rank column", order == inS + ",B-1,B-2,B-3", order)
+        reasons = await G.evaluate("(()=>{const C=blCheck();const r=id=>C.rows.find(x=>x.it.id===id);return [r('B-1').R.map(x=>x[1]).join('+'),r('B-2').R.map(x=>x[1]).join('+'),r('B-3').ready,!!r('"+inS+"').skip]})()")
+        check("readiness checks: estimate, acceptance criteria, dependency, and items already in a sprint", reasons == ["est","ac+dep",True,True], str(reasons))
+        check("only whether acceptance criteria exist is kept, never their text", await G.evaluate("!JSON.stringify(activeT().backlog).includes('Given')&&activeT().backlog.items.find(i=>i.id==='B-3').ac===true"))
+        check("each paste adds to readiness over time", await G.evaluate("activeT().backlogLog.length>=4&&activeT().backlogLog.slice(-1)[0].ready===1"))
+        check("the backlog survives a save and reload of the data, cleaned", await G.evaluate("(()=>{const d=JSON.parse(JSON.stringify(S));d.teams.find(t=>t.id===S.active).backlog.items[0].title='x'.repeat(500);const w=wrap(d);const T=w.teams.find(t=>t.id===S.active);return T.backlog.items.length===4&&T.backlog.items[0].title.length<=200})()"))
+        await G.evaluate("sub.dash='plan';render()")
+        check("Plan next sprint links to backlog readiness", await G.evaluate("!!document.querySelector('[data-act=sub][data-k=backlog]')||document.body.innerText.includes('Create the next sprint')"))
+        await G.evaluate("sub.dash='backlog';render()")
+        await G.fill("#blPaste", "nothing useful"); await G.click("[data-act=blRead]")
+        check("a paste with no table is refused with a reason", await G.evaluate("(document.querySelector('.toast.err')||{innerText:''}).innerText.length>10&&activeT().backlog.items.length===4"))
+        await G.click("[data-act=blClear]")
+        check("the backlog snapshot can be cleared, keeping the history", await G.evaluate("!activeT().backlog&&activeT().backlogLog.length>=4"))
+        await G.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]

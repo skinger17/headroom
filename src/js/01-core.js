@@ -114,6 +114,11 @@ const FIELDS = [["id","Story ID",true],["title","Title",false],["assignee","Assi
 let S, tab = "dash", brush = "P", importDraft = null, msg = null;
 const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
 /* why a story left a sprint mid-way */
+/* backlog readiness (29-backlog.js); here so storage can use them at boot */
+const BL_STALE=60,BL_MAX=300;
+let BLDRAFT=null;
+const BLCOLS={ac:/^(acceptance criteria|acceptance_criteria|ac|acceptance)$/,desc:/^(description|details|story description)$/,dep:/^(depends on|dependency|dependencies|predecessor|predecessors|blocked by|linked issues?)$/,rank:/^(backlog priority|stack rank|rank|product rank|backlog rank|order|position)$/};
+let BLSHOW=40;
 const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
 const PALETTES = {
  brand:{name:"Brand default",primary:"#6367FF",soft:"#FFDBFD",alert:"#810B38",good:"#005461",secondary:"#5A9CB5"},

@@ -46,7 +46,7 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
  const from=next===sp?sortedSprints().filter(x=>x.end<next.start&&x.start<=today()).pop():sp;const carry=from?liveStories(from).filter(s=>stState(s)==="open"):[];const carryPts=sum(carry,s=>s.points);
  const planned=sum(liveStories(next),s=>s.points),hols=sprintDays(next).filter(d=>d.holiday);
  const openActs=(activeT().actions||[]).filter(a=>a.status!=="done");
- let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>
+ let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>${(()=>{const C=blCheck();return `<p class="small-t" style="margin:-4px 0 10px">${C?`Backlog: <b>${C.ready.length}</b> ready to plan (${fmt(sum(C.ready,r=>r.it.points))} pts), ${C.live.length-C.ready.length} not ready yet, as of ${esc(niceDate(iso(new Date(C.at))))}.`:"No backlog checked yet."} <button class="small noprint" data-act="sub" data-g="dash" data-k="backlog">Backlog readiness →</button></p>`;})()}
   <div class="grid metrics" style="margin-bottom:8px">
   <div class="metric"><div class="l">Capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capH)} focus hours, leave marked so far</div></div>
   <div class="metric"><div class="l">Recommended commit</div><div class="v">${fmt(rec)} pts</div><div class="s">${safe!=null?"capacity × "+pctTxt(ratio)+" recent say/do":v?"average velocity":"80% of capacity until there's history"}${v&&safe!=null&&hi<safe?", capped at the forecast high":""}</div></div>
