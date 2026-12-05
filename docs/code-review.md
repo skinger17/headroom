@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.17.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.17.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 352 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.18.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.18.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 366 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,14 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Stakeholder email (2.18.0)
+
+An independent review of the stakeholder email found one high issue and five medium ones, all fixed with tests:
+
+- **A name in the sprint goal reached the email.** The goal went onto the card as written, and the existing name filter only ran when names were hidden for leaders. The email now always replaces team members' names in the goal, team and sprint names, in any letter case. Names that are also ordinary words are left so sentences stay readable, and the screen says so. Tests: "a name in the sprint goal never reaches the email", "lower-case and capital names are scrubbed too".
+- **Other fixes:** an older sprint's start card no longer counts today's blocked list; Start or End is remembered per sprint; an empty sprint says there's nothing to share instead of showing green; copying the subject has a fallback; the app's table borders no longer reach the card; print shows only the card.
+- **Pasting:** the card is built from tables with inline styles. The legend uses coloured characters and the shaded parts are table cells, so the layout holds in Outlook as well as Gmail.
 
 ## Stories taken out mid-sprint (2.17.0)
 

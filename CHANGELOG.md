@@ -4,6 +4,14 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.18.0
+
+- Stakeholder email, under Dashboard → Stakeholder email: a short card for the start and the end of each sprint, built from what you've pasted. Take a screenshot, or copy it and paste it into an email: it keeps its layout in Outlook and Gmail.
+- The start card shows the goal, what's committed against capacity and the safe commit, spillover carried in from the last sprint, leave, and what to watch, with a bar of carried-in work, new work and anything over capacity.
+- The end card shows the goal result, what got done against the commitment, what spills into the next sprint, stories added and taken out, and blockers.
+- It never shows story titles, and team members' names become [name], whatever the privacy setting. A name that is also an ordinary word, like Mark, stays as written, so read the goal before you send.
+- Today reminds you on the first two days and the last day of the sprint.
+
 ## 2.17.0
 
 - Stories taken out mid-sprint: under Product Owner and scope, record why each one left and whether the Product Owner was told. The export can't say who took a story out, so Headroom records the decision, not a name.

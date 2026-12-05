@@ -46,6 +46,19 @@ async def main():
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
         b = await p.chromium.launch(**kw); errors = []
+        # Headroom's views depend on today's date. On a Saturday or Sunday some controls (like "Not available today")
+        # don't show, so the browser clock starts at the previous Friday at 10:00 and runs from there.
+        import datetime as _dt
+        _now = _dt.datetime.now()
+        if _now.weekday() >= 5:
+            _fri = (_now - _dt.timedelta(days=_now.weekday() - 4)).replace(hour=10, minute=0, second=0, microsecond=0)
+            _ctx0, _fix = b.new_context, _fri.timestamp()
+            async def _new_context(*a, **k):
+                c = await _ctx0(*a, **k); await c.clock.install(time=_fix); await c.clock.resume(); return c
+            async def _new_page(*a, **k):
+                c = await _new_context(*a, **k); return await c.new_page()
+            b.new_context = _new_context; b.new_page = _new_page
+            print("Weekend run: browser clock starts at", _fri.isoformat())
         pg = await page(b, errors)
         check("first open asks where data lives", await until(pg, "!!document.querySelector('[data-act=setupLocal]')"))
         await pg.click("[data-act=setupJoin]")
