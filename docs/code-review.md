@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.18.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.18.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 366 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.19.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.19.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,16 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Backlog readiness (2.19.0)
+
+An independent review of backlog readiness found one high issue and several medium ones, all fixed with tests:
+
+- **Two different commit numbers.** With no say/do history, the backlog line used the full capacity while Plan next sprint recommended less, so the backlog could look ready when Plan disagreed. Both now use one shared rule for the recommended commit. Test: "the commit line matches Plan next sprint's recommended commit".
+- **Empty rich-text cells counted as filled.** ADO exports acceptance criteria as HTML, and an empty field arrives as `<div><br></div>`. Tags and non-breaking spaces are now removed before the check. Test: "an empty rich-text cell is not acceptance criteria".
+- **The boot-order trap again.** The backlog size limit was defined in a file that loads after saved data is read, so a reload without the browser database opened empty, the same failure as 2.17.0. The existing reload test caught it before the review; the constants now live in the first file.
+- **Other fixes:** duplicate IDs keep the higher-ranked row and match in any letter case; points are capped the same way on paste and on reload; a refused paste stays in the box; a header-only paste gets its own message; cancelled stories no longer count as already planned; "untouched for 60 days" counts calendar days; the commit line never sits above the first row; Show all works in view-only, and the Today reminder doesn't appear there.
+- **Privacy:** only yes/no flags are kept for acceptance criteria, description and dependencies. Test: "only whether acceptance criteria exist is kept, never their text".
 
 ## Stakeholder email (2.18.0)
 

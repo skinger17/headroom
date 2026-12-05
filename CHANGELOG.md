@@ -4,6 +4,14 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.19.0
+
+- Backlog readiness, under Dashboard → Sprint end: paste the top of your product backlog before planning and see which items are ready and why the others aren't.
+- An item isn't ready when it has no estimate, is bigger than any one person's sprint, has no acceptance criteria or description, is blocked or still a draft, has a dependency, was blocked at the end of an earlier sprint, or hasn't been touched for 60 days. A check runs only if your export has the column for it, and the page says which checks are off.
+- A line in the backlog shows where the ready items at the top fill the recommended commit, the same number Plan next sprint uses, and how many points short you are.
+- Each paste adds to Readiness over time, so you can see whether refinement is keeping up. Plan next sprint shows a one-line summary, and Today reminds you in the last three working days of a sprint if the backlog hasn't been checked that week.
+- Headroom keeps only whether acceptance criteria and descriptions are filled in, never their text. Nothing changes in your Scrum tool.
+
 ## 2.18.0
 
 - Stakeholder email, under Dashboard → Stakeholder email: a short card for the start and the end of each sprint, built from what you've pasted. Take a screenshot, or copy it and paste it into an email: it keeps its layout in Outlook and Gmail.
