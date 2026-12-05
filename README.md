@@ -35,13 +35,17 @@ Most sprint plans go wrong in small, human ways: leave nobody entered, a story s
 
 ## See it
 
-<table>
-<tr>
-<td width="33%" valign="top"><b>What needs you today</b><br>Action first, then the checks that came back fine.<br><br><img src="docs/media/today.gif" alt="The Dashboard's Today view and its grouped tabs"></td>
-<td width="33%" valign="top"><b>Blocked stories, sprint to sprint</b><br>Still on the list after they leave the sprint, until an export shows them moving.<br><br><img src="docs/media/blocked.gif" alt="The list of stories blocked at the end of earlier sprints"></td>
-<td width="33%" valign="top"><b>Stakeholder email</b><br>A start and an end card to screenshot or paste into Outlook or Gmail.<br><br><img src="docs/media/email.gif" alt="The sprint start and sprint end email cards"></td>
-</tr>
-</table>
+**What needs you today.** Action first, then the checks that came back fine.
+
+<img src="docs/media/today.gif" alt="The Dashboard's Today view and its grouped tabs" width="820">
+
+**Blocked stories, sprint to sprint.** They stay on the list after they leave the sprint, until an export shows them moving.
+
+<img src="docs/media/blocked.gif" alt="The list of stories blocked at the end of earlier sprints" width="820">
+
+**Stakeholder email.** A start and an end card to screenshot or paste into Outlook or Gmail. No story titles, and names are replaced.
+
+<img src="docs/media/email.gif" alt="The sprint start and sprint end email cards" width="820">
 
 ## Quick start
 

@@ -5,3 +5,7 @@
 # Built files: GitHub folds their diffs and leaves them out of language stats. Edit src/ instead.
 Headroom.html linguist-generated=true
 CHANGELOG.md linguist-generated=true
+
+# keep the language bar about the app, not its test and build scripts
+tests/** linguist-detectable=false
+tools/** linguist-detectable=false
