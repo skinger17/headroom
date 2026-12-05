@@ -15,6 +15,20 @@ Your data stays in your browser on your computer. Headroom makes no network call
 - **In your browser, with sample data:** [skinger17.github.io/headroom](https://skinger17.github.io/headroom/Headroom.html), then choose "Look around first". Nothing you enter leaves your browser.
 - **Download:** `Headroom.html` from the [latest release](https://github.com/skinger17/headroom/releases/latest). One file, no install.
 
+## See it
+
+**What needs you today.** The Dashboard groups its views by when you need them, and lists what needs action before the checks that came back fine.
+
+![The Dashboard's Today view and its grouped tabs](docs/media/today.gif)
+
+**Blocked stories from earlier sprints.** A story still blocked when its sprint ended stays on a list, even after it leaves the next sprint, until a later export shows it moving.
+
+![The list of stories blocked at the end of earlier sprints](docs/media/blocked.gif)
+
+**Stakeholder email.** A start and an end card to screenshot or paste into an email. Story titles never appear, and team members' names are replaced.
+
+![The sprint start and sprint end email cards](docs/media/email.gif)
+
 ## Quick start
 
 1. Open `Headroom.html` in Chrome or Edge and choose where your data lives: just this computer, or a shared file in OneDrive or SharePoint.
@@ -63,6 +77,8 @@ Headroom sits on top of the tool you already use. You paste its export, and Head
 - **Daily stand-up:** a 15-minute timer, one tap per story, blockers raised on the spot.
 - **Dashboard:** today's checklist, capacity against allocation, scope changes and approvals, burndown, blockers, retro with suggested actions, and planning.
 - **Product Owner view:** goal health, decisions waiting, progress by epic, stories at risk.
+- **Sprint guardrails:** a story added mid-sprint needs a Product Owner decision and a trade-off, a story taken out needs a reason, and blocked stories are tracked from sprint to sprint.
+- **Stakeholder email:** a short card for the start and the end of each sprint, ready to paste into an email.
 - **My sprint:** each person's stories, load and availability.
 - **Leadership:** every team on one page, trends, dependencies, epics, companies and a report to email.
 - **Features you switch on:** testers, unplanned work, several teams, dependencies, companies and epics.
