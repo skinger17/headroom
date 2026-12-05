@@ -1186,6 +1186,20 @@ async def main():
         check("the backlog snapshot can be cleared, keeping the history", await G.evaluate("!activeT().backlog&&activeT().backlogLog.length>=4"))
         await G.close()
 
+        # review fixes for backlog readiness
+        G = await page(b, errors); await G.click("[data-act=setupDemo]")
+        await G.evaluate("S.active=S.teams.find(t=>t.name==='Payments').id;tab='dash';sub.dash='backlog';render()")
+        r = await G.evaluate("""(()=>{const r=blRead('ID\\tTitle\\tStory Points\\tBacklog Priority\\tAcceptance Criteria\\nX-1\\tA\\t3\\t5\\t<div><br></div>\\nx-1\\tB\\t2\\t1\\tGiven\\nX-2\\tC\\t99999\\t9\\t&nbsp;');return [r.items.length,r.items[0].title,r.items[0].ac,r.items[1].ac,r.items[1].points]})()""")
+        check("an empty rich-text cell is not acceptance criteria; duplicates keep the higher-ranked row; points are capped", r == [2,"B",True,False,1000], str(r))
+        check("a header-only paste says the items are missing", await G.evaluate("/Only a header row/.test(blRead('ID\\tTitle\\tStory Points').err)"))
+        await G.fill("#blPaste", "Title\tPoints\nNo id here\t3"); await G.click("[data-act=blRead]")
+        check("a refused paste stays in the box to fix", await G.evaluate("document.querySelector('#blPaste').value.includes('No id here')"))
+        check("the commit line matches Plan next sprint's recommended commit", await G.evaluate("(()=>{const C=blCheck();return C&&Math.abs(C.safe-planRec(C.sp).rec)<0.01})()"))
+        check("untouched is counted in calendar days", await G.evaluate("(()=>{const T=activeT();T.backlog.items[0].updated=addDays(today(),-59);MEMO=new WeakMap();const a=blCheck().rows[0].R.some(x=>x[1]==='stale');T.backlog.items[0].updated=addDays(today(),-61);MEMO=new WeakMap();return !a&&blCheck().rows[0].R.some(x=>x[1]==='stale')})()"))
+        check("no commit line above the first row", await G.evaluate("(()=>{const T=activeT();T.backlog.items[0].points=900;MEMO=new WeakMap();const C=blCheck();return C.line!==0})()"))
+        check("Show all works in view-only", await G.evaluate("RO_SAFE.has('blMore')&&!RO_SAFE.has('blRead')&&!RO_SAFE.has('blClear')"))
+        await G.close()
+
         check("no page errors overall", not errors, "; ".join(errors))
         await b.close()
     failed = [n for n, ok in RESULTS if not ok]
