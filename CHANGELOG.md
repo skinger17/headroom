@@ -4,6 +4,14 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.4
+
+- All teams, combined: pick it first in the team picker and the Dashboard adds up every team's current sprint. You see capacity, committed, done and open points, say/do, blocked stories, a burndown for teams on the same sprint days, a row per team, PODs of the same name added up, and what needs attention anywhere.
+- People can be in more than one POD. Tick who's in each POD on Team and leave, or tick a person's PODs in the people table. Their capacity is shared evenly, and their stories count in the first POD you put them in unless the export's Team or module column names another.
+- Fixed: after splitting an export or moving a person to a team made mid-sprint, stories added mid-sprint counted as committed in the new team, and the old team logged them as taken out. A story keeps its status and the day it first appeared when it moves team.
+- Fixed: a team made mid-sprint showed the days pasted before it existed as missed.
+- Data imported with 2.20.0 to 2.20.3: open each team's Dashboard and use Correct the counts where it appears. It only changes stories that clearly moved between teams.
+
 ## 2.20.3
 
 - Teams that already exist line up with the current sprint. A team with no sprint running while another team is in one gets Use the same sprints here on its dashboard, and Leadership lists every team out of step and lines them up in one click. Teams that run their own sprint on other dates are left alone.

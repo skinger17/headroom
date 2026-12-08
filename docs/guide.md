@@ -83,6 +83,10 @@ Set up each team and its people under Team and leave first. Then paste the whole
 
 If your export writes Assigned to as Name (ID), Headroom shows the name in Opened by too, and saves the ID as that person's other name.
 
+### All teams, combined
+
+Pick All teams (combined) at the top of the team picker. The Dashboard then adds up every team's current sprint: capacity from teams with capacity planning on, committed, done and open points, say/do weighted by points, blocked stories, a burndown for teams on the same sprint days, a row per team, PODs with the same name added up, and what needs attention in any team. Pages for one team ask you to pick one.
+
 ### Teams on the same sprints
 
 A new team gets the running and upcoming sprints of the team you were on. A team with no sprints is offered another team's on its dashboard, and New sprint can create the sprint in all your teams at once (a team that already has a sprint on those dates is skipped). Each team keeps its own stories, leave and commitment.
@@ -93,7 +97,7 @@ When you move someone to another team under Team and leave, their unfinished sto
 
 ### PODs inside a team
 
-Team and leave → PODs in <team> splits a team into PODs, such as ITSM and ITOM. Pick each person's POD in the people table. A story counts for a POD when the export's Team or module column names the POD, otherwise through the POD of the person it's assigned to. Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left and blocked stories, and each team card on Leadership has a line per POD. Removing a POD keeps its people in the team. Leadership → People across teams shows who gives time to more than one team, and its map lists each team's PODs with their people.
+Team and leave → PODs in <team> splits a team into PODs, such as ITSM and ITOM. Tick who's in each POD there, or tick a person's PODs in the people table. Someone can be in more than one POD: their capacity is shared evenly, and their stories count in the first POD you put them in unless the export's Team or module column names another. A story counts for a POD when the export's Team or module column names the POD, otherwise through the POD of the person it's assigned to. Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left and blocked stories, and each team card on Leadership has a line per POD. Removing a POD keeps its people in the team. Leadership → People across teams shows who gives time to more than one team, and its map lists each team's PODs with their people.
 
 ### Capacity planning on or off
 

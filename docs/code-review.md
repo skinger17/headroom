@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.20.3. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.20.3 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.20.4. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.20.4 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,15 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## All teams combined, people in several PODs, mid-sprint counts across teams (2.20.4)
+
+Two independent reviews (14 and 11 findings) were fixed with tests in `tests/deep/combined.py` and `tests/deep/midsprint.py`:
+
+- **Mid-sprint counts after a split or a move (reported by a user).** A team made mid-sprint set its commitment from everything its first paste received, so stories added mid-sprint in the old team counted as committed there, and the old team logged them as taken out. A story a split sends to another team now keeps its commitment and first-seen day; the team it left records a move. Only clear move records are used, so a story a team committed or removed on its own, with a reason, is never rewritten. Test: Sameer's two flows, a person moved or a team built by hand.
+- **Paste days.** A team made mid-sprint counts the program's earlier paste days, but only for days before its own first paste.
+- **Combined view.** With All teams chosen, a watched team's settings no longer leak into the totals, Settings and the wizard ask for a team, opening a team leaves the combined view, burndowns group teams by their actual working days, and done against time only uses running sprints.
+- **PODs.** Removing a POD now clears it from its people; an older copy that only changes the main POD is respected; a person can be in up to 10 PODs; tick boxes name both person and POD for screen readers.
 
 ## Line-up, team map and negative tests (2.20.3)
 
