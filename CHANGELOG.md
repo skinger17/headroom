@@ -4,6 +4,13 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.2
+
+- PODs inside a team. Under Team and leave, split a team into PODs, such as ITSM and ITOM, and pick each person's POD in the people table. Removing a POD keeps its people in the team.
+- A story counts for a POD when your export's Team or module column names the POD, otherwise through the POD of the person it's assigned to.
+- Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left, and blocked stories. Each team card on Leadership has a line per POD.
+- Leadership's PODs tab, where each team counted as a POD, is now called People across teams.
+
 ## 2.20.1
 
 - Teams share one sprint calendar. A new team gets the running and upcoming sprints of the team you were on, so it no longer asks you to create a sprint the program already has. A team with no sprints is offered another team's, and New sprint can create the sprint in all your teams at once.

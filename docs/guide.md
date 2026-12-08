@@ -89,6 +89,10 @@ A new team gets the running and upcoming sprints of the team you were on. A team
 
 When you move someone to another team under Team and leave, their unfinished stories in the current sprint move with them, together with their commitment. Done stories stay with the team that delivered them. A later paste of either team's export keeps the move.
 
+### PODs inside a team
+
+Team and leave → PODs in <team> splits a team into PODs, such as ITSM and ITOM. Pick each person's POD in the people table. A story counts for a POD when the export's Team or module column names the POD, otherwise through the POD of the person it's assigned to. Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left and blocked stories, and each team card on Leadership has a line per POD. Removing a POD keeps its people in the team. Leadership → People across teams shows who gives time to more than one team.
+
 ### Capacity planning on or off
 
 Team and leave → Capacity planning. Turn it off for a team whose people and leave someone else manages, such as another company's team. Its stories, velocity, say/do, scope and blockers still count. Headroom stops asking about leave, drops the load and over-capacity warnings, and leaves the team out of Leadership's capacity figures. Plan next sprint recommends from velocity.
