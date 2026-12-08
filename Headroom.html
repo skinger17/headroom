@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nbu2HpSeKCyaX/nVz9+NGUkJ2wYFoKWVFZ8xgrJPpxI='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+cfe5fk8CjaV4fkCP5aBeBvyd3LwfOKYRQ/ZEGq1BJ8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -642,7 +642,7 @@ const MAXFILE=25*1024*1024; /* files read into memory (exports, backups, shared 
 function ownerAsk(){const e=extOf(activeT()),pv=e&&e.settings&&e.settings.privacy;return e&&e.owner&&!(pv&&pv.names===false&&!myId())?"Ask "+e.owner+" (who updates this file)":"Ask the person who manages this file";}
 /* true while the selected team comes from a watched file, so nothing may be edited */
 function ro(){const T=activeT();return !!T&&isExt(T);}
-const RO_SAFE=new Set(["toastX","blMore","emailKind","emailCopy","emailCopySubj","summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
+const RO_SAFE=new Set(["lineUp","toastX","blMore","emailKind","emailCopy","emailCopySubj","summary","sumCopy","sumClose","copyAsk","suMode","suWho","go","sub","print","report","sugAll","openTeam","pickTeam","helpCalc","dismissUpdate","setMe","myName","watchAdd","watchReconnect","watchNow","watchRemove","shareCreate","shareOpen","shareReconnect","shareStop","shareNow","backup","dlBefore","setupLocal","setupCreate","setupJoin","setupWatch","setupDemo","brush","excel"]); /* other teams' files this computer watches: {id, fh, name, teams, settings, at, lastMod, err, need} */
 let EXTC=null;
 /* teams from watched files, minus any this browser owns; cached until the next render */
 function extTeams(){if(EXTC)return EXTC;const own=new Set(S.teams.map(t=>t.id)),seen=new Set();const out=[];EXT.forEach(e=>(e.teams||[]).forEach(t=>{if(!own.has(t.id)&&!seen.has(t.id)){seen.add(t.id);out.push(t);}}));EXTC=out;return out;}
@@ -1580,6 +1580,7 @@ function viewLead(){let h=banner();if(!liveTeams().length)return h+(EXT.length?`
  const cnt=l=>R.filter(r=>r.level===l).length;const sdR=R.filter(r=>r.sayDo!=null);
  h+=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div style="font-size:22px;font-weight:600">All Scrum teams</div><div class="muted small-t">${R.length} team${R.length>1?"s":""}${extTeams().length?" ("+extTeams().length+" from watched files)":""} · ${podModel().people.length} people · current sprint of each team</div></div><div class="row noprint"><button data-act="report">Download report</button><button data-act="excel" title="A spreadsheet of every team. It follows your privacy settings">Download Excel</button><button data-act="print">Print</button></div></div>
 ${leadKpis(R)}`;
+ {const o=teamsOutOfStep();if(o.length)h+=`<div class="note noprint">${o.length===1?esc(o[0].T.name)+" has":o.length+" teams have"} no sprint running while ${esc(o[0].r.X.name)} is in ${esc(o[0].r.sp.name)}${o.length>1?": "+esc(o.map(x=>x.T.name).join(", ")):""}. Their numbers here are from an old sprint. <button class="small" data-act="lineUp">Give ${o.length===1?"it":"them"} the same sprints</button></div>`;}
  h+=subnav("lead",[["overview","Teams"],["compare","Compare"]].concat([].concat(on("deps")?[["deps","Dependencies",(()=>{const n=liveTeams().reduce((a,T)=>a+blockersFor(T).filter(b=>b.status==="open").length,0);return n?{n,say:n+" open"}:null;})()]]:[]).concat(on("epics")?[["epics","Epics"]]:[]).concat(on("companies")?[["companies","Companies"]]:[]).concat(liveTeams().length>1?[["pods","People across teams"]]:[]).concat([["risks","Risks across teams"]])));
  if(({deps:"deps",epics:"epics",companies:"companies"})[sub.lead]&&!on(sub.lead)){sub.lead="overview";}
  if(sub.lead==="companies")h+=viewCompanies();
@@ -2110,6 +2111,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="muted small-t">${ro()?"":`<button class="linkish noprint" data-act="editSprint">Edit sprint</button> · `}${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
   <div class="row noprint">${ro()?"":`<button class="primary" data-act="go" data-tab="stories">Paste export</button>`}<span class="btngrp" role="group" aria-label="Share this sprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Excel</button><button data-act="print">Print</button></span></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
+ if(!ro()){const r=runningElsewhere(activeT());if(r)h+=`<div class="note">${esc(r.X.name)} is in ${esc(r.sp.name)} (${niceDate(r.sp.start)} – ${niceDate(r.sp.end)}), and ${esc(activeT().name)} has no sprint running. <button class="small" data-act="copySprints" data-from="${esc(r.X.id)}">Use the same sprints here</button></div>`;}
  if(!ro()){const k=rehome(activeT(),true);if(k)h+=`<div class="note">${k} ${k===1?"story is":"stories are"} assigned to people who moved to ${esc(activeT().name)} but still sit in another team's sprint. <button class="small" data-act="rehome">Bring ${k===1?"it":"them"} here</button></div>`;}
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  const h0=h.length;
@@ -3284,6 +3286,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    T.pods.push({id:uid(),name:n});logChange("Added POD "+n+" to "+T.name);save();msg={ok:n+" added. Pick who's in it in the people table."};render();break;}
  case "delPod":{const T=activeT();if(!T||isExt(T))return;const p=podById(T,b.dataset.id);if(!p)return;{const k=T.team.filter(m=>!m.archived&&m.pod===p.id).length;if(k&&!confirm("Remove the POD "+p.name+"? Its "+k+(k===1?" person stays":" people stay")+" in "+T.name+" with no POD."))return;}T.pods=T.pods.filter(x=>x!==p);T.team.forEach(m=>{if(m.pod===p.id)m.pod="";});
    logChange("Removed POD "+p.name+" from "+T.name);save();msg={ok:p.name+" removed. Its people are still in "+T.name+", with no POD."};render();break;}
+ case "lineUp":{const d=lineUpAll();if(d.length)save();msg=d.length?{ok:"Same sprints added to "+d.join(", ")+". Each team keeps its own stories and leave."}:{err:"Nothing to line up."};render();break;}
  case "rehome":{const T=activeT();if(!T||isExt(T))return;const mv=rehome(T);if(mv){logChange("Brought "+mv+" stories over with people who moved here");save();}msg={ok:mv?mv+(mv===1?" story":" stories")+" moved to "+T.name+" with their commitment.":"Nothing to move."};render();break;}
  case "copySprints":{const T=activeT(),src=S.teams.find(x=>x.id===b.dataset.from);if(!T||isExt(T)||!src)return;const got=copySprints(T,src);
    if(!got.length){msg={err:T.name+" already has those sprints."};render();return;}logChange("Copied "+got.join(", ")+" from "+src.name);const mv=rehome(T);save();msg={ok:"Added "+got.join(", ")+" to "+T.name+", with the same dates as "+src.name+"."+(mv?" "+mv+(mv===1?" story":" stories")+" moved here with people who left "+src.name+".":"")};render();break;}
@@ -3892,17 +3895,19 @@ function liveOwnTeams(){return S.teams.filter(T=>!T.archived);}
 function openSprintsOf(T){const t=today();return (T.sprints||[]).filter(x=>x.end>=t).sort((a,b)=>a.start<b.start?-1:1);}
 /* the team to copy from: the given one if it has open sprints, else the first team that has any */
 function sprintSource(not,prefer){const c=liveOwnTeams().filter(T=>T!==not&&openSprintsOf(T).length);return c.find(T=>T.id===prefer)||c[0]||null;}
+/* after adding sprints: move off a finished sprint onto the one running today */
+function toRunning(T){fixCurrent(T);const t=today(),c=(T.sprints||[]).find(x=>x.id===T.current),run=(T.sprints||[]).find(x=>x.start<=t&&x.end>=t);if(run&&(!c||c.end<t))T.current=run.id;}
 function blankSprint(x){return {id:uid(),name:x.name,start:x.start,end:x.end,goal:"",att:{},events:[],stories:[],pct:{},committed:null};}
 /* true when T already has a sprint that overlaps these dates */
 function overlaps(T,a,b){return (T.sprints||[]).some(y=>y.start<=b&&y.end>=a);}
 /* adds the source's open sprints to T, skipping any that overlap a sprint T already has; returns their names */
 function copySprints(T,src){if(!T||!src||T===src)return [];T.sprints=T.sprints||[];const added=[];
  openSprintsOf(src).forEach(x=>{if(overlaps(T,x.start,x.end))return;const ns=blankSprint(x);T.sprints.push(ns);added.push(ns);});
- if(added.length)fixCurrent(T);return added.map(x=>x.name);}
+ if(added.length)toRunning(T);return added.map(x=>x.name);}
 /* a new sprint, created in the other teams too, unless they have a sprint on those dates; returns the teams it went to */
 function sprintToAll(ns,from){const out=[];liveOwnTeams().forEach(T=>{if(T===from)return;T.sprints=T.sprints||[];if(overlaps(T,ns.start,ns.end))return;
  const x=blankSprint(ns);const prev=T.sprints.filter(y=>y.start<x.start).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)x.pct=Object.assign({},prev.pct);
- T.sprints.push(x);fixCurrent(T);out.push(T.name);});
+ T.sprints.push(x);toRunning(T);out.push(T.name);});
  return out;}
 /* the offer shown where a team has no sprint yet */
 function copyOffer(T){const src=sprintSource(T);if(!src)return "";const ns=openSprintsOf(src);
@@ -3934,6 +3939,13 @@ function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;con
 function keepMovedIn(sp,fresh,old){const mi=sp.movedIn||{},have=new Set(fresh.map(s=>s.id));Object.keys(mi).forEach(id=>{if(have.has(id))return;const o=old.get(id);if(o)fresh.push(o);else delete mi[id];});}
 /* rows in this team's export for stories that moved to another team with their person: left out, unless the person is back here */
 function dropMovedOut(sp,fresh){const mo=sp.movedOut||{};return fresh.filter(s=>{if(!mo[s.id])return true;const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
+/* existing teams that have fallen out of step: another team is in a sprint today and this one has no sprint on those
+   dates. Offered on the team's dashboard and, for every team at once, on Leadership. */
+function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).some(x=>x.start<=t&&x.end>=t))return null;
+ for(const X of liveOwnTeams()){if(X===T)continue;const run=(X.sprints||[]).find(x=>x.start<=t&&x.end>=t);if(run&&!overlaps(T,run.start,run.end))return {X,sp:run};}return null;}
+function teamsOutOfStep(){return liveOwnTeams().map(T=>({T,r:runningElsewhere(T)})).filter(x=>x.r);}
+/* gives every team out of step the running and upcoming sprints of the team that has them */
+function lineUpAll(){const done=[];teamsOutOfStep().forEach(({T,r})=>{const got=copySprints(T,r.X);if(got.length){withTeam(T,()=>logChange("Copied "+got.join(", ")+" from "+r.X.name));rehome(T);done.push(T.name);}});return done;}
 /* ---------- PODs inside a team: Team → POD → people ---------- */
 /* A team can split into PODs (for example ITSM and ITOM), each with its own people. A story belongs to a POD through its
    export's Team or module value when that names a POD, otherwise through its assignee's POD. Capacity, commitment and

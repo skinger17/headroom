@@ -175,6 +175,18 @@ async def main():
         check("removing a POD keeps its people", await pg.evaluate(f"activeT().team.find(m=>m.id==={anan!r}).pod===''&&activeT().pods.length===1"))
         await pg.evaluate("save()"); await asyncio.sleep(0.4); await pg.reload(); await pg.wait_for_function("typeof S==='object'&&S&&S.teams.length>=3")
         check("PODs survive a reload", await pg.evaluate(f"S.teams.find(t=>t.id==={aid!r}).pods.map(p=>p.name).join()==='ITOM'"))
+        # existing teams on an old sprint are offered the running one, one by one or all at once from Leadership
+        await pg.evaluate("""(()=>{const mk=(n)=>{const T=newTeam(n);T.team=[{id:'x'+n,name:n+' Person',role:'',pct:100,aliases:[]}];const d=new Date(),f=k=>{const x=new Date(d);x.setDate(d.getDate()+k);return iso(x);};
+          T.sprints=[{id:'old'+n,name:'Old sprint',start:f(-40),end:f(-27),goal:'',att:{},events:[],stories:[],pct:{},committed:null}];T.current='old'+n;S.teams.push(T);return T;};const D=mk('Team D'),E=mk('Team E');S.active=D.id;save();tab='dash';sub.dash='today';render();})()""")
+        check("a team on an old sprint is offered the running one", "Use the same sprints here" in await pg.inner_text("body"))
+        await pg.click("[data-act=copySprints]")
+        dd = await pg.evaluate("(()=>{const D=S.teams.find(t=>t.name==='Team D'),c=D.sprints.find(x=>x.id===D.current);return c.start<=today()&&c.end>=today()})()")
+        check("it switches to the running sprint", dd)
+        await pg.evaluate("tab='lead';sub.lead='overview';render()")
+        check("Leadership lists teams out of step", "Team E has no sprint running" in await pg.inner_text("body"))
+        await pg.click("[data-act=lineUp]")
+        ee = await pg.evaluate("(()=>{const E=S.teams.find(t=>t.name==='Team E'),c=E.sprints.find(x=>x.id===E.current);return c.start<=today()&&c.end>=today()&&teamsOutOfStep().length===0})()")
+        check("one click lines every team up", ee)
         check("no page errors", not errors, "; ".join(errors[:3]))
         await b.close()
     print(f"{sum(R)} of {len(R)} passed"); sys.exit(0 if all(R) else 1)

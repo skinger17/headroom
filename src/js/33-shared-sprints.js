@@ -7,17 +7,19 @@ function liveOwnTeams(){return S.teams.filter(T=>!T.archived);}
 function openSprintsOf(T){const t=today();return (T.sprints||[]).filter(x=>x.end>=t).sort((a,b)=>a.start<b.start?-1:1);}
 /* the team to copy from: the given one if it has open sprints, else the first team that has any */
 function sprintSource(not,prefer){const c=liveOwnTeams().filter(T=>T!==not&&openSprintsOf(T).length);return c.find(T=>T.id===prefer)||c[0]||null;}
+/* after adding sprints: move off a finished sprint onto the one running today */
+function toRunning(T){fixCurrent(T);const t=today(),c=(T.sprints||[]).find(x=>x.id===T.current),run=(T.sprints||[]).find(x=>x.start<=t&&x.end>=t);if(run&&(!c||c.end<t))T.current=run.id;}
 function blankSprint(x){return {id:uid(),name:x.name,start:x.start,end:x.end,goal:"",att:{},events:[],stories:[],pct:{},committed:null};}
 /* true when T already has a sprint that overlaps these dates */
 function overlaps(T,a,b){return (T.sprints||[]).some(y=>y.start<=b&&y.end>=a);}
 /* adds the source's open sprints to T, skipping any that overlap a sprint T already has; returns their names */
 function copySprints(T,src){if(!T||!src||T===src)return [];T.sprints=T.sprints||[];const added=[];
  openSprintsOf(src).forEach(x=>{if(overlaps(T,x.start,x.end))return;const ns=blankSprint(x);T.sprints.push(ns);added.push(ns);});
- if(added.length)fixCurrent(T);return added.map(x=>x.name);}
+ if(added.length)toRunning(T);return added.map(x=>x.name);}
 /* a new sprint, created in the other teams too, unless they have a sprint on those dates; returns the teams it went to */
 function sprintToAll(ns,from){const out=[];liveOwnTeams().forEach(T=>{if(T===from)return;T.sprints=T.sprints||[];if(overlaps(T,ns.start,ns.end))return;
  const x=blankSprint(ns);const prev=T.sprints.filter(y=>y.start<x.start).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)x.pct=Object.assign({},prev.pct);
- T.sprints.push(x);fixCurrent(T);out.push(T.name);});
+ T.sprints.push(x);toRunning(T);out.push(T.name);});
  return out;}
 /* the offer shown where a team has no sprint yet */
 function copyOffer(T){const src=sprintSource(T);if(!src)return "";const ns=openSprintsOf(src);
@@ -49,3 +51,10 @@ function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;con
 function keepMovedIn(sp,fresh,old){const mi=sp.movedIn||{},have=new Set(fresh.map(s=>s.id));Object.keys(mi).forEach(id=>{if(have.has(id))return;const o=old.get(id);if(o)fresh.push(o);else delete mi[id];});}
 /* rows in this team's export for stories that moved to another team with their person: left out, unless the person is back here */
 function dropMovedOut(sp,fresh){const mo=sp.movedOut||{};return fresh.filter(s=>{if(!mo[s.id])return true;const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
+/* existing teams that have fallen out of step: another team is in a sprint today and this one has no sprint on those
+   dates. Offered on the team's dashboard and, for every team at once, on Leadership. */
+function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).some(x=>x.start<=t&&x.end>=t))return null;
+ for(const X of liveOwnTeams()){if(X===T)continue;const run=(X.sprints||[]).find(x=>x.start<=t&&x.end>=t);if(run&&!overlaps(T,run.start,run.end))return {X,sp:run};}return null;}
+function teamsOutOfStep(){return liveOwnTeams().map(T=>({T,r:runningElsewhere(T)})).filter(x=>x.r);}
+/* gives every team out of step the running and upcoming sprints of the team that has them */
+function lineUpAll(){const done=[];teamsOutOfStep().forEach(({T,r})=>{const got=copySprints(T,r.X);if(got.length){withTeam(T,()=>logChange("Copied "+got.join(", ")+" from "+r.X.name));rehome(T);done.push(T.name);}});return done;}
