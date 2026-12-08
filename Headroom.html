@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rqgaT672QwDfaahnY4aQclP1bKdcUylix85FIItontA='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/KyrZyEdvI3Lyj1kRSf8yFYjba59+nmsO9rJ3E+VYpw='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -338,6 +338,7 @@ const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
 /* backlog readiness (29-backlog.js); here so storage can use them at boot */
 const BL_STALE=60,BL_MAX=300;
 let BLDRAFT=null;
+let PODOPEN=""; /* the POD tick-box list kept open after a tick */
 const BLCOLS={ac:/^(acceptance criteria|acceptance_criteria|ac|acceptance)$/,desc:/^(description|details|story description)$/,dep:/^(depends on|dependency|dependencies|predecessor|predecessors|blocked by|linked issues?)$/,rank:/^(backlog priority|stack rank|rank|product rank|backlog rank|order|position)$/};
 let BLSHOW=40;
 const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",capacity:"No capacity left (unplanned work or leave)",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};
@@ -538,7 +539,7 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
    entries:arr(r.entries).filter(isObj).slice(0,400).map(e=>({id:sid(e.id),pid:typeof e.pid==="string"&&okKey(e.pid)?e.pid:"",story:storyId(e.story),did:str(e.did,300),next:str(e.next,300),status:["ok","help","blocker"].includes(e.status)?e.status:"ok",blocker:typeof e.blocker==="string"&&okKey(e.blocker)?e.blocker:"",blk:str(e.blk,300),same:e.same===true,tag:["ok","same","test","done","help","blocked"].includes(e.tag)?e.tag:"",...keepExtra(e,["id","pid","story","did","next","status","blocker","blk","same","tag","at","by"]),at:typeof e.at==="string"&&!isNaN(Date.parse(e.at))?e.at:"",by:str(e.by,80)}))})),
   pruned:!!x.pruned,movedIn:cleanMoved(x.movedIn),movedOut:cleanMoved(x.movedOut),...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","remWhy","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned","movedIn","movedOut"])};}
 /* stories moved between teams with their people: story id -> {t: the other team's id, c: committed where it came from} */
-function cleanMoved(m){if(!isObj(m))return {};return Object.fromEntries(Object.keys(m).filter(k=>k.length<=100&&okKey(k)&&isObj(m[k])&&typeof m[k].t==="string").slice(0,2000).map(k=>[k,{t:sid(m[k].t),c:m[k].c===true}]));}
+function cleanMoved(m){if(!isObj(m))return {};return Object.fromEntries(Object.keys(m).filter(k=>k.length<=100&&okKey(k)&&isObj(m[k])&&typeof m[k].t==="string").slice(0,2000).map(k=>[k,Object.assign({t:sid(m[k].t),c:m[k].c===true},/^\d{4}-\d{2}-\d{2}$/.test(m[k].f||"")?{f:m[k].f}:{},m[k].p===true?{p:true}:{})]));}
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
 /* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
 function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
@@ -554,7 +555,7 @@ function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Objec
  return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers","blockClose","backlog","backlogLog","idNames","noCap","pods"]),id:sid(t.id),noCap:t.noCap===true,
   pods:(()=>{const seen=new Set();return arr(t.pods).filter(p=>isObj(p)&&typeof p.name==="string"&&p.name.trim()).filter((p,i,a)=>a.findIndex(q=>isObj(q)&&norm(q.name)===norm(p.name))===i).slice(0,30).map((p,i)=>{let id=typeof p.id==="string"&&/^[\w.:-]{1,80}$/.test(p.id)&&okKey(p.id)?p.id:"pod"+hashId(t.id+"|pod|"+i+"|"+p.name);if(seen.has(id))id="pod"+hashId(t.id+"|podx|"+i+"|"+p.name);seen.add(id);return {id,name:str(p.name,60)};});})(),
   idNames:isObj(t.idNames)?Object.fromEntries(Object.keys(t.idNames).filter(k=>k.length<=40&&okKey(k)&&typeof t.idNames[k]==="string"&&t.idNames[k].trim()).slice(-500).map(k=>[k,str(t.idNames[k],120)])):{},name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
-  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",pod:typeof m.pod==="string"&&/^[\w.:-]{1,80}$/.test(m.pod)&&okKey(m.pod)?m.pod:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal","pod"])})),
+  team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...(()=>{const ok=x=>typeof x==="string"&&/^[\w.:-]{1,80}$/.test(x)&&okKey(x);let ps=[...new Set(arr(m.pods).filter(ok))].slice(0,10);if(ok(m.pod)&&ps[0]!==m.pod)ps=[m.pod].concat(ps.filter(x=>x!==m.pod)).slice(0,10); /* an older copy changes only pod: it becomes the main POD */return {pods:ps,pod:ps[0]||""};})(),...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal","pod","pods"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
   backlog:isObj(t.backlog)&&Array.isArray(t.backlog.items)&&!isNaN(Date.parse(t.backlog.at||""))?{at:new Date(t.backlog.at).toISOString(),more:num(t.backlog.more,0,0,1e6),cols:Object.fromEntries(["ac","desc","dep","updated","rank"].map(k=>[k,!!(isObj(t.backlog.cols)&&t.backlog.cols[k])])),
@@ -986,7 +987,7 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
 function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;let fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
  /* stories that moved between teams with their people stay where they went */
- fresh=dropMovedOut(sp,fresh);
+ fresh=dropMovedOut(sp,fresh,d);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -998,7 +999,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
  keepMovedIn(sp,fresh,oldM);
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
- fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
+ /* a story a split sends here from another team's same-start sprint keeps its first-seen day and its commitment there */
+ const me=activeT(),INH=d.goesTo?inheritMap(sp,me,"import"):new Map(),fromX=id=>!old(id)&&d.goesTo&&d.goesTo.get(id)===me?INH.get(id):null;
+ fresh.forEach(s=>{const o=old(s.id),h=fromX(s.id);s.firstSeen=o?o.firstSeen:h&&h.firstSeen?(h.firstSeen<sp.start?sp.start:h.firstSeen):seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
      First seen: the export's Updated date if it falls in the sprint (the state can't be older than the last edit), else the sprint start */
   if(o&&norm(o.state)===norm(s.state))s.stateSince=stateStart(o,sp);
@@ -1009,6 +1012,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  if(overlap){const ids=new Set(fresh.map(s=>s.id)),log=(c)=>{const ex=sp.changes.find(x=>x.type===c.type&&x.id===c.id&&x.date===c.date);if(!ex)sp.changes.push(c);else if(c.type==="reestimated")ex.to=c.to;};
   const byId=new Map(fresh.map(x=>[x.id,x]));
   [...oldM.values()].forEach(o=>{if(stState(o)==="done"||stState(o)==="cancel")return;const f=byId.get(o.id);
+   /* gone to another team's sprint with the same start: a move, not a removal */
+   {const to=!f&&d.goesTo&&d.goesTo.get(o.id),X=to&&to!==me?to:null;
+    if(X){sp.movedOut=sp.movedOut||{};sp.movedOut[o.id]=Object.assign({t:X.id,c:!!(sp.committed&&sp.committed.includes(o.id))},o.firstSeen?{f:o.firstSeen}:{});return;}}
    if(!f||stState(f)==="cancel")log({type:"removed",id:o.id,title:o.title,points:o.points,owner:o.pid,by:o.openedBy||"",date:seenDay});});
   fresh.forEach(f=>{const o=old(f.id);if(o&&!o.unpointed&&o.points!==f.points)log({type:"reestimated",id:f.id,title:f.title,from:o.points,to:f.points,owner:f.pid,date:seenDay});});}
  if(!overlap)sp.approvals={};
@@ -1018,6 +1024,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
  /* a story that came with its person counts as committed here if it was committed where it came from */
  Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(v.c&&sp.committed&&!sp.committed.includes(id)&&fresh.some(f=>f.id===id))sp.committed.push(id);});
+ /* stories that came from another team keep their status there: committed, or added mid-sprint */
+ if(sp.committed){const com=new Set(sp.committed);fresh.forEach(s=>{const h=fromX(s.id);if(!h)return;if(h.c)com.add(s.id);else com.delete(s.id);});sp.committed=[...com];}
+ MEMO=new WeakMap();repairInherited(sp);
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
@@ -1826,9 +1835,9 @@ function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
   ${arrows}${boxes}${labels}</svg></div>
   <div class="row small-t muted" style="gap:16px;margin-top:6px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--accent)" stroke-width="3"/></svg> planned</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/></svg> not planned</span></div></div>`;}
 /* a person's POD in their home team */
-function homePod(p){const st=p.seats.find(x=>x.T===p.home);return st?podOf(st.m,p.home):null;}
-/* home people grouped by POD, PODs in their set order, "No POD" last */
-function podGroups(T,home){const G=teamPods(T).map(pd=>({name:pd.name,ppl:home.filter(p=>homePod(p)===pd)}));const none=home.filter(p=>!homePod(p));if(none.length)G.push({name:"No POD",ppl:none});return G.filter(g=>g.ppl.length);}
+function homePods(p){const st=p.seats.find(x=>x.T===p.home);return st?podsOf(st.m,p.home):[];}
+/* home people grouped by POD (someone in two PODs shows in both), PODs in their set order, "No POD" last */
+function podGroups(T,home){const G=teamPods(T).map(pd=>({name:pd.name,ppl:home.filter(p=>homePods(p).includes(pd))}));const none=home.filter(p=>!homePods(p).length);if(none.length)G.push({name:"No POD",ppl:none});return G.filter(g=>g.ppl.length);}
 /* names hidden: a POD with fewer than MINCO people folds into "in smaller PODs", so one person can't be picked out */
 function podCountLines(G,total){const big=G.filter(g=>g.ppl.length>=MINCO),small=sum(G.filter(g=>g.ppl.length<MINCO),g=>g.ppl.length);
  if(small&&small<MINCO&&big.length<1)return [total+" people"];if(small&&small<MINCO)return [total+" people in "+G.length+" PODs"];
@@ -2057,12 +2066,12 @@ function viewHelp(){const st=S.settings,full=st.sprintDays*st.focusHours,fullP=f
  return h+`</div>`;}
 
 /* ---------- views ---------- */
-function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.archived||t.id===S.active);ts.innerHTML=tl.length?tl.map(t=>`<option value="${esc(t.id)}" ${t.id===S.active?"selected":""}>${esc(t.name)}${isExt(t)?" (view only)":t.archived?" (archived)":""}</option>`).join(""):`<option>No teams yet</option>`;ts.disabled=!tl.length;const br=$("#brand");if(br&&!br.dataset.done){br.innerHTML=LOGO(26)+`<span class="wm">Headroom</span><span class="tag">sprint capacity at a glance</span>`;br.dataset.done="1";}
+function renderNav(){const ts=$("#teamSel");const tl=allTeams().filter(t=>!t.archived||t.id===S.active),all=combinedOn();ts.innerHTML=(liveTeams().length>1?`<option value="__all" ${all?"selected":""}>All teams (combined)</option>`:"")+(tl.length?tl.map(t=>`<option value="${esc(t.id)}" ${!all&&t.id===S.active?"selected":""}>${esc(t.name)}${isExt(t)?" (view only)":t.archived?" (archived)":""}</option>`).join(""):`<option>No teams yet</option>`);ts.disabled=!tl.length;const br=$("#brand");if(br&&!br.dataset.done){br.innerHTML=LOGO(26)+`<span class="wm">Headroom</span><span class="tag">sprint capacity at a glance</span>`;br.dataset.done="1";}
  $("#nav").innerHTML=TABS.filter(([k])=>k!=="lead"||on("multiTeam")||EXT.length).map(([k,l])=>`<button data-act="go" data-tab="${k}" aria-label="${l}" title="${l}" ${tab===k?'aria-current="page"':""}>${ICON[k]||""}<span>${l}</span></button>`).join("");
  const sel=$("#sprintSel");const sps=S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1);
  sel.innerHTML=sps.length?sps.map(s=>`<option value="${esc(s.id)}" ${s.id===S.current?"selected":""}>${esc(s.name)} · ${niceDate(s.start)}–${niceDate(s.end)}</option>`).join(""):`<option>No sprints yet</option>`;sel.disabled=!sps.length;
  /* Leadership always shows every team's current sprint, so the pickers would change nothing there */
- const L=tab==="lead"&&(on("multiTeam")||EXT.length>0);["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L;});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L);const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
+ const L=tab==="lead"&&(on("multiTeam")||EXT.length>0),A=!L&&combinedOn();["#teamSel","#sprintSel","#newSprintBtn"].forEach(q=>{const e=$(q);if(e)e.hidden=L||(A&&q!=="#teamSel");});document.querySelectorAll("label[for=teamSel],label[for=sprintSel]").forEach(e=>e.hidden=L||(A&&e.getAttribute("for")==="sprintSel"));const lc=$("#leadCtx");if(lc)lc.hidden=!L;}
 /* messages, update notes and warnings shown above every view */
 function banner(){let pre="";
  if(DEMOHOST&&!DEMOOK)pre+=`<div class="note keep" role="status"><b>This is the public demo.</b> Other pages on this web address can read what you enter, so use sample data only. For real teams, <a href="${REPO}/releases/latest" target="_blank" rel="noopener noreferrer">download Headroom.html</a> or ask IT to host it on an internal web address. <button class="small" data-act="demoOk">Got it</button></div>`;
@@ -2127,6 +2136,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="row noprint">${ro()?"":`<button class="primary" data-act="go" data-tab="stories">Paste export</button>`}<span class="btngrp" role="group" aria-label="Share this sprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Excel</button><button data-act="print">Print</button></span></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
  if(!ro()){const r=runningElsewhere(activeT());if(r)h+=`<div class="note">${esc(r.X.name)} is in ${esc(r.sp.name)} (${niceDate(r.sp.start)} – ${niceDate(r.sp.end)}), and ${esc(activeT().name)} has no sprint running. <button class="small" data-act="copySprints" data-from="${esc(r.X.id)}">Use the same sprints here</button></div>`;}
+ if(!ro()&&sp){const k=repairInherited(sp,activeT(),true),r=fixMovedRemovals(sp,activeT(),true);if(k||r)h+=`<div class="note">${k?`${k} ${k===1?"story":"stories"} in ${esc(sp.name)} came from another team's sprint, where ${k===1?"it was":"they were"} counted differently (committed at the start, or added mid-sprint). `:""}${r?`${r} ${r===1?"story is":"stories are"} logged as taken out of ${esc(sp.name)} but moved to another team. `:""}<button class="small" data-act="repairInh">Correct the counts</button></div>`;}
  if(!ro()){const k=rehome(activeT(),true);if(k)h+=`<div class="note">${k} ${k===1?"story is":"stories are"} assigned to people who moved to ${esc(activeT().name)} but still sit in another team's sprint. <button class="small" data-act="rehome">Bring ${k===1?"it":"them"} here</button></div>`;}
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  const h0=h.length;
@@ -2288,7 +2298,12 @@ function inTest(s){return stState(s)==="open"&&listSet(S.settings.testStates).ha
 /* today's numbers for a sprint, recorded on each paste */
 function snapNow(sp){const live=liveStories(sp);return {done:donePts(sp),open:sum(live.filter(s=>!doneBy(s,sp)),s=>s.points),scope:sum(live,s=>s.points),n:live.length,test:sum(live.filter(inTest),s=>s.points)};}
 /* which sprint days had a paste: from the daily records, or the last import time for older data */
-function pasteDays(sp){const out={};Object.keys(sp.snaps||{}).forEach(d=>{out[d]=true;});if(sp.importedAt){const d=iso(new Date(sp.importedAt));if(d>=sp.start&&d<=sp.end)out[d]=true;}return out;} /* only days inside the sprint show up */
+function pasteDays0(sp){const out={};Object.keys(sp.snaps||{}).forEach(d=>{out[d]=true;});if(sp.importedAt){const d=iso(new Date(sp.importedAt));if(d>=sp.start&&d<=sp.end)out[d]=true;}return out;}
+/* one paste of a program export covers every team on the same sprint, so a day pasted for any of them counts for all:
+   a team made mid-sprint, or filled from a split export, doesn't show the earlier days as missed */
+function pasteDays(sp){const out=pasteDays0(sp),T=activeT(),own=Object.keys(out).sort()[0];if(!T||isExt(T)||!own)return out;
+ /* only days before this team's own first paste: after that, a day this team didn't paste is a missed day */
+ liveOwnTeams().forEach(X=>{if(X===T)return;(X.sprints||[]).filter(x=>x.start===sp.start).forEach(x=>Object.keys(pasteDays0(x)).forEach(d=>{if(d<own)out[d]=true;}));});return out;} /* only days inside the sprint show up */
 function confirmed(sp,m){return !!(sp.confirm||{})[m.id];}
 /* the sprint after this one, if created */
 function nextSprintOf(sp){return sortedSprints().find(x=>x.start>sp.end)||null;}
@@ -2557,7 +2572,7 @@ function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=a
  if(S.team.length){h+=`<div class="scroll"><table id="pplTable"><thead><tr><th>Name</th><th>Role</th>${teamPods(AT).length?"<th>POD</th>":""}${on("companies")?"<th>Company</th>":""}<th>Usual % on this team</th>${CALS().length?"<th>Holidays</th>":""}<th>Other names in exports</th><th></th></tr></thead><tbody>`;
   S.team.forEach((m,ix)=>{h+=`<tr data-find="${esc(norm([m.name,m.role,m.company].concat(m.aliases||[]).join(" ")))}" style="${m.archived?"opacity:.6":""}"><td><input aria-label="Name" value="${esc(m.name)}" data-act="pf" data-id="${esc(m.id)}" data-f="name"></td>
    <td><input aria-label="Role" value="${esc(m.role||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="role" list="roles" style="width:140px;${!m.role&&!m.archived?"border-color:var(--warn)":""}" placeholder="Add role">${!m.role&&!m.archived?' <span class="chip c-warn" style="margin:0">check</span>':""}</td>
-   ${teamPods(AT).length?`<td><label class="sr" for="pod-${esc(m.id)}">POD for ${esc(m.name)}</label><select id="pod-${esc(m.id)}" data-act="pf" data-id="${esc(m.id)}" data-f="pod" style="width:auto"><option value="">No POD</option>${teamPods(AT).map(p=>`<option value="${esc(p.id)}"${m.pod===p.id?" selected":""}>${esc(p.name)}</option>`).join("")}</select></td>`:""}
+   ${teamPods(AT).length?`<td>${ro()?esc(podsOf(m,AT).map(p=>p.name).join(", ")||"No POD"):personPods(AT,m)}</td>`:""}
    ${on("companies")?`<td><input aria-label="Company" value="${esc(m.company||"")}" data-act="pf" data-id="${esc(m.id)}" data-f="company" list="companies" placeholder="${ix===0?"Optional":""}" style="width:120px"></td>`:""}
    <td><input aria-label="Percent on team" type="number" min="0" max="100" step="5" value="${esc(m.pct==null?100:m.pct)}" data-act="pf" data-id="${esc(m.id)}" data-f="pct">${(()=>{const o=share[m.link||m.id];return o&&o.teams.length>1&&!m.archived?`<div class="small-t ${o.pct>100?"":"muted"}" ${o.pct>100?'style="color:var(--bad)"':""}>${o.teams.length} teams, ${fmt(o.pct)}% in total${o.pct>100?". Lower it so capacity isn't counted twice.":""}</div>`:"";})()}</td>
    ${CALS().length?`<td><label class="sr" for="cal-${esc(m.id)}">Holiday calendar for ${esc(m.name)}</label><select id="cal-${esc(m.id)}" data-act="pf" data-id="${esc(m.id)}" data-f="cal" style="width:auto"><option value="">Default</option>${CALS().map(c=>`<option value="${esc(c.id)}"${m.cal===c.id?" selected":""}>${esc(c.name)}</option>`).join("")}</select></td>`:""}
@@ -2826,7 +2841,8 @@ function render(){if(PODONE&&!(tab==="dash"&&sub.dash==="po"))PODONE=null;if(PEN
  if((sub.dash==="standup"&&!on("standup"))||(sub.dash==="unplanned"&&!on("unplanned")))sub.dash="today";
  if(sub.dash==="scope")sub.dash="po";
  if(["deps","epics","companies"].includes(sub.lead)&&!on(sub.lead))sub.lead="overview";
- const v=first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;
+ const all=!first&&combinedOn()&&(tab==="dash"||combinedTeamOnly(tab));
+ const v=all?(tab==="dash"?viewCombined:viewCombinedPick):first?viewSetup:{wizard:viewWizard,help:viewHelp,lead:viewLead,me:viewMe,dash:viewDash,team:viewTeam,stories:viewStories,trends:viewTrends,settings:viewSettings,sprint:viewSprintForm}[tab]||viewDash;const viewing=!all&&ro()&&!["settings","help","lead","wizard"].includes(tab)&&!first,ws=S.settings,ve=viewing?extOf(activeT()):null;
  if(ve&&ve.settings)S.settings=Object.assign({},ve.settings,{palette:ws.palette,privacy:ws.privacy});
  let html;try{html=v();}finally{S.settings=ws;}
  const pv=ve&&ve.settings&&ve.settings.privacy,priv=pv&&pv.names===false,meOk=viewing&&member(myId());
@@ -3112,15 +3128,15 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  switch(a){
  case "go":if(!TABS.some(([k])=>k===b.dataset.tab)&&b.dataset.tab!=="sprint")return;tab=b.dataset.tab;render();$("#main").focus();break;
  case "sub":if(!Object.prototype.hasOwnProperty.call(sub,b.dataset.g))return;sub[b.dataset.g]=b.dataset.k;tab=b.dataset.g;render();{const nb=document.querySelector(`[data-act="sub"][data-g="${CSS.escape(b.dataset.g)}"][data-k="${CSS.escape(b.dataset.k)}"]`);if(nb)nb.focus();}break;
- case "openTeam":{const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
+ case "openTeam":{setCombined(false);const tt=["dash","stories","team","trends"].includes(b.dataset.tab)?b.dataset.tab:"dash",ss=b.dataset.sub||"";DRILL=null;
   const go=()=>{tab=tt;if(ss&&sub[tt]!==undefined)sub[tt]=ss;render();$("#main").focus();};
   if(!S.teams.some(x=>x.id===b.dataset.id)){if(!extTeams().some(x=>x.id===b.dataset.id))return;S.active=b.dataset.id;importDraft=null;go();break;}S.active=b.dataset.id;importDraft=null;save();go();break;}
  case "drill":{const k=b.dataset.k;if(!DRILLK[k])break;const from=DRILL?DRILL.from:(b.classList.contains("cellbtn")?{k,team:b.dataset.team}:b.classList.contains("askbtn")?{k,ask:[...document.querySelectorAll(".askbtn")].indexOf(b)}:{k});DRILL=b.dataset.team?{k,team:b.dataset.team,from}:{k,from};render();const hd=$("#drillH");if(hd)hd.focus();break;}
  case "drillClose":{const f=DRILL&&DRILL.from;DRILL=null;render();drillReturn(f);break;}
- case "pickTeam":S.active=b.dataset.id;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
+ case "pickTeam":if(!allTeams().some(x=>x.id===b.dataset.id))return;setCombined(false);S.active=b.dataset.id;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
-   const was=activeT(),T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";
+   setCombined(false);const was=activeT(),T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";
    /* most programs run every team on the same sprint dates */
    {const src=sprintSource(T,was&&was.id),got=copySprints(T,src);if(got.length){logChange("Copied "+got.join(", ")+" from "+src.name);rehome(T);lead=" It has the same sprints as "+src.name+": "+got.join(", ")+"."+lead;}}if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead+=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
  case "archiveTeam":{const T=activeT();if(!T||isExt(T))return;T.archived=!T.archived;logChange((T.archived?"Archived team ":"Restored team ")+T.name);if(T.archived){const nx=S.teams.find(x=>!x.archived);if(nx)S.active=nx.id;}
@@ -3299,9 +3315,11 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "addPod":{const T=activeT();if(!T||isExt(T))return;const n=($("#newPod").value||"").trim().slice(0,60);if(!n){msg={err:"Enter a POD name first."};render();return;}
    T.pods=T.pods||[];if(T.pods.some(p=>norm(p.name)===norm(n))){msg={err:T.name+" already has a POD called "+n+"."};render();return;}if(T.pods.length>=30){msg={err:"A team can have up to 30 PODs."};render();return;}if(norm(n)==="no pod"){msg={err:"Pick another name: No POD is what Headroom calls people outside a POD."};render();return;}
    T.pods.push({id:uid(),name:n});logChange("Added POD "+n+" to "+T.name);save();msg={ok:n+" added. Pick who's in it in the people table."};render();break;}
- case "delPod":{const T=activeT();if(!T||isExt(T))return;const p=podById(T,b.dataset.id);if(!p)return;{const k=T.team.filter(m=>!m.archived&&m.pod===p.id).length;if(k&&!confirm("Remove the POD "+p.name+"? Its "+k+(k===1?" person stays":" people stay")+" in "+T.name+" with no POD."))return;}T.pods=T.pods.filter(x=>x!==p);T.team.forEach(m=>{if(m.pod===p.id)m.pod="";});
+ case "delPod":{const T=activeT();if(!T||isExt(T))return;const p=podById(T,b.dataset.id);if(!p)return;{const k=T.team.filter(m=>!m.archived&&podsOf(m,T).includes(p)).length;if(k&&!confirm("Remove the POD "+p.name+"? Its "+k+(k===1?" person stays":" people stay")+" in "+T.name+" with no POD."))return;}T.team.forEach(m=>{const ids=(m.pods&&m.pods.length?m.pods:m.pod?[m.pod]:[]);if(ids.includes(p.id))setPods(m,ids.filter(x=>x!==p.id));});T.pods=T.pods.filter(x=>x!==p);
    logChange("Removed POD "+p.name+" from "+T.name);save();msg={ok:p.name+" removed. Its people are still in "+T.name+", with no POD."};render();break;}
  case "lineUp":{const d=lineUpAll();if(d.length)save();msg=d.length?{ok:"Same sprints added to "+d.join(", ")+". Each team keeps its own stories and leave."}:{err:"Nothing to line up."};render();break;}
+ case "repairInh":{const sp=sprint(),T=activeT();if(!sp||!T||isExt(T))return;const n=repairInherited(sp,T),r=fixMovedRemovals(sp,T);if(n)logChange("Corrected "+n+" stories' commitment from the team they came from");if(r)logChange("Took "+r+" stories that moved team off the taken-out log");if(n||r)save();
+   msg={ok:n||r?[n?n+(n===1?" story now counts":" stories now count")+" as committed or added the way it did in the team it came from.":"",r?r+(r===1?" story that moved team is":" stories that moved team are")+" no longer counted as taken out.":""].filter(Boolean).join(" "):"Nothing to correct."};render();break;}
  case "rehome":{const T=activeT();if(!T||isExt(T))return;const mv=rehome(T);if(mv){logChange("Brought "+mv+" stories over with people who moved here");save();}msg={ok:mv?mv+(mv===1?" story":" stories")+" moved to "+T.name+" with their commitment.":"Nothing to move."};render();break;}
  case "copySprints":{const T=activeT(),src=S.teams.find(x=>x.id===b.dataset.from);if(!T||isExt(T)||!src)return;const got=copySprints(T,src);
    if(!got.length){msg={err:T.name+" already has those sprints."};render();return;}logChange("Copied "+got.join(", ")+" from "+src.name);const mv=rehome(T);save();msg={ok:"Added "+got.join(", ")+" to "+T.name+", with the same dates as "+src.name+"."+(mv?" "+mv+(mv===1?" story":" stories")+" moved here with people who left "+src.name+".":"")};render();break;}
@@ -3426,7 +3444,8 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="splitRoute"&&importDraft){importDraft.route=importDraft.route||Object.create(null);importDraft.route[el.dataset.n]=splitTeams().some(T=>T.id===el.value)?el.value:"";render();return;}
  if(a==="splitUnTo"&&importDraft){importDraft.unTo=splitTeams().some(T=>T.id===el.value)?el.value:"";render();return;}
  if(a==="pickNew"&&importDraft){importDraft.skip=importDraft.skip||Object.create(null);importDraft.skip[el.dataset.n]=!el.checked;render();return;}
- if(el.id==="teamSel"){S.active=el.value;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
+ if(el.id==="teamSel"&&el.value==="__all"){setCombined(true);importDraft=null;render();return;}
+ if(el.id==="teamSel"){setCombined(false);S.active=el.value;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
  if(a==="setMe"){const T=activeT();try{localStorage.setItem(KEY+".who."+T.id,el.value);}catch(e){}rerender();return;}
  if(a==="depNote"){const T=S.teams.find(x=>x.id===el.dataset.team),x=T&&blockersFor(T).find(y=>y.id===el.dataset.id);if(x){x.notes=el.value.trim().slice(0,500);logChange("Notes on a dependency: "+x.text);save();rerender();}return;}
  if(a==="myName"){try{localStorage.setItem(KEY+".me",el.value.trim().slice(0,80));}catch(e){}rerender();return;}
@@ -3445,10 +3464,13 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(el.id==="restore"&&el.files[0]){if(SYNC.fh||SYNC.saved){el.value="";msg={err:"This computer is connected to the team's shared file, so restoring would replace everyone's data. Stop sharing first under Settings → Share with your team."};render();return;}const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!(Array.isArray(d.teams)||Array.isArray(d.team)))throw new Error("not a Headroom backup");
    if(!confirm("Replace everything in this browser with the backup?"))return;NEWER=0;S=wrap(d);if(!NEWER)save();msg=NEWER?{err:"That backup comes from a newer version of Headroom. It's open read-only; update Headroom to keep working with it."}:{ok:"Backup restored."};}catch(err){msg={err:"Couldn't restore: "+err.message+"."};}render();};r.readAsText(el.files[0]);return;}
  if(!a)return;const sp=sprint();
+ if(a==="podMember"){const T=activeT(),p=T&&podById(T,el.dataset.pod),m=T&&T.team.find(x=>x.id===el.dataset.id);if(!p||!m||isExt(T))return;const cur=podsOf(m,T).map(x=>x.id);
+  if(el.checked&&cur.length>=10){msg={err:m.name+" is already in 10 PODs, the most one person can be in."};render();return;}
+  setPods(m,el.checked?cur.concat(cur.includes(p.id)?[]:[p.id]):cur.filter(x=>x!==p.id));MEMO=new WeakMap();logChange((el.checked?"Added ":"Took ")+m.name+(el.checked?" to POD ":" out of POD ")+p.name);save();{const d=el.closest("details");PODOPEN=d&&d.dataset.k||"";}rerender();return;}
  if(a==="podName"){const T=activeT(),p=T&&podById(T,el.dataset.id),v=el.value.trim().slice(0,60);if(!p)return;if(!v||norm(v)==="no pod"||T.pods.some(x=>x!==p&&norm(x.name)===norm(v))){msg={err:!v?"A POD needs a name.":norm(v)==="no pod"?"Pick another name: No POD is what Headroom calls people outside a POD.":"Another POD already has that name."};render();return;}const was=p.name;p.name=v;logChange("Renamed POD "+was+" to "+v);save();rerender();return;}
  if(a==="pf"){const m=member(el.dataset.id),f=el.dataset.f;if(!m)return;if(f==="pct"){const v=Math.max(0,Math.min(100,parseFloat(el.value)));m.pct=isNaN(v)?100:v;}
    else if(f==="aliases")m.aliases=el.value.split(";").map(x=>x.trim()).filter(Boolean);
-   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else if(f==="cal"){const v=el.value;m.cal=(S.settings.calendars||[]).some(c=>c.id===v)?v:"";}else if(f==="pod"){const v=el.value;m.pod=podById(activeT(),v)?v:"";}else return;
+   else if(f==="name"){const v=el.value.trim().slice(0,120);if(v)m.name=v;}else if(f==="company")m.company=el.value.trim().slice(0,80);else if(f==="role")m.role=el.value.trim().slice(0,80);else if(f==="cal"){const v=el.value;m.cal=(S.settings.calendars||[]).some(c=>c.id===v)?v:"";}else if(f==="pod"){const v=el.value;setPods(m,podById(activeT(),v)?[v]:[]);}else return;
    relink();logChange("Updated "+m.name+"'s "+(f==="pct"?"% on team":f==="cal"?"holiday calendar":f==="pod"?"POD":f));save();rerender();}
  if(a==="spct"){sp.pct=sp.pct||{};const v=parseFloat(el.value);if(el.value===""||isNaN(v))delete sp.pct[el.dataset.id];else sp.pct[el.dataset.id]=Math.max(0,Math.min(100,v));logChange(((member(el.dataset.id)||{}).name||"Someone")+"'s % for "+sp.name+" set to "+(el.value===""?"usual":el.value+"%"));save();rerender();}
  if(a==="rule"){const k=el.dataset.k;if(!RULEDEF.some(([x])=>x===k))return;const v=parseFloat(el.value);if(!(v>=0&&v<=300)){msg={err:"Enter a number from 0 to 300."};render();return;}
@@ -3761,11 +3783,11 @@ function splitPlan(d){const m=d.map,cache=new Map(),B=idBook(d),where=splitWhere
  /* a Sprint column with several values: each team keeps the rows that name its own sprint, when any do */
  plan.forEach(P=>{P.warn=[];if(!P.sp||!P.rows.length||m.sprint<0||d.sprintVal)return;const vals=new Set(P.rows.map(r=>(r[m.sprint]||"").trim()).filter(Boolean));
   if(vals.size>1){const mine=P.rows.filter(r=>sprintMatch(r[m.sprint],P.sp.name));if(mine.length){left+=P.rows.length-mine.length;P.rows=mine;}}});
- plan.forEach(P=>{P.sub={table:{headers:d.table.headers,rows:P.rows},map:m,preset:d.preset,sprintVal:"",moduleVal:"",fileDate:d.fileDate,splitPart:true,from:d.from||S.active};
+ plan.forEach(P=>{P.sub={table:{headers:d.table.headers,rows:P.rows},map:m,preset:d.preset,sprintVal:"",moduleVal:"",fileDate:d.fileDate,splitPart:true,from:d.from||S.active,goesTo:null};
   P.stories=P.rows.length?withTeam(P.T,()=>buildStories(P.sub)):[];P.pts=sum(P.stories,s=>s.points);
   if(P.sp&&P.stories.length)P.warn=withTeam(P.T,()=>importChecks(P.sub,P.stories,P.sp)).map(w=>w.t);});
  /* stories this paste moves out of a team that gets nothing else from it: taken out of that team's sprint, so they aren't counted twice */
- const goesTo=new Map();plan.forEach(P=>{if(P.on&&P.sp)P.stories.forEach(s=>goesTo.set(s.id,P.T));});
+ const goesTo=new Map();plan.forEach(P=>{if(P.on&&P.sp)P.stories.forEach(s=>goesTo.set(s.id,P.T));});plan.forEach(P=>{P.sub.goesTo=goesTo;});
  plan.forEach(P=>{P.moveOut=[];if(!P.sp||(P.on&&P.stories.length))return;(P.sp.stories||[]).forEach(s=>{const to=goesTo.get(s.id);if(to&&to!==P.T)P.moveOut.push({s,to});});});
  return {teams:[...plan.values()],outside:[...outside.values()].sort((a,b)=>b.n-a.n),noOwner,left};}
 /* the import step's split section */
@@ -3798,7 +3820,7 @@ function doSplit(){const d=importDraft;if(!d||!canSplit())return;const from=S.ac
    /* an export older than the team's last one only fills in history */
    if(msg&&/^Loaded the /.test(msg.ok||""))hist.push(x.T.name);else done.push(x.T.name+" ("+x.stories.length+")");if(msg&&msg.extra)extra.push(" "+x.T.name+":"+msg.extra);});});
  P2.teams.forEach(x=>{if(!x.moveOut.length)return;const sp=x.sp,day=today()<sp.start?sp.start:today()>sp.end?sp.end:today(),ids=new Set(x.moveOut.map(y=>y.s.id));sp.changes=sp.changes||[];
-  x.moveOut.forEach(({s})=>{if(stState(s)!=="done"&&stState(s)!=="cancel"&&!sp.changes.some(c=>c.type==="removed"&&c.id===s.id&&c.date===day))sp.changes.push({type:"removed",id:s.id,title:s.title,points:s.points,owner:s.pid,by:s.openedBy||"",date:day});});
+  sp.movedOut=sp.movedOut||{};x.moveOut.forEach(({s,to})=>{sp.movedOut[s.id]=Object.assign({t:to.id,c:!!(sp.committed&&sp.committed.includes(s.id))},s.firstSeen?{f:s.firstSeen}:{});});
   sp.stories=sp.stories.filter(s=>!ids.has(s.id));moved.push(x.T.name+" ("+ids.size+")");withTeam(x.T,()=>logChange("Moved "+ids.size+" stories to other teams from a split export"));});
  S.active=from;importDraft=null;IMPORT_ASOF="";tab="dash";
  if(added)logChange("Added "+added+(added===1?" person":" people")+" to teams from a split export");
@@ -3948,14 +3970,15 @@ function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;con
   moving.forEach(({s,tm})=>{const c=!!(xs.committed&&xs.committed.includes(s.id));ts.stories.push(Object.assign({},s,{pid:tm.id,module:""}));
    if(c&&Array.isArray(ts.committed)&&!ts.committed.includes(s.id))ts.committed.push(s.id);
    if(xs.approvals&&xs.approvals[s.id]){ts.approvals=ts.approvals||{};ts.approvals[s.id]=xs.approvals[s.id];delete xs.approvals[s.id];}
-   ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c};if(ts.movedOut)delete ts.movedOut[s.id];});
+   ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c,p:true};if(ts.movedOut)delete ts.movedOut[s.id];});
   xs.stories=xs.stories.filter(s=>!ids.has(s.id));if(xs.committed)xs.committed=xs.committed.filter(id=>!ids.has(id));n+=ids.size;
   withTeam(X,()=>logChange("Moved "+ids.size+" "+(ids.size===1?"story":"stories")+" from "+xs.name+" to "+T.name+" with their people"));});});
  if(n&&!dry)MEMO=new WeakMap();return n;}
 /* stories moved here with their people that a paste of this team's own export doesn't have: kept, so they don't vanish */
 function keepMovedIn(sp,fresh,old){const mi=sp.movedIn||{},have=new Set(fresh.map(s=>s.id));Object.keys(mi).forEach(id=>{if(have.has(id))return;const o=old.get(id);if(o)fresh.push(o);else delete mi[id];});}
 /* rows in this team's export for stories that moved to another team with their person: left out, unless the person is back here */
-function dropMovedOut(sp,fresh){const mo=sp.movedOut||{};return fresh.filter(s=>{if(!mo[s.id])return true;const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
+/* only moves with a person (p) are held back; a split routes by assignee each time, so its record never hides a row */
+function dropMovedOut(sp,fresh,d){const mo=sp.movedOut||{},me=activeT();return fresh.filter(s=>{if(!mo[s.id])return true;if(!mo[s.id].p||(d&&d.goesTo&&d.goesTo.get(s.id)===me)){delete mo[s.id];return true;}const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
 /* existing teams that have fallen out of step: another team is in a sprint today and this one has no sprint on those
    dates. Offered on the team's dashboard and, for every team at once, on Leadership. */
 function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).some(x=>x.start<=t&&x.end>=t))return null;
@@ -3963,6 +3986,40 @@ function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).so
 function teamsOutOfStep(){return liveOwnTeams().map(T=>({T,r:runningElsewhere(T)})).filter(x=>x.r);}
 /* gives every team out of step the running and upcoming sprints of the team that has them */
 function lineUpAll(){const done=[];teamsOutOfStep().forEach(({T,r})=>{const got=copySprints(T,r.X);if(got.length){withTeam(T,()=>logChange("Copied "+got.join(", ")+" from "+r.X.name));rehome(T);done.push(T.name);}});return done;}
+/* ---------- A story's status travels with it between teams ---------- */
+/* When a story reaches this team's sprint from another team's sprint with the same start (a split export, a person
+   moving), it keeps what it was there: committed at the start, or added mid-sprint on the day it first appeared. Without
+   this, the new team's first paste would count stories added mid-sprint elsewhere as part of its commitment. */
+/* mode "import": everything another team's same-start sprint knows (used only for stories a split sends here).
+   mode "repair": only clear moves: records aimed at T, and removals logged on the day T's sprint got its first paste
+   (how 2.20.0-2.20.3 recorded a split), so a story T committed or added on its own is never touched. */
+function firstPasteDay(sp){const d=Object.keys(pasteDays0(sp)).sort();return d[0]||null;}
+function inheritMap(sp,T,mode){T=T||activeT();if(!T||!sp)return new Map();return memo("inh",T.id+"|"+sp.id+"|"+(mode||"import"),()=>inheritMap0(sp,T,mode||"import"));}
+function inheritMap0(sp,T,mode){const M=new Map(),fp=mode==="repair"?firstPasteDay(sp):null;
+ liveOwnTeams().forEach(X=>{if(X===T)return;(X.sprints||[]).filter(xs=>xs.start===sp.start&&Array.isArray(xs.committed)).forEach(xs=>{const com=new Set(xs.committed);
+  (xs.changes||[]).forEach(c=>{if(c.type==="removed"&&!M.has(c.id)&&(mode==="import"||(fp&&c.date===fp)))M.set(c.id,{c:com.has(c.id),firstSeen:null,holds:false,X});});
+  /* stories this sprint handed to T, with how they counted and when they first appeared */
+  Object.entries(xs.movedOut||{}).forEach(([id,v])=>{if(v.t===T.id)M.set(id,{c:!!v.c,firstSeen:v.f||null,holds:false,X});});
+  if(mode==="import")(xs.stories||[]).forEach(s=>M.set(s.id,{c:com.has(s.id),firstSeen:s.firstSeen||null,holds:true,X}));});});
+ return M;}
+/* fixes this sprint's commitment and first-seen dates for stories that came from another team; returns how many changed */
+function repairInherited(sp,T,dry){T=T||activeT();if(!sp||!Array.isArray(sp.committed))return 0;const M=new Map(inheritMap(sp,T,"repair"));
+ /* stories that moved here with their person remember how they counted there */
+ Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(!M.has(id))M.set(id,{c:!!v.c,firstSeen:null,holds:false,X:null});});if(!M.size)return 0;let n=0;const com=new Set(sp.committed);
+ (sp.stories||[]).forEach(s=>{const h=M.get(s.id);if(!h)return;
+  if(!h.c&&com.has(s.id)){n++;if(!dry){com.delete(s.id);if(h.firstSeen&&(!s.firstSeen||h.firstSeen<s.firstSeen||s.firstSeen<=sp.start))s.firstSeen=h.firstSeen<sp.start?sp.start:h.firstSeen;}}
+  else if(h.c&&!com.has(s.id)){n++;if(!dry)com.add(s.id);}});
+ if(n&&!dry){sp.committed=[...com];MEMO=new WeakMap();}return n;}
+/* stories logged as taken out of this sprint that are now in another team's sprint with the same start: they moved
+   (a split export or a person moving, before 2.20.4 kept track), so the removal comes off the log */
+function fixMovedRemovals(sp,T,dry){T=T||activeT();if(!sp||!(sp.changes||[]).length)return 0;if(dry)return memo("fmr",T.id+"|"+sp.id,()=>fixMovedRemovals0(sp,T,true));return fixMovedRemovals0(sp,T,false);}
+function fixMovedRemovals0(sp,T,dry){const held=new Map();
+ liveOwnTeams().forEach(X=>{if(X===T)return;(X.sprints||[]).filter(x=>x.start===sp.start).forEach(x=>(x.stories||[]).forEach(s=>held.set(s.id,X)));});
+ const live=new Set(liveStories(sp).map(s=>s.id)),fp=new Map();
+ const mv=sp.changes.filter(c=>{if(c.type!=="removed"||!held.has(c.id)||live.has(c.id)||remWhy(sp,c).why)return false;const X=held.get(c.id);
+  if(!fp.has(X))fp.set(X,(X.sprints||[]).filter(x=>x.start===sp.start).map(firstPasteDay).filter(Boolean).sort()[0]||null);return fp.get(X)===c.date;});if(dry||!mv.length)return mv.length;
+ sp.movedOut=sp.movedOut||{};mv.forEach(c=>{sp.movedOut[c.id]={t:held.get(c.id).id,c:!!(sp.committed&&sp.committed.includes(c.id))};if(sp.remWhy)delete sp.remWhy[remKey(c)];});
+ sp.changes=sp.changes.filter(c=>!mv.includes(c));MEMO=new WeakMap();return mv.length;}
 /* ---------- PODs inside a team: Team → POD → people ---------- */
 /* A team can split into PODs (for example ITSM and ITOM), each with its own people. A story belongs to a POD through its
    export's Team or module value when that names a POD, otherwise through its assignee's POD. Capacity, commitment and
@@ -3970,7 +4027,11 @@ function lineUpAll(){const done=[];teamsOutOfStep().forEach(({T,r})=>{const got=
    each person's POD. */
 function teamPods(T){T=T||activeT();return (T&&T.pods)||[];}
 function podById(T,id){return teamPods(T).find(p=>p.id===id)||null;}
-function podOf(m,T){return m&&m.pod?podById(T,m.pod):null;}
+/* every POD a person is in, the first one being their main POD (where their stories count unless the export's module
+   column names another, and where an overload shows); capacity is shared evenly between them */
+function podsOf(m,T){return m?((m.pods&&m.pods.length?m.pods:m.pod?[m.pod]:[]).map(id=>podById(T,id)).filter(Boolean)):[];}
+function podOf(m,T){return podsOf(m,T)[0]||null;}
+function setPods(m,ids){m.pods=[...new Set(ids)];m.pod=m.pods[0]||"";}
 /* the module filter a team imports with names every story the same, so it can't pick a POD */
 function storyPod(s,T,byId){T=T||activeT();const ps=teamPods(T);if(!ps.length)return null;
  if(s.module&&norm(s.module)!==norm(T.moduleVal||"")){const p=ps.find(x=>norm(x.name)===norm(s.module));if(p)return p;}
@@ -3980,27 +4041,95 @@ function podStats(sp,T){T=T||activeT();const ps=teamPods(T);if(!ps.length||!sp)r
 function podStats0(sp,T,ps){const cap=!T.noCap,t=today(),run=sprintStatus(sp)==="active",byId=new Map((T.team||[]).map(m=>[m.id,m]));
  const live=liveStories(sp),com=new Set(sp.committed||live.map(s=>s.id)),rows=ps.map(p=>({p,people:[],stories:[]})).concat([{p:null,people:[],stories:[]}]);
  const row=p=>rows.find(r=>r.p===p)||rows[rows.length-1];
- (T.team||[]).filter(m=>!m.archived).forEach(m=>row(podOf(m,T)).people.push(m));live.forEach(s=>row(storyPod(s,T,byId)).stories.push(s));
+ (T.team||[]).filter(m=>!m.archived).forEach(m=>{const ps=podsOf(m,T);(ps.length?ps:[null]).forEach((p,i)=>row(p).people.push({m,share:1/Math.max(1,ps.length),main:i===0}));});live.forEach(s=>row(storyPod(s,T,byId)).stories.push(s));
  return rows.filter(r=>r.p||r.people.length||r.stories.length).map(r=>{const pl=sum(r.stories,s=>s.points),dn=sum(r.stories.filter(s=>doneBy(s,sp)),s=>s.points);
-  const c=cap?sum(r.people,m=>capPts(sp,m)):null,left=cap&&run?sum(r.people,m=>capPts(sp,m,t)):null,open=sum(r.stories.filter(s=>!doneBy(s,sp)),s=>s.points);
+  const c=cap?sum(r.people,x=>capPts(sp,x.m)*x.share):null,left=cap&&run?sum(r.people,x=>capPts(sp,x.m,t)*x.share):null,open=sum(r.stories.filter(s=>!doneBy(s,sp)),s=>s.points);
   return {...r,name:r.p?r.p.name:"No POD",planned:pl,committed:sum(r.stories.filter(s=>com.has(s.id)),s=>s.points),done:dn,cap:c,left,open,
-   blocked:r.stories.filter(isBlocked).length,over:cap?r.people.filter(m=>(run?openWork(sp,m)-capPts(sp,m,t):sum(personStories(sp,m.id),s=>s.points)-capPts(sp,m))>0.5).length:0};});}
+   blocked:r.stories.filter(isBlocked).length,over:cap?r.people.filter(x=>x.main).map(x=>x.m).filter(m=>(run?openWork(sp,m)-capPts(sp,m,t):sum(personStories(sp,m.id),s=>s.points)-capPts(sp,m))>0.5).length:0};});}
 /* the By POD card on the Dashboard */
 function viewPodCard(sp){const R=podStats(sp);if(!R.length)return "";const cap=!noCap(),run=sprintStatus(sp)==="active";
  return `<div class="card"><h2>By POD</h2><div class="scroll"><table><thead><tr><th scope="col">POD</th><th scope="col">People</th>${cap?'<th scope="col">Capacity</th>':""}<th scope="col">Committed</th><th scope="col">Planned</th><th scope="col">Done</th>${cap&&run?'<th scope="col">Open vs time left</th>':""}<th scope="col">Blocked</th></tr></thead><tbody>
   ${R.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.people.length}${r.over?` <span class="chip c-bad" style="margin:0">${r.over} over</span>`:""}</td>${cap?`<td>${fmt(r.cap)} pts</td>`:""}<td>${fmt(r.committed)} pts</td>
    <td>${fmt(r.planned)} pts${cap&&r.cap?` <span class="muted small-t">${Math.round(r.planned/r.cap*100)}%</span>`:""}</td><td>${fmt(r.done)} pts <span class="muted small-t">${r.planned?Math.round(r.done/r.planned*100):0}%</span></td>
    ${cap&&run?`<td>${r.open>r.left+0.5?`<span style="color:var(--bad)">${fmt(r.open)} pts open, time for ${fmt(r.left)} (behind)</span>`:`${fmt(r.open)} pts open, time for ${fmt(r.left)}`}</td>`:""}<td>${r.blocked||"–"}</td></tr>`).join("")}</tbody></table></div>
-  <p class="muted small-t" style="margin-bottom:0">A story counts for a POD when its Team or module column names the POD, otherwise through the POD of the person it's assigned to. Set up PODs and who's in each under Team and leave.</p></div>`;}
+  <p class="muted small-t" style="margin-bottom:0">A story counts for a POD when its Team or module column names the POD, otherwise through the main POD of the person it's assigned to. Someone in two PODs is counted in both People columns, with their capacity shared. Set up PODs under Team and leave.</p></div>`;}
 /* the PODs card on Team and leave */
-function viewPodSetup(T){if(!T)return "";const ps=teamPods(T),R=ro(),n=p=>(T.team||[]).filter(m=>!m.archived&&m.pod===p.id).length;
- return `<div class="card"><h2>PODs in ${esc(T.name)}</h2><p class="muted small-t">Split the team into PODs, such as ITSM and ITOM, then pick each person's POD in the table below. Dashboard and Leadership then show capacity, commitment and progress per POD.</p>
-  ${ps.length?`<div class="scroll"><table><thead><tr><th>POD</th><th>People</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${R?esc(p.name):`<input aria-label="Name of POD ${esc(p.name)}" value="${esc(p.name)}" data-act="podName" data-id="${esc(p.id)}" style="width:180px">`}</td><td>${n(p)}</td><td>${R?"":`<button class="small danger" data-act="delPod" data-id="${esc(p.id)}" aria-label="Remove POD ${esc(p.name)}">Remove</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
+function viewPodSetup(T){if(!T)return "";const ps=teamPods(T),R=ro(),n=p=>(T.team||[]).filter(m=>!m.archived&&podsOf(m,T).includes(p)).length;
+ return `<div class="card"><h2>PODs in ${esc(T.name)}</h2><p class="muted small-t">Split the team into PODs, such as ITSM and ITOM, then tick who's in each one, here or in the people table below. Dashboard and Leadership then show capacity, commitment and progress per POD.</p>
+  ${ps.length?`<div class="scroll"><table><thead><tr><th>POD</th><th>People</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${R?esc(p.name):`<input aria-label="Name of POD ${esc(p.name)}" value="${esc(p.name)}" data-act="podName" data-id="${esc(p.id)}" style="width:180px">`}</td><td>${R?n(p):podPicker(T,p)}</td><td>${R?"":`<button class="small danger" data-act="delPod" data-id="${esc(p.id)}" aria-label="Remove POD ${esc(p.name)}">Remove</button>`}</td></tr>`).join("")}</tbody></table></div>`:""}
   ${R?"":`<div class="row" style="margin-top:8px"><label class="sr" for="newPod">New POD name</label><input id="newPod" placeholder="ITSM" style="width:180px"><button data-act="addPod">Add POD</button></div>`}
-  ${ps.length?`<p class="muted small-t" style="margin-bottom:0">Removing a POD keeps its people in the team, with no POD.</p>`:""}</div>`;}
+  ${ps.length?`<p class="muted small-t" style="margin-bottom:0">Someone can be in more than one POD: their capacity is shared evenly between them, and their stories count in the first POD you put them in, unless the export's Team or module column names another. Removing a POD keeps its people in the team.</p>`:""}</div>`;}
+/* tick boxes: who's in this POD */
+function podPicker(T,p){const ppl=(T.team||[]).filter(m=>!m.archived),inP=ppl.filter(m=>podsOf(m,T).includes(p));
+ return `<details data-k="pp-${esc(p.id)}" ${PODOPEN==="pp-"+p.id?"open":""}><summary>${inP.length} ${inP.length===1?"person":"people"}${inP.length?": "+esc(inP.slice(0,3).map(m=>m.name).join(", "))+(inP.length>3?"…":""):""}</summary><div style="display:flex;flex-direction:column;gap:2px;margin-top:6px">
+  ${ppl.map(m=>`<label class="small-t" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:auto;margin:0" aria-label="${esc(m.name)} in ${esc(p.name)}" data-act="podMember" data-pod="${esc(p.id)}" data-id="${esc(m.id)}" data-k="pp${esc(p.id)}" ${podsOf(m,T).includes(p)?"checked":""}> ${esc(m.name)}${podsOf(m,T).length>1&&podOf(m,T)===p?' <span class="muted">(main)</span>':""}</label>`).join("")||'<span class="muted">No people yet</span>'}</div></details>`;}
+/* tick boxes: which PODs this person is in */
+function personPods(T,m){const ps=teamPods(T),mine=podsOf(m,T);
+ return `<details data-k="pm-${esc(m.id)}" ${PODOPEN==="pm-"+m.id?"open":""}><summary>${mine.length?esc(mine.map(p=>p.name).join(", ")):"No POD"}</summary><div style="display:flex;flex-direction:column;gap:2px;margin-top:6px">
+  ${ps.map(p=>`<label class="small-t" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" style="width:auto;margin:0" aria-label="${esc(m.name)} in ${esc(p.name)}" data-act="podMember" data-pod="${esc(p.id)}" data-id="${esc(m.id)}" data-k="pm${esc(p.id)}" ${mine.includes(p)?"checked":""}> ${esc(p.name)}${mine.length>1&&mine[0]===p?' <span class="muted">(main)</span>':""}</label>`).join("")}</div></details>`;}
 /* one line per POD on a Leadership team card */
 function podLine(T,sp){const R=withTeam(T,()=>podStats(sp,T));if(!R.length)return "";
  return `<div class="small-t" style="margin:6px 0"><b>PODs:</b> ${R.map(r=>`${esc(r.name)} ${fmt(r.done)}/${fmt(r.planned)} pts done${r.cap!=null&&r.cap>0?` (${Math.round(r.planned/r.cap*100)}% of capacity)`:""}${r.blocked?`, ${r.blocked} blocked`:""}`).join(" · ")}</div>`;}
+/* ---------- All teams, combined: the team picker's first option ---------- */
+/* The same place as a team's own Dashboard, with every team's current sprint added up in points: capacity, committed,
+   planned, done, open, scope added and say/do, a burndown for teams on the same sprint dates, a row per team, PODs of
+   the same name added up across teams, and what needs attention anywhere. Nothing is stored apart from the choice, in
+   this browser. Team-only tabs (stories, people, sprint) ask you to pick a team. */
+function combinedOn(){if(liveTeams().length<2){try{if(localStorage.getItem(KEY+".all")==="1")localStorage.setItem(KEY+".all","0");}catch(e){}return false;}try{return localStorage.getItem(KEY+".all")==="1";}catch(e){return false;}}
+function setCombined(v){try{localStorage.setItem(KEY+".all",v?"1":"0");}catch(e){}}
+/* the tabs that only make sense for one team */
+function combinedTeamOnly(t){return ["stories","team","sprint","me","trends","settings","wizard"].includes(t);}
+/* say/do across teams, weighted by points: committed work finished over the last three finished sprints of each team */
+function combinedSayDo(R){let c=0,d=0;R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>history(r.sp,3).forEach(x=>{const k=committedPts(x),v=sayDo(x);if(k&&v!=null){c+=k;d+=v*k;}}));});return c?d/c:null;}
+/* teams on the same sprint dates share one burndown */
+function combinedBurns(R){const G=new Map();R.forEach(r=>{if(!r.sp||!(r.sp.stories||[]).length)return;const k=withTeam(r.T,()=>workingDays(r.sp).join(","));if(!G.has(k))G.set(k,[]);G.get(k).push(r);});
+ return [...G.values()].map(rs=>{const S2=rs.map(r=>withTeam(r.T,()=>sprintSeries(r.sp))).filter(Boolean);if(!S2.length)return null;const n=Math.max(...S2.map(s=>s.remaining.length));
+  const add=k=>Array.from({length:n},(_,i)=>{const v=S2.map(s=>s[k][i]);return v.every(x=>x==null)?null:sum(v,x=>x||0);});
+  return {rs,sp:rs[0].sp,ideal:add("ideal"),remaining:add("remaining"),labels:withTeam(rs[0].T,()=>workingDays(rs[0].sp)).map(d=>niceDate(d))};}).filter(Boolean).sort((a,b)=>b.rs.length-a.rs.length);}
+/* PODs of the same name across teams, added up */
+function combinedPods(R){const M=new Map();R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>podStats(r.sp,r.T)).forEach(p=>{if(!p.p)return;const k=norm(p.name);const o=M.get(k)||{name:p.name,teams:[],people:0,cap:0,capOn:false,committed:0,planned:0,done:0,blocked:0};
+  o.teams.push(r.T.name);o.people+=p.people.length;if(p.cap!=null){o.cap+=p.cap;o.capOn=true;}o.committed+=p.committed;o.planned+=p.planned;o.done+=p.done;o.blocked+=p.blocked;M.set(k,o);});});
+ return [...M.values()].sort((a,b)=>b.planned-a.planned);}
+/* what needs a decision or a push, in every team */
+function combinedAttention(R){const out=[];R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>{const sp=r.sp;
+  liveStories(sp).filter(s=>isBlocked(s)&&!doneBy(s,sp)).forEach(s=>out.push({T:r.T,k:"Blocked",s}));
+  (r.sc.un||[]).forEach(s=>out.push({T:r.T,k:"Added without approval",s}));
+  remUnexplained(sp).forEach(c=>out.push({T:r.T,k:"Taken out, no reason",s:{id:c.id,title:c.title,points:c.points}}));});});
+ return out;}
+function viewCombined(){const R=liveTeams().map(T=>teamStats(T)),W=R.filter(r=>r.sp),capR=W.filter(r=>!r.noCap),offN=W.length-capR.length;
+ if(!W.length)return `<div class="card empty"><h2>All teams</h2><p>No team has a sprint yet. Pick a team and create its first sprint.</p></div>`;
+ const cap=sum(capR,r=>r.cap),planned=sum(W,r=>r.planned),done=sum(W,r=>r.done),committed=sum(W,r=>r.committed),open=planned-done,capPlanned=sum(capR,r=>r.planned);
+ const scopeAdded=sum(W,r=>r.sc.aPts||0),sd=combinedSayDo(W),people=sum(R,r=>withTeam(r.T,()=>activeTeam().length)),blk=sum(R,r=>r.blockers||0);
+ const lvl=l=>R.filter(r=>r.level===l).length,act=W.filter(r=>r.status==="active"&&r.planned),tg=avgOf(act,timeGone),notRun=W.filter(r=>r.status!=="active");
+ const tile=(l,v,s,tone)=>`<div class="metric ${tone?"t-"+tone:""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">All teams, combined</h2><span class="muted small-t">${R.length} teams · ${people} people · each team's current sprint</span></div>
+  <p class="muted small-t" style="margin:6px 0 0">Points from every team added up. Pick a team in the picker to work on it; Leadership compares teams side by side.${notRun.length?` Not running today, so counted as they stand: ${esc(notRun.map(r=>r.T.name+" ("+r.sp.name+", "+(r.status==="upcoming"?"starts "+niceDate(r.sp.start):"ended "+niceDate(r.sp.end))+")").join(", "))}.`:""}</p></div>`;
+ h+=`<div class="grid metrics">
+  ${tile("Teams on track",lvl(0)+" of "+R.filter(r=>r.level>=0).length,`<span style="color:var(--warn)">${lvl(1)} at risk</span> · <span style="color:var(--bad)">${lvl(2)} off track</span>`,lvl(2)?"bad":lvl(1)?"warn":"ok")}
+  ${tile("Capacity",capR.length?fmt(Math.round(cap))+" pts":"–",capR.length?`${capR.length} team${capR.length===1?"":"s"}${offN?` · ${offN} with capacity planning off`:""}`:"capacity planning is off for every team","")}
+  ${tile("Committed",fmt(committed)+" pts",`planned now ${fmt(planned)} pts${scopeAdded>0.5?` · ${fmt(Math.round(scopeAdded))} added`:""}`,"")}
+  ${(()=>{const ap=sum(act,r=>r.planned),ad=sum(act,r=>r.done);return tile("Done",fmt(done)+" pts",`${planned?Math.round(done/planned*100):0}% of planned${tg!=null?` · ${Math.round(tg)}% of the sprint gone`:""}`,ap&&tg!=null?tBehind(ad/ap*100,tg):"");})()}
+  ${tile("Open",fmt(open)+" pts",capR.length?(capPlanned>cap+0.5?`<span style="color:var(--bad)">${fmt(Math.round(capPlanned-cap))} pts over capacity</span>`:`${fmt(Math.round(cap-capPlanned))} pts of capacity spare`):"not judged against capacity",capR.length&&capPlanned>cap+0.5?"bad":"")}
+  ${tile("Say/do",pctTxt(sd),"committed work done, last 3 sprints, by points",tSayDo(sd))}
+  ${(()=>{const nb=sum(W,r=>withTeam(r.T,()=>liveStories(r.sp).filter(s=>isBlocked(s)&&!doneBy(s,r.sp)).length));return tile("Blocked",nb+(nb===1?" story":" stories"),blk?`${blk} blocker${blk===1?"":"s"} logged, all teams`:"no blockers logged",nb||blk?"warn":"ok");})()}</div>`;
+ const BG=combinedBurns(W);BG.slice(0,3).forEach(B=>{h+=`<div class="card"><h2>Burndown, ${esc(B.sp.name)} · ${esc(B.rs.map(r=>r.T.name).join(", "))}</h2>${lineChart([{name:"Ideal",pts:B.ideal,color:"var(--muted)",dash:true},{name:"Remaining",pts:B.remaining,color:"var(--pri)"}],B.labels,{max:Math.max(...B.ideal.concat(B.remaining).filter(v=>v!=null),1),label:"Combined burndown for "+B.rs.map(r=>r.T.name).join(", ")})}
+  <p class="muted small-t" style="margin-bottom:0">Remaining committed and added points of ${B.rs.length===1?"this team":"these teams"}, added up day by day. Teams on other sprint dates have their own chart.</p></div>`;});
+ if(BG.length>3)h+=`<p class="muted small-t">${BG.length-3} more group${BG.length-3===1?"":"s"} of teams on other sprint dates: open those teams to see their burndown.</p>`;
+ const chip=r=>toneChip(r.level===2?"Off track":r.level===1?"At risk":r.level===0?"On track":"No sprint",r.level===2?"bad":r.level===1?"warn":r.level===0?"ok":"");
+ h+=`<div class="card"><h2>By team</h2><div class="scroll"><table><thead><tr><th scope="col">Team</th><th scope="col">Sprint</th><th scope="col">Status</th><th scope="col">People</th><th scope="col">Capacity</th><th scope="col">Committed</th><th scope="col">Planned</th><th scope="col">Done</th><th scope="col">Say/do</th><th scope="col">Blockers</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td><button class="small" data-act="pickTeam" data-id="${esc(r.T.id)}">${esc(r.T.name)}</button></td><td>${r.sp?esc(r.sp.name):"–"}</td><td>${chip(r)}</td><td>${withTeam(r.T,()=>activeTeam().length)}</td>
+   <td>${r.noCap?'<span class="muted">off</span>':r.sp?fmt(Math.round(r.cap))+" pts":"–"}</td><td>${r.sp?fmt(r.committed):"–"}</td><td>${r.sp?fmt(r.planned):"–"}</td><td>${r.sp?`${fmt(r.done)} <span class="muted small-t">${r.planned?Math.round(r.done/r.planned*100):0}%</span>`:"–"}</td><td>${pctTxt(r.sayDo)}</td><td>${r.blockers||"–"}</td></tr>`).join("")}
+  <tr><th scope="row">All teams</th><td></td><td></td><td><b>${people}</b></td><td><b>${capR.length?fmt(Math.round(cap))+" pts":"–"}</b></td><td><b>${fmt(committed)}</b></td><td><b>${fmt(planned)}</b></td><td><b>${fmt(done)}</b></td><td><b>${pctTxt(sd)}</b></td><td><b>${blk||"–"}</b></td></tr></tbody></table></div><p class="muted small-t" style="margin-bottom:0">A team's say/do is its average over its last 3 sprints; the All teams figure adds up points, so bigger teams count for more.</p></div>`;
+ const P=combinedPods(W);
+ if(P.length)h+=`<div class="card"><h2>PODs across teams</h2><div class="scroll"><table><thead><tr><th scope="col">POD</th><th scope="col">Teams</th><th scope="col">People</th><th scope="col">Capacity</th><th scope="col">Committed</th><th scope="col">Planned</th><th scope="col">Done</th><th scope="col">Blocked</th></tr></thead><tbody>
+  ${P.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td class="small-t">${esc(p.teams.join(", "))}</td><td>${p.people}</td><td>${p.capOn?fmt(Math.round(p.cap))+" pts":"–"}</td><td>${fmt(p.committed)}</td><td>${fmt(p.planned)}</td><td>${fmt(p.done)} <span class="muted small-t">${p.planned?Math.round(p.done/p.planned*100):0}%</span></td><td>${p.blocked||"–"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="muted small-t" style="margin-bottom:0">PODs with the same name in different teams are added together.</p></div>`;
+ const A=combinedAttention(W);
+ h+=`<div class="card"><h2>Needs attention</h2>${A.length?`<div class="scroll"><table><thead><tr><th scope="col">Team</th><th scope="col">What</th><th scope="col">Story</th><th scope="col">Pts</th></tr></thead><tbody>${A.slice(0,25).map(a=>`<tr><td>${esc(a.T.name)}</td><td>${esc(a.k)}</td><td><b>${esc(a.s.id)}</b> ${esc(a.s.title||"")}</td><td>${fmt(a.s.points||0)}</td></tr>`).join("")}</tbody></table></div>${A.length>25?`<p class="muted small-t">and ${A.length-25} more. Open the team to see them all.</p>`:""}`:`<p class="muted" style="margin:0">Nothing blocked, added without approval or taken out without a reason.</p>`}</div>`;
+ return h;}
+/* a team-only tab while All teams is picked */
+function viewCombinedPick(){return `<div class="card empty"><h2>Pick a team</h2><p>This page shows one team at a time. All teams combined is on the Dashboard; Leadership compares teams side by side.</p>
+ <div class="row" style="justify-content:center;flex-wrap:wrap">${liveTeams().map(T=>`<button data-act="pickTeam" data-id="${esc(T.id)}">${esc(T.name)}</button>`).join("")}</div></div>`;}
 </script>
 </body>
 </html>

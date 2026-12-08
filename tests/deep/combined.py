@@ -1,0 +1,68 @@
+"""All teams, combined: the team picker's first option shows every team's current sprint added up on the Dashboard.
+
+    python3 tests/deep/combined.py
+"""
+import asyncio, os, pathlib, sys
+from playwright.async_api import async_playwright
+
+APP = (pathlib.Path(__file__).resolve().parents[2] / "Headroom.html").as_uri()
+R = []
+def check(name, ok, detail=""):
+    R.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail and not ok else ""))
+
+SETUP = """(()=>{const d=new Date(),f=n=>{const x=new Date(d);x.setDate(d.getDate()+n);return iso(x);};
+ const st=(id,pid,pts,s,extra)=>Object.assign({id,title:'Story '+id,assignee:'',pid,points:pts,unpointed:false,state:s,closed:s==='Complete'?f(-1):'',updated:'',created:'',firstSeen:f(-3)},extra||{});
+ const mk=(n,ppl,stories,o)=>{const T=newTeam(n);T.team=ppl.map((p,i)=>({id:n[5]+i,name:p[0],role:'Developer',pct:100,aliases:[],pod:p[1]||''}));T.pods=(o&&o.pods)||[];T.noCap=!!(o&&o.noCap);
+  T.sprints=[{id:n[5]+'s',name:'Sprint 7',start:f(-3),end:f(10),goal:'',att:{},events:[],pct:{},committed:stories.map(s=>s.id),stories}];T.current=n[5]+'s';S.teams.push(T);return T;};
+ mk('Team A',[['Ananya','pa'],['Karan','pa'],['Liu','pb']],[st('A1','A0',5,'Complete'),st('A2','A1',8,'Work in progress',{blocked:true}),st('A3','A2',3,'Ready')],{pods:[{id:'pa',name:'ITSM'},{id:'pb',name:'ITOM'}]});
+ mk('Team B',[['Sam','qa'],['Tara','']],[st('B1','B0',2,'Complete'),st('B2','B1',5,'Ready')],{pods:[{id:'qa',name:'itsm'}],noCap:true});
+ S.active=S.teams[0].id;S.settings.features=cleanFeatures(Object.assign({},S.settings.features,{multiTeam:true}));S.settings.privacy.names=true;save();tab='dash';render();})()"""
+
+async def main():
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+        b = await p.chromium.launch(**kw); errors = []
+        pg = await b.new_page(viewport={"width": 1280, "height": 900})
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await pg.goto(APP); await pg.evaluate("localStorage.clear()"); await pg.reload()
+        await pg.wait_for_function("typeof S==='object'&&S&&Array.isArray(S.teams)")
+        await pg.evaluate(SETUP)
+        opts = await pg.evaluate("[...document.querySelectorAll('#teamSel option')].map(o=>o.textContent)")
+        check("team picker offers All teams first", opts[0] == "All teams (combined)" and "Team A" in opts and "Team B" in opts, str(opts))
+        await pg.select_option("#teamSel", "__all")
+        body = await pg.inner_text("#main")
+        check("Dashboard shows the combined view", "All teams, combined" in body)
+        check("points are added across teams", "23 pts" in body and "7 pts" in body and "45 pts" in body, body[:600])
+        nums = await pg.evaluate("(()=>{const R=liveTeams().map(T=>teamStats(T));return {c:sum(R,r=>r.committed),p:sum(R,r=>r.planned),d:sum(R,r=>r.done),cap:sum(R.filter(r=>!r.noCap),r=>r.cap)}})()")
+        check("totals match the teams", nums["c"] == 23 and nums["p"] == 23 and nums["d"] == 7, str(nums))
+        check("a team with capacity planning off is left out of capacity", "1 with capacity planning off" in body)
+        check("one burndown for teams on the same sprint", "Burndown, Sprint 7 · Team A, Team B" in body)
+        check("same-named PODs add up across teams", "PODs across teams" in body and "Team A, Team B" in body)
+        check("blocked story listed under Needs attention", "Blocked" in body and "A2" in body)
+        check("sprint picker is hidden in the combined view", await pg.evaluate("document.querySelector('#sprintSel').hidden"))
+        await pg.evaluate("tab='stories';render()")
+        check("team-only tabs ask to pick a team", "Pick a team" in await pg.inner_text("#main"))
+        await pg.click("#main [data-act=pickTeam]")
+        check("picking a team leaves the combined view", await pg.evaluate("!combinedOn()&&document.querySelector('#teamSel').value===S.active"))
+        await pg.select_option("#teamSel", "__all"); await pg.reload(); await pg.wait_for_function("typeof S==='object'&&S&&S.teams.length===2")
+        check("the choice is kept in this browser", await pg.evaluate("combinedOn()&&document.querySelector('#teamSel').value==='__all'"))
+        await pg.evaluate("tab='lead';render()")
+        check("Leadership still works", "Teams on track" in await pg.inner_text("#main"))
+        await pg.evaluate("S.teams[1].archived=true;save();render()")
+        check("with one team left, the combined option goes away", await pg.evaluate("![...document.querySelectorAll('#teamSel option')].some(o=>o.value==='__all')&&!combinedOn()"))
+        # opening a team from Leadership leaves the combined view; Settings while combined asks for a team
+        await pg.evaluate("S.teams[1].archived=false;save();setCombined(true);tab='settings';render()")
+        check("Settings asks to pick a team while combined", "Pick a team" in await pg.inner_text("#main"))
+        await pg.evaluate("tab='lead';sub.lead='overview';render()")
+        ob = pg.locator("[data-act=openTeam]").first
+        if await ob.count():
+            await ob.click()
+            check("opening a team from Leadership leaves the combined view", await pg.evaluate("!combinedOn()&&tab!=='lead'&&!/All teams, combined/.test(document.querySelector('#main').innerText)"))
+        # a team on an upcoming sprint is named, not silently added as running
+        await pg.evaluate("""(()=>{const B=S.teams[1],d=new Date(),f=n=>{const x=new Date(d);x.setDate(d.getDate()+n);return iso(x);};B.sprints[0].start=f(20);B.sprints[0].end=f(33);setCombined(true);tab='dash';save();render();})()""")
+        check("teams not running today are named", "Not running today" in await pg.inner_text("#main") and "starts" in await pg.inner_text("#main"))
+        check("no page errors", not errors, "; ".join(errors[:3]))
+        await b.close()
+    print(f"{sum(R)} of {len(R)} passed"); sys.exit(0 if all(R) else 1)
+
+asyncio.run(main())

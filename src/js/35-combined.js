@@ -1,0 +1,60 @@
+/* ---------- All teams, combined: the team picker's first option ---------- */
+/* The same place as a team's own Dashboard, with every team's current sprint added up in points: capacity, committed,
+   planned, done, open, scope added and say/do, a burndown for teams on the same sprint dates, a row per team, PODs of
+   the same name added up across teams, and what needs attention anywhere. Nothing is stored apart from the choice, in
+   this browser. Team-only tabs (stories, people, sprint) ask you to pick a team. */
+function combinedOn(){if(liveTeams().length<2){try{if(localStorage.getItem(KEY+".all")==="1")localStorage.setItem(KEY+".all","0");}catch(e){}return false;}try{return localStorage.getItem(KEY+".all")==="1";}catch(e){return false;}}
+function setCombined(v){try{localStorage.setItem(KEY+".all",v?"1":"0");}catch(e){}}
+/* the tabs that only make sense for one team */
+function combinedTeamOnly(t){return ["stories","team","sprint","me","trends","settings","wizard"].includes(t);}
+/* say/do across teams, weighted by points: committed work finished over the last three finished sprints of each team */
+function combinedSayDo(R){let c=0,d=0;R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>history(r.sp,3).forEach(x=>{const k=committedPts(x),v=sayDo(x);if(k&&v!=null){c+=k;d+=v*k;}}));});return c?d/c:null;}
+/* teams on the same sprint dates share one burndown */
+function combinedBurns(R){const G=new Map();R.forEach(r=>{if(!r.sp||!(r.sp.stories||[]).length)return;const k=withTeam(r.T,()=>workingDays(r.sp).join(","));if(!G.has(k))G.set(k,[]);G.get(k).push(r);});
+ return [...G.values()].map(rs=>{const S2=rs.map(r=>withTeam(r.T,()=>sprintSeries(r.sp))).filter(Boolean);if(!S2.length)return null;const n=Math.max(...S2.map(s=>s.remaining.length));
+  const add=k=>Array.from({length:n},(_,i)=>{const v=S2.map(s=>s[k][i]);return v.every(x=>x==null)?null:sum(v,x=>x||0);});
+  return {rs,sp:rs[0].sp,ideal:add("ideal"),remaining:add("remaining"),labels:withTeam(rs[0].T,()=>workingDays(rs[0].sp)).map(d=>niceDate(d))};}).filter(Boolean).sort((a,b)=>b.rs.length-a.rs.length);}
+/* PODs of the same name across teams, added up */
+function combinedPods(R){const M=new Map();R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>podStats(r.sp,r.T)).forEach(p=>{if(!p.p)return;const k=norm(p.name);const o=M.get(k)||{name:p.name,teams:[],people:0,cap:0,capOn:false,committed:0,planned:0,done:0,blocked:0};
+  o.teams.push(r.T.name);o.people+=p.people.length;if(p.cap!=null){o.cap+=p.cap;o.capOn=true;}o.committed+=p.committed;o.planned+=p.planned;o.done+=p.done;o.blocked+=p.blocked;M.set(k,o);});});
+ return [...M.values()].sort((a,b)=>b.planned-a.planned);}
+/* what needs a decision or a push, in every team */
+function combinedAttention(R){const out=[];R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>{const sp=r.sp;
+  liveStories(sp).filter(s=>isBlocked(s)&&!doneBy(s,sp)).forEach(s=>out.push({T:r.T,k:"Blocked",s}));
+  (r.sc.un||[]).forEach(s=>out.push({T:r.T,k:"Added without approval",s}));
+  remUnexplained(sp).forEach(c=>out.push({T:r.T,k:"Taken out, no reason",s:{id:c.id,title:c.title,points:c.points}}));});});
+ return out;}
+function viewCombined(){const R=liveTeams().map(T=>teamStats(T)),W=R.filter(r=>r.sp),capR=W.filter(r=>!r.noCap),offN=W.length-capR.length;
+ if(!W.length)return `<div class="card empty"><h2>All teams</h2><p>No team has a sprint yet. Pick a team and create its first sprint.</p></div>`;
+ const cap=sum(capR,r=>r.cap),planned=sum(W,r=>r.planned),done=sum(W,r=>r.done),committed=sum(W,r=>r.committed),open=planned-done,capPlanned=sum(capR,r=>r.planned);
+ const scopeAdded=sum(W,r=>r.sc.aPts||0),sd=combinedSayDo(W),people=sum(R,r=>withTeam(r.T,()=>activeTeam().length)),blk=sum(R,r=>r.blockers||0);
+ const lvl=l=>R.filter(r=>r.level===l).length,act=W.filter(r=>r.status==="active"&&r.planned),tg=avgOf(act,timeGone),notRun=W.filter(r=>r.status!=="active");
+ const tile=(l,v,s,tone)=>`<div class="metric ${tone?"t-"+tone:""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">All teams, combined</h2><span class="muted small-t">${R.length} teams · ${people} people · each team's current sprint</span></div>
+  <p class="muted small-t" style="margin:6px 0 0">Points from every team added up. Pick a team in the picker to work on it; Leadership compares teams side by side.${notRun.length?` Not running today, so counted as they stand: ${esc(notRun.map(r=>r.T.name+" ("+r.sp.name+", "+(r.status==="upcoming"?"starts "+niceDate(r.sp.start):"ended "+niceDate(r.sp.end))+")").join(", "))}.`:""}</p></div>`;
+ h+=`<div class="grid metrics">
+  ${tile("Teams on track",lvl(0)+" of "+R.filter(r=>r.level>=0).length,`<span style="color:var(--warn)">${lvl(1)} at risk</span> · <span style="color:var(--bad)">${lvl(2)} off track</span>`,lvl(2)?"bad":lvl(1)?"warn":"ok")}
+  ${tile("Capacity",capR.length?fmt(Math.round(cap))+" pts":"–",capR.length?`${capR.length} team${capR.length===1?"":"s"}${offN?` · ${offN} with capacity planning off`:""}`:"capacity planning is off for every team","")}
+  ${tile("Committed",fmt(committed)+" pts",`planned now ${fmt(planned)} pts${scopeAdded>0.5?` · ${fmt(Math.round(scopeAdded))} added`:""}`,"")}
+  ${(()=>{const ap=sum(act,r=>r.planned),ad=sum(act,r=>r.done);return tile("Done",fmt(done)+" pts",`${planned?Math.round(done/planned*100):0}% of planned${tg!=null?` · ${Math.round(tg)}% of the sprint gone`:""}`,ap&&tg!=null?tBehind(ad/ap*100,tg):"");})()}
+  ${tile("Open",fmt(open)+" pts",capR.length?(capPlanned>cap+0.5?`<span style="color:var(--bad)">${fmt(Math.round(capPlanned-cap))} pts over capacity</span>`:`${fmt(Math.round(cap-capPlanned))} pts of capacity spare`):"not judged against capacity",capR.length&&capPlanned>cap+0.5?"bad":"")}
+  ${tile("Say/do",pctTxt(sd),"committed work done, last 3 sprints, by points",tSayDo(sd))}
+  ${(()=>{const nb=sum(W,r=>withTeam(r.T,()=>liveStories(r.sp).filter(s=>isBlocked(s)&&!doneBy(s,r.sp)).length));return tile("Blocked",nb+(nb===1?" story":" stories"),blk?`${blk} blocker${blk===1?"":"s"} logged, all teams`:"no blockers logged",nb||blk?"warn":"ok");})()}</div>`;
+ const BG=combinedBurns(W);BG.slice(0,3).forEach(B=>{h+=`<div class="card"><h2>Burndown, ${esc(B.sp.name)} · ${esc(B.rs.map(r=>r.T.name).join(", "))}</h2>${lineChart([{name:"Ideal",pts:B.ideal,color:"var(--muted)",dash:true},{name:"Remaining",pts:B.remaining,color:"var(--pri)"}],B.labels,{max:Math.max(...B.ideal.concat(B.remaining).filter(v=>v!=null),1),label:"Combined burndown for "+B.rs.map(r=>r.T.name).join(", ")})}
+  <p class="muted small-t" style="margin-bottom:0">Remaining committed and added points of ${B.rs.length===1?"this team":"these teams"}, added up day by day. Teams on other sprint dates have their own chart.</p></div>`;});
+ if(BG.length>3)h+=`<p class="muted small-t">${BG.length-3} more group${BG.length-3===1?"":"s"} of teams on other sprint dates: open those teams to see their burndown.</p>`;
+ const chip=r=>toneChip(r.level===2?"Off track":r.level===1?"At risk":r.level===0?"On track":"No sprint",r.level===2?"bad":r.level===1?"warn":r.level===0?"ok":"");
+ h+=`<div class="card"><h2>By team</h2><div class="scroll"><table><thead><tr><th scope="col">Team</th><th scope="col">Sprint</th><th scope="col">Status</th><th scope="col">People</th><th scope="col">Capacity</th><th scope="col">Committed</th><th scope="col">Planned</th><th scope="col">Done</th><th scope="col">Say/do</th><th scope="col">Blockers</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td><button class="small" data-act="pickTeam" data-id="${esc(r.T.id)}">${esc(r.T.name)}</button></td><td>${r.sp?esc(r.sp.name):"–"}</td><td>${chip(r)}</td><td>${withTeam(r.T,()=>activeTeam().length)}</td>
+   <td>${r.noCap?'<span class="muted">off</span>':r.sp?fmt(Math.round(r.cap))+" pts":"–"}</td><td>${r.sp?fmt(r.committed):"–"}</td><td>${r.sp?fmt(r.planned):"–"}</td><td>${r.sp?`${fmt(r.done)} <span class="muted small-t">${r.planned?Math.round(r.done/r.planned*100):0}%</span>`:"–"}</td><td>${pctTxt(r.sayDo)}</td><td>${r.blockers||"–"}</td></tr>`).join("")}
+  <tr><th scope="row">All teams</th><td></td><td></td><td><b>${people}</b></td><td><b>${capR.length?fmt(Math.round(cap))+" pts":"–"}</b></td><td><b>${fmt(committed)}</b></td><td><b>${fmt(planned)}</b></td><td><b>${fmt(done)}</b></td><td><b>${pctTxt(sd)}</b></td><td><b>${blk||"–"}</b></td></tr></tbody></table></div><p class="muted small-t" style="margin-bottom:0">A team's say/do is its average over its last 3 sprints; the All teams figure adds up points, so bigger teams count for more.</p></div>`;
+ const P=combinedPods(W);
+ if(P.length)h+=`<div class="card"><h2>PODs across teams</h2><div class="scroll"><table><thead><tr><th scope="col">POD</th><th scope="col">Teams</th><th scope="col">People</th><th scope="col">Capacity</th><th scope="col">Committed</th><th scope="col">Planned</th><th scope="col">Done</th><th scope="col">Blocked</th></tr></thead><tbody>
+  ${P.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td class="small-t">${esc(p.teams.join(", "))}</td><td>${p.people}</td><td>${p.capOn?fmt(Math.round(p.cap))+" pts":"–"}</td><td>${fmt(p.committed)}</td><td>${fmt(p.planned)}</td><td>${fmt(p.done)} <span class="muted small-t">${p.planned?Math.round(p.done/p.planned*100):0}%</span></td><td>${p.blocked||"–"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="muted small-t" style="margin-bottom:0">PODs with the same name in different teams are added together.</p></div>`;
+ const A=combinedAttention(W);
+ h+=`<div class="card"><h2>Needs attention</h2>${A.length?`<div class="scroll"><table><thead><tr><th scope="col">Team</th><th scope="col">What</th><th scope="col">Story</th><th scope="col">Pts</th></tr></thead><tbody>${A.slice(0,25).map(a=>`<tr><td>${esc(a.T.name)}</td><td>${esc(a.k)}</td><td><b>${esc(a.s.id)}</b> ${esc(a.s.title||"")}</td><td>${fmt(a.s.points||0)}</td></tr>`).join("")}</tbody></table></div>${A.length>25?`<p class="muted small-t">and ${A.length-25} more. Open the team to see them all.</p>`:""}`:`<p class="muted" style="margin:0">Nothing blocked, added without approval or taken out without a reason.</p>`}</div>`;
+ return h;}
+/* a team-only tab while All teams is picked */
+function viewCombinedPick(){return `<div class="card empty"><h2>Pick a team</h2><p>This page shows one team at a time. All teams combined is on the Dashboard; Leadership compares teams side by side.</p>
+ <div class="row" style="justify-content:center;flex-wrap:wrap">${liveTeams().map(T=>`<button data-act="pickTeam" data-id="${esc(T.id)}">${esc(T.name)}</button>`).join("")}</div></div>`;}

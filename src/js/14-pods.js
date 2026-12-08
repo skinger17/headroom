@@ -90,9 +90,9 @@ function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
   ${arrows}${boxes}${labels}</svg></div>
   <div class="row small-t muted" style="gap:16px;margin-top:6px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--accent)" stroke-width="3"/></svg> planned</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/></svg> not planned</span></div></div>`;}
 /* a person's POD in their home team */
-function homePod(p){const st=p.seats.find(x=>x.T===p.home);return st?podOf(st.m,p.home):null;}
-/* home people grouped by POD, PODs in their set order, "No POD" last */
-function podGroups(T,home){const G=teamPods(T).map(pd=>({name:pd.name,ppl:home.filter(p=>homePod(p)===pd)}));const none=home.filter(p=>!homePod(p));if(none.length)G.push({name:"No POD",ppl:none});return G.filter(g=>g.ppl.length);}
+function homePods(p){const st=p.seats.find(x=>x.T===p.home);return st?podsOf(st.m,p.home):[];}
+/* home people grouped by POD (someone in two PODs shows in both), PODs in their set order, "No POD" last */
+function podGroups(T,home){const G=teamPods(T).map(pd=>({name:pd.name,ppl:home.filter(p=>homePods(p).includes(pd))}));const none=home.filter(p=>!homePods(p).length);if(none.length)G.push({name:"No POD",ppl:none});return G.filter(g=>g.ppl.length);}
 /* names hidden: a POD with fewer than MINCO people folds into "in smaller PODs", so one person can't be picked out */
 function podCountLines(G,total){const big=G.filter(g=>g.ppl.length>=MINCO),small=sum(G.filter(g=>g.ppl.length<MINCO),g=>g.ppl.length);
  if(small&&small<MINCO&&big.length<1)return [total+" people"];if(small&&small<MINCO)return [total+" people in "+G.length+" PODs"];

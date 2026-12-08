@@ -96,17 +96,17 @@ async def main():
         await pg.evaluate("activeT().pods=activeT().pods.slice(0,2);save();render()")
         p0 = await pg.evaluate("activeT().pods[1].id")
         mid = await pg.evaluate("activeT().team[0].id")
-        await pg.select_option(f"#pod-{mid}", p0)
+        await pg.evaluate("([m,p])=>document.querySelector(`[data-act=podMember][data-id=\"${m}\"][data-pod=\"${p}\"]`).click()", [mid, p0])
         rn = pg.locator("input[data-act=podName]").nth(1)
         await rn.fill(XSS); await rn.dispatch_event("change")
         check("renaming a POD to another POD's name is refused", await pg.evaluate("activeT().pods[1].name==='ITSM'"))
         await pg.click(f"[data-act=delPod][data-id='{p0}']")
-        check("removing a POD in use keeps the person, with no POD", await pg.evaluate(f"activeT().team.find(m=>m.id==={mid!r}).pod===''&&activeT().pods.length===1"))
+        check("removing a POD in use keeps the person, with no POD", await pg.evaluate(f"(()=>{{const m=activeT().team.find(m=>m.id==={mid!r});return m.pod===''&&m.pods.length===0&&activeT().pods.length===1}})()"))
 
         # ---- crafted file: junk in every new field ----
         crafted = await pg.evaluate("""(()=>{const d=JSON.parse(JSON.stringify(S));const T=d.teams[0];
           T.pods=[{id:'__proto__',name:'X'},{id:'p1',name:'A'},{id:'p1',name:'B'},{name:''},'bad',{id:'p9',name:'<b>x</b>'}];
-          T.team[0].pod='__proto__';T.team[1].pod={evil:1};T.idNames={'__proto__':'x',ok12:'Fine',long:'y'.repeat(5000),n:5};T.noCap='yes';
+          T.team[0].pod='__proto__';T.team[0].pods=['__proto__',{x:1}];T.team[1].pod={evil:1};T.team[1].pods='junk';T.idNames={'__proto__':'x',ok12:'Fine',long:'y'.repeat(5000),n:5};T.noCap='yes';
           T.sprints[0].movedIn={'__proto__':{t:'a'},S1:{t:5,c:'y'},S9:'bad'};T.sprints[0].movedOut='junk';
           T.sprints[0].stories.push({id:'J1',title:'junk',points:'x',state:5,module:{a:1},released:'nope',created:'2099-99-99'});
           const w=wrap(d),t=w.teams[0];return {pods:t.pods.map(p=>p.id+':'+p.name),pod0:t.team[0].pod,pod1:t.team[1].pod,idn:Object.keys(t.idNames),nameLen:Math.max(...Object.values(t.idNames).map(v=>v.length)),noCap:t.noCap,

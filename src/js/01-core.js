@@ -122,6 +122,7 @@ const sub = {dash:"today",trends:"overview",lead:"overview",help:"start"};
 /* backlog readiness (29-backlog.js); here so storage can use them at boot */
 const BL_STALE=60,BL_MAX=300;
 let BLDRAFT=null;
+let PODOPEN=""; /* the POD tick-box list kept open after a tick */
 const BLCOLS={ac:/^(acceptance criteria|acceptance_criteria|ac|acceptance)$/,desc:/^(description|details|story description)$/,dep:/^(depends on|dependency|dependencies|predecessor|predecessors|blocked by|linked issues?)$/,rank:/^(backlog priority|stack rank|rank|product rank|backlog rank|order|position)$/};
 let BLSHOW=40;
 const REMWHY={goal:"Sprint goal changed",blocked:"Blocked",capacity:"No capacity left (unplanned work or leave)",split:"Split or replaced",big:"Too big for the time left",priority:"Priority changed by the PO",dup:"Duplicate or not needed",other:"Other"};

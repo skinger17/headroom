@@ -33,11 +33,11 @@ function splitPlan(d){const m=d.map,cache=new Map(),B=idBook(d),where=splitWhere
  /* a Sprint column with several values: each team keeps the rows that name its own sprint, when any do */
  plan.forEach(P=>{P.warn=[];if(!P.sp||!P.rows.length||m.sprint<0||d.sprintVal)return;const vals=new Set(P.rows.map(r=>(r[m.sprint]||"").trim()).filter(Boolean));
   if(vals.size>1){const mine=P.rows.filter(r=>sprintMatch(r[m.sprint],P.sp.name));if(mine.length){left+=P.rows.length-mine.length;P.rows=mine;}}});
- plan.forEach(P=>{P.sub={table:{headers:d.table.headers,rows:P.rows},map:m,preset:d.preset,sprintVal:"",moduleVal:"",fileDate:d.fileDate,splitPart:true,from:d.from||S.active};
+ plan.forEach(P=>{P.sub={table:{headers:d.table.headers,rows:P.rows},map:m,preset:d.preset,sprintVal:"",moduleVal:"",fileDate:d.fileDate,splitPart:true,from:d.from||S.active,goesTo:null};
   P.stories=P.rows.length?withTeam(P.T,()=>buildStories(P.sub)):[];P.pts=sum(P.stories,s=>s.points);
   if(P.sp&&P.stories.length)P.warn=withTeam(P.T,()=>importChecks(P.sub,P.stories,P.sp)).map(w=>w.t);});
  /* stories this paste moves out of a team that gets nothing else from it: taken out of that team's sprint, so they aren't counted twice */
- const goesTo=new Map();plan.forEach(P=>{if(P.on&&P.sp)P.stories.forEach(s=>goesTo.set(s.id,P.T));});
+ const goesTo=new Map();plan.forEach(P=>{if(P.on&&P.sp)P.stories.forEach(s=>goesTo.set(s.id,P.T));});plan.forEach(P=>{P.sub.goesTo=goesTo;});
  plan.forEach(P=>{P.moveOut=[];if(!P.sp||(P.on&&P.stories.length))return;(P.sp.stories||[]).forEach(s=>{const to=goesTo.get(s.id);if(to&&to!==P.T)P.moveOut.push({s,to});});});
  return {teams:[...plan.values()],outside:[...outside.values()].sort((a,b)=>b.n-a.n),noOwner,left};}
 /* the import step's split section */
@@ -70,7 +70,7 @@ function doSplit(){const d=importDraft;if(!d||!canSplit())return;const from=S.ac
    /* an export older than the team's last one only fills in history */
    if(msg&&/^Loaded the /.test(msg.ok||""))hist.push(x.T.name);else done.push(x.T.name+" ("+x.stories.length+")");if(msg&&msg.extra)extra.push(" "+x.T.name+":"+msg.extra);});});
  P2.teams.forEach(x=>{if(!x.moveOut.length)return;const sp=x.sp,day=today()<sp.start?sp.start:today()>sp.end?sp.end:today(),ids=new Set(x.moveOut.map(y=>y.s.id));sp.changes=sp.changes||[];
-  x.moveOut.forEach(({s})=>{if(stState(s)!=="done"&&stState(s)!=="cancel"&&!sp.changes.some(c=>c.type==="removed"&&c.id===s.id&&c.date===day))sp.changes.push({type:"removed",id:s.id,title:s.title,points:s.points,owner:s.pid,by:s.openedBy||"",date:day});});
+  sp.movedOut=sp.movedOut||{};x.moveOut.forEach(({s,to})=>{sp.movedOut[s.id]=Object.assign({t:to.id,c:!!(sp.committed&&sp.committed.includes(s.id))},s.firstSeen?{f:s.firstSeen}:{});});
   sp.stories=sp.stories.filter(s=>!ids.has(s.id));moved.push(x.T.name+" ("+ids.size+")");withTeam(x.T,()=>logChange("Moved "+ids.size+" stories to other teams from a split export"));});
  S.active=from;importDraft=null;IMPORT_ASOF="";tab="dash";
  if(added)logChange("Added "+added+(added===1?" person":" people")+" to teams from a split export");

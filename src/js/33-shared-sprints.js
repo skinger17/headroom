@@ -43,14 +43,15 @@ function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;con
   moving.forEach(({s,tm})=>{const c=!!(xs.committed&&xs.committed.includes(s.id));ts.stories.push(Object.assign({},s,{pid:tm.id,module:""}));
    if(c&&Array.isArray(ts.committed)&&!ts.committed.includes(s.id))ts.committed.push(s.id);
    if(xs.approvals&&xs.approvals[s.id]){ts.approvals=ts.approvals||{};ts.approvals[s.id]=xs.approvals[s.id];delete xs.approvals[s.id];}
-   ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c};if(ts.movedOut)delete ts.movedOut[s.id];});
+   ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c,p:true};if(ts.movedOut)delete ts.movedOut[s.id];});
   xs.stories=xs.stories.filter(s=>!ids.has(s.id));if(xs.committed)xs.committed=xs.committed.filter(id=>!ids.has(id));n+=ids.size;
   withTeam(X,()=>logChange("Moved "+ids.size+" "+(ids.size===1?"story":"stories")+" from "+xs.name+" to "+T.name+" with their people"));});});
  if(n&&!dry)MEMO=new WeakMap();return n;}
 /* stories moved here with their people that a paste of this team's own export doesn't have: kept, so they don't vanish */
 function keepMovedIn(sp,fresh,old){const mi=sp.movedIn||{},have=new Set(fresh.map(s=>s.id));Object.keys(mi).forEach(id=>{if(have.has(id))return;const o=old.get(id);if(o)fresh.push(o);else delete mi[id];});}
 /* rows in this team's export for stories that moved to another team with their person: left out, unless the person is back here */
-function dropMovedOut(sp,fresh){const mo=sp.movedOut||{};return fresh.filter(s=>{if(!mo[s.id])return true;const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
+/* only moves with a person (p) are held back; a split routes by assignee each time, so its record never hides a row */
+function dropMovedOut(sp,fresh,d){const mo=sp.movedOut||{},me=activeT();return fresh.filter(s=>{if(!mo[s.id])return true;if(!mo[s.id].p||(d&&d.goesTo&&d.goesTo.get(s.id)===me)){delete mo[s.id];return true;}const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
 /* existing teams that have fallen out of step: another team is in a sprint today and this one has no sprint on those
    dates. Offered on the team's dashboard and, for every team at once, on Leadership. */
 function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).some(x=>x.start<=t&&x.end>=t))return null;
@@ -58,3 +59,37 @@ function runningElsewhere(T){const t=today();if(!T||isExt(T)||(T.sprints||[]).so
 function teamsOutOfStep(){return liveOwnTeams().map(T=>({T,r:runningElsewhere(T)})).filter(x=>x.r);}
 /* gives every team out of step the running and upcoming sprints of the team that has them */
 function lineUpAll(){const done=[];teamsOutOfStep().forEach(({T,r})=>{const got=copySprints(T,r.X);if(got.length){withTeam(T,()=>logChange("Copied "+got.join(", ")+" from "+r.X.name));rehome(T);done.push(T.name);}});return done;}
+/* ---------- A story's status travels with it between teams ---------- */
+/* When a story reaches this team's sprint from another team's sprint with the same start (a split export, a person
+   moving), it keeps what it was there: committed at the start, or added mid-sprint on the day it first appeared. Without
+   this, the new team's first paste would count stories added mid-sprint elsewhere as part of its commitment. */
+/* mode "import": everything another team's same-start sprint knows (used only for stories a split sends here).
+   mode "repair": only clear moves: records aimed at T, and removals logged on the day T's sprint got its first paste
+   (how 2.20.0-2.20.3 recorded a split), so a story T committed or added on its own is never touched. */
+function firstPasteDay(sp){const d=Object.keys(pasteDays0(sp)).sort();return d[0]||null;}
+function inheritMap(sp,T,mode){T=T||activeT();if(!T||!sp)return new Map();return memo("inh",T.id+"|"+sp.id+"|"+(mode||"import"),()=>inheritMap0(sp,T,mode||"import"));}
+function inheritMap0(sp,T,mode){const M=new Map(),fp=mode==="repair"?firstPasteDay(sp):null;
+ liveOwnTeams().forEach(X=>{if(X===T)return;(X.sprints||[]).filter(xs=>xs.start===sp.start&&Array.isArray(xs.committed)).forEach(xs=>{const com=new Set(xs.committed);
+  (xs.changes||[]).forEach(c=>{if(c.type==="removed"&&!M.has(c.id)&&(mode==="import"||(fp&&c.date===fp)))M.set(c.id,{c:com.has(c.id),firstSeen:null,holds:false,X});});
+  /* stories this sprint handed to T, with how they counted and when they first appeared */
+  Object.entries(xs.movedOut||{}).forEach(([id,v])=>{if(v.t===T.id)M.set(id,{c:!!v.c,firstSeen:v.f||null,holds:false,X});});
+  if(mode==="import")(xs.stories||[]).forEach(s=>M.set(s.id,{c:com.has(s.id),firstSeen:s.firstSeen||null,holds:true,X}));});});
+ return M;}
+/* fixes this sprint's commitment and first-seen dates for stories that came from another team; returns how many changed */
+function repairInherited(sp,T,dry){T=T||activeT();if(!sp||!Array.isArray(sp.committed))return 0;const M=new Map(inheritMap(sp,T,"repair"));
+ /* stories that moved here with their person remember how they counted there */
+ Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(!M.has(id))M.set(id,{c:!!v.c,firstSeen:null,holds:false,X:null});});if(!M.size)return 0;let n=0;const com=new Set(sp.committed);
+ (sp.stories||[]).forEach(s=>{const h=M.get(s.id);if(!h)return;
+  if(!h.c&&com.has(s.id)){n++;if(!dry){com.delete(s.id);if(h.firstSeen&&(!s.firstSeen||h.firstSeen<s.firstSeen||s.firstSeen<=sp.start))s.firstSeen=h.firstSeen<sp.start?sp.start:h.firstSeen;}}
+  else if(h.c&&!com.has(s.id)){n++;if(!dry)com.add(s.id);}});
+ if(n&&!dry){sp.committed=[...com];MEMO=new WeakMap();}return n;}
+/* stories logged as taken out of this sprint that are now in another team's sprint with the same start: they moved
+   (a split export or a person moving, before 2.20.4 kept track), so the removal comes off the log */
+function fixMovedRemovals(sp,T,dry){T=T||activeT();if(!sp||!(sp.changes||[]).length)return 0;if(dry)return memo("fmr",T.id+"|"+sp.id,()=>fixMovedRemovals0(sp,T,true));return fixMovedRemovals0(sp,T,false);}
+function fixMovedRemovals0(sp,T,dry){const held=new Map();
+ liveOwnTeams().forEach(X=>{if(X===T)return;(X.sprints||[]).filter(x=>x.start===sp.start).forEach(x=>(x.stories||[]).forEach(s=>held.set(s.id,X)));});
+ const live=new Set(liveStories(sp).map(s=>s.id)),fp=new Map();
+ const mv=sp.changes.filter(c=>{if(c.type!=="removed"||!held.has(c.id)||live.has(c.id)||remWhy(sp,c).why)return false;const X=held.get(c.id);
+  if(!fp.has(X))fp.set(X,(X.sprints||[]).filter(x=>x.start===sp.start).map(firstPasteDay).filter(Boolean).sort()[0]||null);return fp.get(X)===c.date;});if(dry||!mv.length)return mv.length;
+ sp.movedOut=sp.movedOut||{};mv.forEach(c=>{sp.movedOut[c.id]={t:held.get(c.id).id,c:!!(sp.committed&&sp.committed.includes(c.id))};if(sp.remWhy)delete sp.remWhy[remKey(c)];});
+ sp.changes=sp.changes.filter(c=>!mv.includes(c));MEMO=new WeakMap();return mv.length;}

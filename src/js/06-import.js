@@ -88,7 +88,7 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
 function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;let fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
  /* stories that moved between teams with their people stay where they went */
- fresh=dropMovedOut(sp,fresh);
+ fresh=dropMovedOut(sp,fresh,d);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -100,7 +100,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
  keepMovedIn(sp,fresh,oldM);
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
- fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
+ /* a story a split sends here from another team's same-start sprint keeps its first-seen day and its commitment there */
+ const me=activeT(),INH=d.goesTo?inheritMap(sp,me,"import"):new Map(),fromX=id=>!old(id)&&d.goesTo&&d.goesTo.get(id)===me?INH.get(id):null;
+ fresh.forEach(s=>{const o=old(s.id),h=fromX(s.id);s.firstSeen=o?o.firstSeen:h&&h.firstSeen?(h.firstSeen<sp.start?sp.start:h.firstSeen):seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
      First seen: the export's Updated date if it falls in the sprint (the state can't be older than the last edit), else the sprint start */
   if(o&&norm(o.state)===norm(s.state))s.stateSince=stateStart(o,sp);
@@ -111,6 +113,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  if(overlap){const ids=new Set(fresh.map(s=>s.id)),log=(c)=>{const ex=sp.changes.find(x=>x.type===c.type&&x.id===c.id&&x.date===c.date);if(!ex)sp.changes.push(c);else if(c.type==="reestimated")ex.to=c.to;};
   const byId=new Map(fresh.map(x=>[x.id,x]));
   [...oldM.values()].forEach(o=>{if(stState(o)==="done"||stState(o)==="cancel")return;const f=byId.get(o.id);
+   /* gone to another team's sprint with the same start: a move, not a removal */
+   {const to=!f&&d.goesTo&&d.goesTo.get(o.id),X=to&&to!==me?to:null;
+    if(X){sp.movedOut=sp.movedOut||{};sp.movedOut[o.id]=Object.assign({t:X.id,c:!!(sp.committed&&sp.committed.includes(o.id))},o.firstSeen?{f:o.firstSeen}:{});return;}}
    if(!f||stState(f)==="cancel")log({type:"removed",id:o.id,title:o.title,points:o.points,owner:o.pid,by:o.openedBy||"",date:seenDay});});
   fresh.forEach(f=>{const o=old(f.id);if(o&&!o.unpointed&&o.points!==f.points)log({type:"reestimated",id:f.id,title:f.title,from:o.points,to:f.points,owner:f.pid,date:seenDay});});}
  if(!overlap)sp.approvals={};
@@ -120,6 +125,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
  /* a story that came with its person counts as committed here if it was committed where it came from */
  Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(v.c&&sp.committed&&!sp.committed.includes(id)&&fresh.some(f=>f.id===id))sp.committed.push(id);});
+ /* stories that came from another team keep their status there: committed, or added mid-sprint */
+ if(sp.committed){const com=new Set(sp.committed);fresh.forEach(s=>{const h=fromX(s.id);if(!h)return;if(h.c)com.add(s.id);else com.delete(s.id);});sp.committed=[...com];}
+ MEMO=new WeakMap();repairInherited(sp);
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
