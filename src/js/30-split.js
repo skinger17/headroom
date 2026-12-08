@@ -21,7 +21,9 @@ function splitOn(T,name){return withTeam(T,()=>{const pid=matchPerson(name);retu
 function splitPlan(d){const m=d.map,cache=new Map(),B=idBook(d),where=splitWhere(),rows=d.table.rows.filter(r=>m.sprint<0||!d.sprintVal||(r[m.sprint]||"").trim()===d.sprintVal);
  const plan=new Map(splitTeams().map(T=>[T.id,{T,sp:withTeam(T,()=>sprint()),rows:[],on:!(d.off&&d.off[T.id])}]));
  const outside=new Map();let noOwner=0,left=0;
- rows.forEach(r=>{const id=storyId((r[m.id]||"").trim());if(!id)return;const who=splitId((r[m.assignee]||"").trim(),B.known).name;let T=null;
+ const seenId=new Set();
+ /* a repeated story id keeps its first row, as a single-team import does, so it can't land in two teams */
+ rows.forEach(r=>{const id=storyId((r[m.id]||"").trim());if(!id||seenId.has(id))return;seenId.add(id);const who=splitId((r[m.assignee]||"").trim(),B.known).name;let T=null;
   const was=where.get(id);
   /* someone on two teams: a story already in one of their teams stays there; only new stories go to their home team */
   if(who&&was&&splitOn(was.T,who))T=was.T;

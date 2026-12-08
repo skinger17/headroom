@@ -42,6 +42,11 @@ function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
   /* a name shows only when the viewer and every team the person sits in allow names */
   nmOk=p=>S.settings.privacy.names&&p.seats.every(st=>withTeam(st.T,()=>S.settings.privacy.names)),
   lines=T=>{const home=M.people.filter(p=>p.home===T),nm=home.length>0&&home.every(nmOk);
+   /* a team split into PODs: one heading per POD with its people (names where allowed, else counts) */
+   if(teamPods(T).length&&home.length){const G=podGroups(T,home),out=[];
+    if(nm){G.forEach(g=>{if(out.length>=10)return;out.push(g.name+" ("+g.ppl.length+")");g.ppl.slice(0,3).forEach(p=>out.push("  "+cut(p.name,18)+(p.seats.length>1?" ↗":"")));if(g.ppl.length>3)out.push("  +"+(g.ppl.length-3)+" more");});
+     return out.slice(0,11);}
+    return podCountLines(G,home.length).slice(0,6);}
    if(nm){const out=home.slice(0,7).map(p=>cut(p.name,20)+(p.seats.length>1?" ↗":""));if(home.length>7)out.push("+"+(home.length-7)+" more");return out;}
    const r={};home.forEach(p=>{const k=p.role||"Team member";r[k]=(r[k]||0)+1;});const big=Object.entries(r).filter(([,c])=>c>=MINCO),small=sum(Object.entries(r).filter(([,c])=>c<MINCO),([,c])=>c);
    return (small&&small<MINCO&&big.length?[home.length+" people"]:big.map(([k,c])=>c+" "+cut(plural(c,k),18)).concat(small?[small+" in other roles"]:[])).slice(0,6);};
@@ -77,13 +82,21 @@ function podMap(M,L){const teams=M.teams,n=teams.length;if(n<2)return "";
   return `<g><rect x="${(x.cx-bw/2).toFixed(1)}" y="${(x.cy-x.bh/2).toFixed(1)}" width="${bw}" height="${x.bh}" rx="10" fill="var(--card)" stroke="${helps||gets?"var(--accent)":"var(--line)"}" stroke-width="1.5"/>
    <text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="14" font-weight="650" style="fill:var(--ink)">${esc(cut(x.T.name,20))}</text>
    <text x="${(x.cx+bw/2-14).toFixed(1)}" y="${(x.cy-x.bh/2+24).toFixed(1)}" font-size="12" text-anchor="end" style="fill:var(--muted)">${home}</text>
-   ${x.ls.map((l,i)=>`<text x="${(x.cx-bw/2+14).toFixed(1)}" y="${(x.cy-x.bh/2+46+i*17).toFixed(1)}" font-size="12" style="fill:var(--muted)">${esc(cut(l,bw>180?24:20))}</text>`).join("")}</g>`;}).join("");
+   ${x.ls.map((l,i)=>{const ind=l.startsWith("  "),hd=!ind&&teamPods(x.T).length&&x.ls.some(y=>y.startsWith("  "));return `<text x="${(x.cx-bw/2+(ind?26:14)).toFixed(1)}" y="${(x.cy-x.bh/2+46+i*17).toFixed(1)}" font-size="12"${hd?' font-weight="600"':""} style="fill:var(${hd?"--ink":"--muted"})">${esc(cut(l.trim(),bw>180?24:20))}</text>`;}).join("")}</g>`;}).join("");
  const flows=[...pairs.values()],sumTxt=n+" teams; "+(flows.length?flows.map(a=>a.from.name+" to "+a.to.name+": "+a.ppl.size+(a.ppl.size===1?" person":" people")+(a.planned?"":" (not planned)")).join("; "):"no team gives time to another");
- return `<div class="card"><h2>Team map</h2><p class="muted small-t" style="margin-top:0">Each box is a team, with its people${S.settings.privacy.names?" (↗ also works in another team)":" by role"}. Arrows show time given to another team: solid when it's planned as a % on that team, dashed when stories show help nobody planned. Thicker arrows carry more hours and points.</p>
+ return `<div class="card"><h2>Team map</h2><p class="muted small-t" style="margin-top:0">Each box is a team, with its people${S.settings.privacy.names?" (↗ also works in another team)":" by role"}, grouped by POD where the team has PODs. Arrows show time given to another team: solid when it's planned as a % on that team, dashed when stories show help nobody planned. Thicker arrows carry more hours and points.</p>
   <div class="scroll"><svg class="podmap" viewBox="0 0 ${W} ${Math.round(H)}" role="img" aria-label="${esc(sumTxt)}" style="width:100%;min-width:640px;height:auto;display:block">
   <defs><marker id="pm-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker><marker id="pm-u" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
   ${arrows}${boxes}${labels}</svg></div>
   <div class="row small-t muted" style="gap:16px;margin-top:6px"><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--accent)" stroke-width="3"/></svg> planned</span><span><svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/></svg> not planned</span></div></div>`;}
+/* a person's POD in their home team */
+function homePod(p){const st=p.seats.find(x=>x.T===p.home);return st?podOf(st.m,p.home):null;}
+/* home people grouped by POD, PODs in their set order, "No POD" last */
+function podGroups(T,home){const G=teamPods(T).map(pd=>({name:pd.name,ppl:home.filter(p=>homePod(p)===pd)}));const none=home.filter(p=>!homePod(p));if(none.length)G.push({name:"No POD",ppl:none});return G.filter(g=>g.ppl.length);}
+/* names hidden: a POD with fewer than MINCO people folds into "in smaller PODs", so one person can't be picked out */
+function podCountLines(G,total){const big=G.filter(g=>g.ppl.length>=MINCO),small=sum(G.filter(g=>g.ppl.length<MINCO),g=>g.ppl.length);
+ if(small&&small<MINCO&&big.length<1)return [total+" people"];if(small&&small<MINCO)return [total+" people in "+G.length+" PODs"];
+ return big.map(g=>g.name+": "+g.ppl.length+" people").concat(small?[small+" in smaller PODs"]:[]);}
 function plural(n,w){return n===1?w:/s$/i.test(w)?w:w+"s";}
 
 function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
@@ -99,8 +112,9 @@ function viewPods(){const M=podModel(),L=podLinks(),teams=M.teams,ppl=M.people;
   if(!S.settings.privacy.names){let o=0;Object.keys(roles).forEach(k=>{if(roles[k]<MINCO){o+=roles[k];delete roles[k];}});if(o&&o<MINCO&&Object.keys(roles).length){Object.keys(roles).forEach(k=>delete roles[k]);roles["Team member"]=home.length;}else if(o)roles["in other role"]=o;}
   const out=L.filter(x=>x.from===T),inn=L.filter(x=>x.to===T),agg=(arr,side)=>{const g=new Map();arr.forEach(x=>{const o=side==="to"?x.to:x.from;const a=g.get(o.id)||{T:o,n:new Set(),h:0,d:0};a.n.add(x.p.key);a.h+=x.hours;a.d+=x.doneNow+x.done3;g.set(o.id,a);});return [...g.values()];};
   const line=(a,verb)=>`<li><b>${esc(a.T.name)}</b>: ${a.n.size} ${a.n.size===1?"person":"people"}${a.h?", "+fmt(Math.round(a.h))+" h planned":""}${a.d?", "+fmt(a.d)+" pts done":""}</li>`;
-  return `<div class="card pod"><h3>${esc(T.name)}</h3><p class="small-t muted" style="margin:0 0 6px">${home.length} ${home.length===1?"person":"people"} at home${withTeam(T,()=>{const sp=liveSprint();return sp?" · "+fmt(Math.round(sum(activeTeam(),m=>capHours(sp,m))))+" focus hours this sprint":"";})}</p>
+  return `<div class="card pod"><h3>${esc(T.name)}</h3><p class="small-t muted" style="margin:0 0 6px">${home.length} ${home.length===1?"person":"people"} at home${T.noCap?" · capacity planning off":withTeam(T,()=>{const sp=liveSprint();return sp?" · "+fmt(Math.round(sum(activeTeam(),m=>capHours(sp,m))))+" focus hours this sprint":"";})}</p>
    <div class="row" style="gap:4px;margin-bottom:6px">${Object.entries(roles).map(([r,n])=>`<span class="chip" style="margin:0">${n} ${esc(plural(n,r))}</span>`).join("")}</div>
+   ${teamPods(T).length&&home.length?`<p class="small-t" style="margin:4px 0"><b>PODs:</b> ${esc((S.settings.privacy.names?podGroups(T,home).map(g=>g.name+" "+g.ppl.length):podCountLines(podGroups(T,home),home.length)).join(" · "))}</p>`:""}
    ${out.length?`<p class="small-t" style="margin:6px 0 2px"><b>Gives time to</b></p><ul class="podl">${agg(out,"to").map(a=>line(a)).join("")}</ul>`:""}
    ${inn.length?`<p class="small-t" style="margin:6px 0 2px"><b>Gets help from</b></p><ul class="podl">${agg(inn,"from").map(a=>line(a)).join("")}</ul>`:""}
    ${!out.length&&!inn.length?`<p class="muted small-t" style="margin:6px 0 0">Works on its own.</p>`:""}</div>`;}).join("")}</div>`;

@@ -26,8 +26,16 @@ MUTATE = r"""
   if(r()<0.1)T.name=pick(WEIRD);
   for(const m of T.team||[]){if(r()<0.1)m.name=pick(WEIRD);if(r()<0.1)m.pct=pick(NUMS);if(r()<0.05)m.company=pick(WEIRD);if(r()<0.05)m.aliases=[pick(WEIRD),'Dev','ALL'];}
   if(r()<0.05)T.team.push(JSON.parse(JSON.stringify(T.team[0]||{id:'dup',name:'Dup'})));
+  /* 2.20: capacity planning off, PODs, user IDs, moved stories */
+  if(r()<0.3)T.noCap=pick([true,false,'yes',1]);
+  if(r()<0.5)T.pods=pick([[{id:'p1',name:'ITSM'},{id:'p2',name:pick(WEIRD)}],[{id:'__proto__',name:'X'}],[{id:'p1',name:'A'},{id:'p1',name:'B'}],'x',[{name:''}],[{id:'p3',name:'No POD'}]]);
+  for(const m of T.team||[]){if(r()<0.4)m.pod=pick(['p1','p2','missing','__proto__',5,'']);}
+  if(r()<0.2)T.idNames=pick([{ab123:'Ananya Rao','__proto__':'x'},'bad',{x:5},{[pick(WEIRD)]:pick(WEIRD)}]);
   for(const sp of T.sprints||[]){
    if(r()<0.05)sp.stories=[];
+   if(r()<0.2)sp.movedIn=pick([{S1:{t:'missing',c:true}},'x',{'__proto__':{t:'a'}},{[pick(WEIRD)]:{t:5,c:'y'}}]);
+   if(r()<0.2)sp.movedOut=pick([{S2:{t:d.teams[0].id,c:false}},[],null]);
+   for(const st of sp.stories||[]){if(r()<0.1)st.module=pick(['ITSM','ITOM',pick(WEIRD),5]);if(r()<0.05)st.released=pick(['2099-01-01','x','2020-01-01']);if(r()<0.05)st.created=pick(['2030-01-01','','bad']);}
    if(r()<0.03)sp.end=sp.start;
    if(r()<0.03){const t=sp.start;sp.start=sp.end;sp.end=t;}
    if(r()<0.03)sp.start='2026-13-45';
@@ -55,7 +63,7 @@ MUTATE = r"""
 """
 
 VIEWS = r"""
-()=>{const out=[];const subs={dash:['today','standup','po','plan','blockers','unplanned','retro'],lead:['overview','compare','risks','deps','epics','companies','pods'],help:['start','glossary','calc','share','faq'],trends:['overview','sources','people','spill','table']};
+()=>{const out=[];const subs={dash:['today','standup','po','plan','blockers','unplanned','retro','cap','burn','flags','backlog','email'],lead:['overview','compare','risks','deps','epics','companies','pods'],help:['start','glossary','calc','share','faq'],trends:['overview','sources','people','spill','lead','removed','table']};
  const tabs=['dash','sprint','stories','team','me','trends','lead','settings','help'];
  for(const T of S.teams){S.active=T.id;
   for(const t of tabs){const ss=subs[t]||[null];for(const s of ss){tab=t;if(s)sub[t]=s;let err=null;try{render();}catch(e){err=String(e&&e.stack||e);}
