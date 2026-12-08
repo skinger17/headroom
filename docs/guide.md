@@ -87,11 +87,13 @@ If your export writes Assigned to as Name (ID), Headroom shows the name in Opene
 
 A new team gets the running and upcoming sprints of the team you were on. A team with no sprints is offered another team's on its dashboard, and New sprint can create the sprint in all your teams at once (a team that already has a sprint on those dates is skipped). Each team keeps its own stories, leave and commitment.
 
+A team you already had that has no sprint running, while another team is in one, gets Use the same sprints here on its dashboard. Leadership lists every team out of step and lines them up in one click.
+
 When you move someone to another team under Team and leave, their unfinished stories in the current sprint move with them, together with their commitment. Done stories stay with the team that delivered them. A later paste of either team's export keeps the move.
 
 ### PODs inside a team
 
-Team and leave → PODs in <team> splits a team into PODs, such as ITSM and ITOM. Pick each person's POD in the people table. A story counts for a POD when the export's Team or module column names the POD, otherwise through the POD of the person it's assigned to. Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left and blocked stories, and each team card on Leadership has a line per POD. Removing a POD keeps its people in the team. Leadership → People across teams shows who gives time to more than one team.
+Team and leave → PODs in <team> splits a team into PODs, such as ITSM and ITOM. Pick each person's POD in the people table. A story counts for a POD when the export's Team or module column names the POD, otherwise through the POD of the person it's assigned to. Dashboard → By POD shows each POD's people, capacity, committed, planned and done points, open work against time left and blocked stories, and each team card on Leadership has a line per POD. Removing a POD keeps its people in the team. Leadership → People across teams shows who gives time to more than one team, and its map lists each team's PODs with their people.
 
 ### Capacity planning on or off
 

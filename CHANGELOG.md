@@ -4,6 +4,12 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.3
+
+- Teams that already exist line up with the current sprint. A team with no sprint running while another team is in one gets Use the same sprints here on its dashboard, and Leadership lists every team out of step and lines them up in one click. Teams that run their own sprint on other dates are left alone.
+- The team map under Leadership → People across teams shows each team's PODs with their people. With names hidden it shows counts, and PODs of fewer than 3 people are folded together.
+- Fixed: a story that appeared twice in an export could land in two teams when you split it. The first row now wins, as it does for a single team.
+
 ## 2.20.2
 
 - PODs inside a team. Under Team and leave, split a team into PODs, such as ITSM and ITOM, and pick each person's POD in the people table. Removing a POD keeps its people in the team.

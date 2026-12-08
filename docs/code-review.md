@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.20.2. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.20.2 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.20.3. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.20.3 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,13 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Line-up, team map and negative tests (2.20.3)
+
+`tests/deep/negative.py` (35 checks) tries hostile names and pasted script in every new field, header-only and junk pastes, crafted files with junk in PODs, user-ID maps, the capacity flag, moved-story maps and story fields, empty and odd states, copy and line-up edge cases, same-name people, view-only teams, map privacy and a 5,000-row split. `fuzz.py` now changes the 2.20 fields at random and opens every new sub-tab.
+
+- **Found and fixed:** a story id repeated in an export landed in two teams when the export was split. The first row now wins, as in a single-team import. Test: "a repeated story id is imported once".
+- **Privacy on the map:** with names hidden, a POD of fewer than 3 people isn't named, using the same rule as roles. Test: "a one-person POD isn't named when names are hidden".
 
 ## PODs inside a team (2.20.2)
 
