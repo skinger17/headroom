@@ -1,0 +1,119 @@
+"""Split one export across teams by who's on them, capacity planned elsewhere, and names for user IDs in Opened by.
+
+    python3 tests/deep/split.py
+"""
+import asyncio, os, pathlib, sys
+from playwright.async_api import async_playwright
+
+APP = (pathlib.Path(__file__).resolve().parents[2] / "Headroom.html").as_uri()
+R = []
+def check(name, ok, detail=""):
+    R.append(bool(ok)); print(("PASS " if ok else "FAIL ") + name + (f"  ({detail})" if detail and not ok else ""))
+
+# sample data only: made-up people and IDs
+CSV = "\n".join([
+ '"Number","Short description","Assigned to","Points","State","Sprint","Opened by","Created"',
+ '"A1","Login page","Ananya Rao (ar1042)","5","Work in progress","Sprint 7","pk2001","2026-01-01"',
+ '"A2","Logout","Karan Mehta (km1077)","3","Ready","Sprint 7","ar1042","2026-01-01"',
+ '"B1","Vendor API","Liu Wei (lw3300)","8","Ready","Sprint 7","pk2001","2026-01-01"',
+ '"B2","Vendor docs","Priya Kapoor (pk2001)","2","Complete","Sprint 7","lw3300","2026-01-01"',
+ '"X1","Stray story","Sam Outsider (so9999)","1","Ready","Sprint 7","so9999","2026-01-01"',
+ '"U1","Nobody yet","","2","Ready","Sprint 7","pk2001","2026-01-01"',
+ '"S1","Shared person","Dev Shah (ds5000)","3","Ready","Sprint 7","ar1042","2026-01-01"',
+])
+
+SETUP = """(()=>{const mk=(name,people)=>{const T=newTeam(name);T.team=people.map(([n,p])=>({id:uid(),name:n,role:"Developer",pct:p,aliases:[]}));
+ const t=today(),ns={id:uid(),name:"Sprint 7",start:addWorkDays?t:t,end:t,goal:"",att:{},events:[],stories:[],pct:{},committed:null};
+ T.sprints=[ns];T.current=ns.id;return T;};
+ const A=mk("Team A",[["Ananya Rao",100],["Karan Mehta",100],["Dev Shah",70]]),B=mk("Team B",[["Liu Wei",100],["Priya Kapoor",100],["Dev Shah",30]]);
+ S.teams.push(A,B);S.active=A.id;
+ /* sprint dates: two working weeks around today */
+ const d=new Date();const s=new Date(d);s.setDate(d.getDate()-3);const e=new Date(d);e.setDate(d.getDate()+10);
+ [A,B].forEach(T=>{T.sprints[0].start=iso(s);T.sprints[0].end=iso(e);});save();render();return [A.id,B.id];})()"""
+
+async def main():
+    async with async_playwright() as p:
+        kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+        b = await p.chromium.launch(**kw); errors = []
+        pg = await b.new_page(viewport={"width": 1280, "height": 900})
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await pg.goto(APP); await pg.evaluate("localStorage.clear()"); await pg.reload()
+        await pg.wait_for_function("typeof S==='object'&&S&&Array.isArray(S.teams)")
+        ids = await pg.evaluate(SETUP.replace("addWorkDays?t:t", "t"))
+        await pg.evaluate("tab='stories';render()")
+        await pg.fill("#paste", CSV); await pg.click("[data-act=readPaste]")
+        check("split option shows with two teams", await pg.locator("input[data-act=splitMode][value=split]").count() == 1)
+        await pg.check("input[data-act=splitMode][value=split]")
+        txt = await pg.inner_text("main") if await pg.locator("main").count() else await pg.inner_text("body")
+        check("plan lists both teams", "Team A" in txt and "Team B" in txt)
+        check("outsider is listed", "Sam Outsider" in txt)
+        check("unassigned story asks where to go", "no assignee" in txt)
+        await pg.click("[data-act=doSplit]")
+        st = await pg.evaluate("""(()=>{const g=n=>S.teams.find(t=>t.name===n);const ids=T=>T.sprints[0].stories.map(s=>s.id).sort().join(",");
+          const A=g("Team A"),B=g("Team B");return {a:ids(A),b:ids(B),by:Object.fromEntries(A.sprints[0].stories.concat(B.sprints[0].stories).map(s=>[s.id,s.openedBy])),
+          asg:A.sprints[0].stories.map(s=>s.assignee),al:A.team.find(m=>m.name==="Ananya Rao").aliases,act:S.active===A.id,map:Object.assign({},A.idNames,B.idNames),msg:msg&&msg.ok};})()""")
+        check("Team A gets its people's stories, the shared person's and the unassigned one", st["a"] == "A1,A2,S1,U1", st["a"])
+        check("Team B gets its people's stories", st["b"] == "B1,B2", st["b"])
+        check("outsider left out by default", "X1" not in st["a"] + st["b"])
+        check("assignee keeps the name, not the ID", all("(" not in a for a in st["asg"]), str(st["asg"]))
+        check("ID learned as another name", "ar1042" in st["al"], str(st["al"]))
+        check("Opened by shows names", st["by"].get("A1") == "Priya Kapoor" and st["by"].get("A2") == "Ananya Rao" and st["by"].get("B2") == "Liu Wei", str(st["by"]))
+        check("the selected team is unchanged", st["act"])
+        toast = await pg.inner_text("body")
+        check("message names both teams", "Imported into Team A" in toast and "Team B (" in toast)
+
+        # route the outsider to Team B on a second paste; a story losing its assignee stays where it was
+        csv2 = CSV.replace('"A2","Logout","Karan Mehta (km1077)"', '"A2","Logout",""').replace('"B1","Vendor API","Liu Wei (lw3300)"', '"B1","Vendor API",""')
+        await pg.evaluate("tab='stories';render()"); await pg.fill("#paste", csv2); await pg.click("[data-act=readPaste]")
+        check("split choice is remembered", await pg.is_checked("input[data-act=splitMode][value=split]"))
+        await pg.select_option("select[data-act=splitRoute]", label="Add to Team B")
+        await pg.click("[data-act=doSplit]")
+        st = await pg.evaluate("""(()=>{const g=n=>S.teams.find(t=>t.name===n);const ids=T=>T.sprints[0].stories.map(s=>s.id).sort().join(",");return {a:ids(g("Team A")),b:ids(g("Team B")),bt:g("Team B").team.map(m=>m.name)};})()""")
+        check("unassigned stories stay with their team", "A2" in st["a"] and "B1" in st["b"], str(st))
+        check("routed outsider joins Team B with their story", "Sam Outsider" in st["bt"] and "X1" in st["b"], str(st))
+
+        # review fixes: bracketed names still match, false IDs, a story moving out of a team that gets nothing else
+        u = await pg.evaluate("""(()=>{const A=S.teams.find(t=>t.name==='Team A');return withTeam(A,()=>{A.team.push({id:'pq',name:'Priya (P2)',role:'',pct:100,aliases:['Ananya R (ar77)']});
+          const r=[!!matchPerson('Priya (P2)'),matchPerson('Ananya R (ar77)')==='pq',splitId('Kumar, Ravi (Jr.)').id,splitId('Ops (L2)').id,splitId('Ana Rao (ar1042)').id];A.team.pop();return r;});})()""")
+        check("names with brackets still match people and other names", u[0] and u[1], str(u))
+        check("Jr. and L2 aren't IDs, ar1042 is", u[2] == "" and u[3] == "" and u[4] == "ar1042", str(u))
+        csv3 = "\n".join([CSV.split("\n")[0], '"B2","Vendor docs","Ananya Rao (ar1042)","2","Complete","Sprint 7","lw3300","2026-01-01"'])
+        await pg.evaluate("tab='stories';render()"); await pg.fill("#paste", csv3); await pg.click("[data-act=readPaste]")
+        check("plan says the story moves team", "moves from Team B to Team A" in await pg.inner_text("body"))
+        await pg.click("[data-act=doSplit]")
+        mv = await pg.evaluate("""(()=>{const g=n=>S.teams.find(t=>t.name===n).sprints[0];return {a:g('Team A').stories.map(s=>s.id),b:g('Team B').stories.map(s=>s.id)};})()""")
+        check("a moved story is in one team only", "B2" in mv["a"] and "B2" not in mv["b"], str(mv))
+        # someone on two teams keeps a story where it already is
+        await pg.evaluate("""(()=>{const B=S.teams.find(t=>t.name==='Team B'),A=S.teams.find(t=>t.name==='Team A');A.sprints[0].stories=A.sprints[0].stories.filter(s=>s.id!=='S1');
+          B.sprints[0].stories.push({id:'S1',title:'Shared person',assignee:'Dev Shah',pid:null,points:3,unpointed:false,state:'Ready',openedBy:'',closed:'',updated:'',created:'',firstSeen:today()});save();})()""")
+        await pg.evaluate("tab='stories';render()"); await pg.fill("#paste", CSV); await pg.click("[data-act=readPaste]"); await pg.click("[data-act=doSplit]")
+        sh = await pg.evaluate("""S.teams.find(t=>t.name==='Team B').sprints[0].stories.some(s=>s.id==='S1')&&!S.teams.find(t=>t.name==='Team A').sprints[0].stories.some(s=>s.id==='S1')""")
+        check("a person on two teams keeps a story in the team it's in", sh)
+
+        # capacity planned elsewhere
+        await pg.evaluate(f"S.active={ids[1]!r};tab='team';render()")
+        await pg.check("input[data-act=noCap]")
+        nc = await pg.evaluate("activeT().noCap===true")
+        check("switch sets the team flag", nc)
+        await pg.evaluate("tab='dash';sub.dash='today';render()")
+        body = await pg.inner_text("body")
+        check("dashboard says capacity is planned elsewhere", "planned elsewhere" in body)
+        check("no Capacity sub-tab", await pg.locator("[data-act=sub][data-k=cap], button:has-text('Capacity')").count() == 0 or "Over capacity" not in body)
+        lead = await pg.evaluate("(()=>{const r=teamStats(S.teams.find(t=>t.name==='Team B'));return {cap:r.cap,over:r.over.length,why:r.why.join('|'),short:r.short}})()")
+        check("Leadership skips its capacity", lead["cap"] == 0 and lead["over"] == 0 and "planned elsewhere" in lead["why"] and lead["short"] is None, str(lead))
+        await pg.evaluate("tab='lead';sub.lead='overview';render()")
+        check("Leadership card shows planned elsewhere", "Capacity planned elsewhere" in await pg.inner_text("body"))
+        await pg.evaluate("sub.lead='compare';render()")
+        check("Compare shows planned elsewhere", "Planned elsewhere" in await pg.inner_text("body"))
+        await pg.evaluate(f"S.active={ids[1]!r};tab='dash';sub.dash='plan';render()")
+        await pg.evaluate(f"S.active={ids[1]!r};tab='dash';sub.dash='email';render()")
+        # survives a reload (storage keeps the flag and the ID map)
+        await pg.evaluate("save()"); await asyncio.sleep(0.5); await pg.reload(); await pg.wait_for_function("typeof S==='object'&&S&&S.teams.length===2")
+        kept = await pg.evaluate("(()=>{const B=S.teams.find(t=>t.name==='Team B');return B.noCap===true})()")
+        check("flag survives a reload", kept)
+        check("no page errors", not errors, "; ".join(errors[:3]))
+        await b.close()
+    print(f"{sum(R)} of {len(R)} passed"); sys.exit(0 if all(R) else 1)
+
+asyncio.run(main())

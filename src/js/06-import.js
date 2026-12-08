@@ -27,12 +27,48 @@ function parseDate(v){v=String(v||"").trim();if(!v)return "";let m;
 /* give unassigned stories in every sprint of this team an owner, after people or their other names change */
 function relink(){S.sprints.forEach(x=>(x.stories||[]).forEach(st=>{if(!st.pid&&st.assignee)st.pid=matchPerson(st.assignee);}));}
 /* the person an export's assignee refers to: full name, 'Last, First', another name, or a unique first name */
-function matchPerson(name){const n=norm(name);if(!n)return null;
+function matchPerson(name){const raw=matchRaw(name);if(raw)return raw;const x=splitId(name);return x.id?matchRaw(x.name):null;}
+function matchRaw(name){const n=norm(name);if(!n)return null;
  let m=S.team.find(p=>norm(p.name)===n);if(m)return m.id;
  if(n.includes(",")){const [l,f]=n.split(",").map(x=>x.trim());m=S.team.find(p=>norm(p.name)===f+" "+l);if(m)return m.id;}
  m=S.team.find(p=>(p.aliases||[]).map(norm).includes(n));if(m)return m.id;
  const firsts=S.team.filter(p=>norm(p.name).split(" ")[0]===n.split(" ")[0]&&norm(p.name).split(" ").length===1);if(firsts.length===1)return firsts[0].id;
  return null;}
+/* "Ananya Rao (ar1042)" -> name and user ID. A bracketed word only counts as an ID when it looks like one (a digit, a dot,
+   underscore or @), or when it also turns up in the Opened by column, so "Ananya Rao (Contractor)" keeps its brackets */
+const IDRX=/^(.*\S)\s*[(\[]\s*([\w.@-]{2,40})\s*[)\]]\s*$/;
+function splitId(v,known){const t=String(v||"").trim(),m=t.match(IDRX);if(!m)return {name:t,id:""};
+ const id=m[2];if(/^(jr|sr|l\d|v\d+|ii|iii|iv)\.?$/i.test(id))return {name:t,id:""};
+ return (id.length>=3&&/[\d_@]/.test(id))||(known&&known.has(norm(id)))?{name:m[1].trim(),id}:{name:t,id:""};}
+/* user ID -> name, from this paste's "Name (ID)" cells, IDs remembered on any team, and IDs saved as someone's other name */
+function idBook(d){const m=d&&d.map,book=new Map(),known=new Set();
+ if(m&&m.openedBy>=0)d.table.rows.forEach(r=>{const v=norm(r[m.openedBy]);if(v)known.add(v);});
+ S.teams.forEach(T=>{Object.entries(T.idNames||{}).forEach(([k,v])=>book.set(k,v));
+  (T.team||[]).forEach(p=>(p.aliases||[]).forEach(a=>{const x=splitId(a,known);if(!x.id&&a&&!/\s/.test(a)&&/[\d._@]/.test(a))book.set(norm(a),p.name);}));});
+ const bad=new Set(),fresh=new Map();
+ if(m)["assignee","openedBy"].forEach(k=>{if(m[k]>=0)d.table.rows.forEach(r=>{const x=splitId(r[m[k]],known);if(!x.id||!x.name)return;const id=norm(x.id),nm=niceName(x.name),was=fresh.get(id);
+  /* the same ID next to two different names isn't an ID: ignore it */
+  if(was&&norm(was)!==norm(nm))bad.add(id);else fresh.set(id,nm);});});
+ fresh.forEach((nm,id)=>{if(!bad.has(id))book.set(id,nm);});bad.forEach(id=>book.delete(id));
+ return {book,known,bad};}
+/* after an import: a "Name (ID)" for someone on this team adds the ID to their other names; anyone else's ID is kept on the
+   team (ID and name only, at most 500) so Opened by can show their name. Stories already stored with that ID as Opened by,
+   in any sprint of any team, get the name too. */
+function learnIds(d){const T=activeT();if(!T||isExt(T))return 0;const m=d.map,B=idBook(d),seen=new Map(),g=k=>m[k]>=0;
+ /* only the rows that went into this team's sprint */
+ const rows=d.table.rows.filter(r=>(!g("sprint")||!d.sprintVal||(r[m.sprint]||"").trim()===d.sprintVal)&&(!g("module")||!d.moduleVal||d.moduleVal==="*"||(r[m.module]||"").trim()===d.moduleVal));
+ ["assignee","openedBy"].forEach(k=>{if(g(k))rows.forEach(r=>{const x=splitId(r[m[k]],B.known);if(x.id&&x.name&&!B.bad.has(norm(x.id)))seen.set(norm(x.id),{id:x.id,name:niceName(x.name)});});});
+ T.idNames=T.idNames||{};let al=0;
+ seen.forEach((x,k)=>{const pid=matchPerson(x.name),p=pid&&S.team.find(y=>y.id===pid);
+  if(p){if(!(p.aliases||[]).some(a=>norm(a)===k)){p.aliases=p.aliases||[];p.aliases.push(x.id);al++;}delete T.idNames[k];}
+  else if(okKey(k)){delete T.idNames[k];T.idNames[k]=x.name;}});
+ if(al)logChange("Saved "+al+" user ID"+(al===1?"":"s")+" from the export as other names");
+ {const ks=Object.keys(T.idNames);if(ks.length>500)ks.slice(0,ks.length-500).forEach(k=>delete T.idNames[k]);}
+ let n=0;const fix=v=>{const nm=v&&B.book.get(norm(v));return nm&&nm!==v?nm:null;};
+ S.teams.forEach(TT=>(TT.sprints||[]).forEach(x=>{(x.stories||[]).forEach(st=>{const f=fix(st.openedBy);if(f){st.openedBy=f;n++;}});(x.changes||[]).forEach(c=>{const f=fix(c.by);if(f)c.by=f;});}));
+ return n;}
+/* what to show for an Opened by cell: the name behind a user ID when Headroom knows it */
+function whoOpened(v,B){const x=splitId(v,B.known);if(x.id)return niceName(x.name);const n=B.book.get(norm(v));return n||String(v||"").trim();}
 /* stories from the mapped export rows (only the chosen sprint's rows, if there's a Sprint column) */
 /* points from an export cell: a number ("5"), a label with a number ("Med (4)", "High - 8"), or a label set in Settings → States ("Large=13") */
 function readPoints(v){const t=String(v||"").trim();if(!t)return NaN;const n=parseFloat(t.replace(",","."));if(!isNaN(n)&&/^[\d.,\s]+$/.test(t))return n;
@@ -42,10 +78,11 @@ function readPoints(v){const t=String(v||"").trim();if(!t)return NaN;const n=par
 /* a story the Scrum tool marks as blocked: a Blocked/Flagged column that's set, or a state listed under Settings → States → Blocked */
 function truthy(v){return /^(true|yes|y|1|x|blocked|impediment|flagged)$/i.test(String(v||"").trim());}
 function isBlocked(s){return stState(s)==="open"&&(!!s.blocked||listSet(S.settings.blockedStates).has(norm(s.state)));}
-function buildStories(d){const m=d.map,g=k=>m[k]>=0;const rows=d.table.rows.filter(r=>(!g("sprint")||!d.sprintVal||(r[m.sprint]||"").trim()===d.sprintVal)&&(!g("module")||!d.moduleVal||d.moduleVal==="*"||(r[m.module]||"").trim()===d.moduleVal));
+function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.table.rows.filter(r=>(!g("sprint")||!d.sprintVal||(r[m.sprint]||"").trim()===d.sprintVal)&&(!g("module")||!d.moduleVal||d.moduleVal==="*"||(r[m.module]||"").trim()===d.moduleVal));
  return rows.map(r=>{const v=k=>g(k)?(r[m[k]]||"").trim():"";const raw=v("points"),pts=readPoints(raw);
-  return {id:storyId(v("id")),title:v("title"),assignee:v("assignee"),pid:matchPerson(v("assignee")),points:isNaN(pts)?0:Math.min(1000,Math.max(0,pts)),unpointed:isNaN(pts)||pts===0,rawPoints:isNaN(pts)&&raw?raw.slice(0,40):"",blocked:truthy(v("blocked")),
-   state:v("state"),openedBy:v("openedBy"),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created"))};})
+  const who=splitId(v("assignee"),B.known).name;if(who!==v("assignee")){d.rawOf=d.rawOf||Object.create(null);d.rawOf[who]=v("assignee");}
+  return {id:storyId(v("id")),title:v("title"),assignee:who,pid:matchPerson(who),points:isNaN(pts)?0:Math.min(1000,Math.max(0,pts)),unpointed:isNaN(pts)||pts===0,rawPoints:isNaN(pts)&&raw?raw.slice(0,40):"",blocked:truthy(v("blocked")),
+   state:v("state"),openedBy:whoOpened(v("openedBy"),B),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created"))};})
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
@@ -74,13 +111,13 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const blk
    if(!f||stState(f)==="cancel")log({type:"removed",id:o.id,title:o.title,points:o.points,owner:o.pid,by:o.openedBy||"",date:seenDay});});
   fresh.forEach(f=>{const o=old(f.id);if(o&&!o.unpointed&&o.points!==f.points)log({type:"reestimated",id:f.id,title:f.title,from:o.points,to:f.points,owner:f.pid,date:seenDay});});}
  if(!overlap)sp.approvals={};
- fresh.forEach(f=>{delete f.rawPoints;});sp.stories=fresh;{const T=activeT();if(T&&d.map.module>=0)T.moduleVal=d.moduleVal||"";}
+ fresh.forEach(f=>{delete f.rawPoints;});sp.stories=fresh;learnIds(d);{const T=activeT();if(T&&d.map.module>=0&&!d.splitPart)T.moduleVal=d.moduleVal||"";}
  /* first import fixes the commitment: everything, unless the sprint already started and Created dates show later additions */
  if(sp.committed&&!fresh.some(s=>sp.committed.includes(s.id)))sp.committed=null; /* a completely different export: start the commitment again */
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
- {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
+ {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
  const un=fresh.filter(s=>s.assignee&&!s.pid).length;
  MEMO=new WeakMap();const back=blk0.size?blk0.size-blockedOpen().filter(e=>blk0.has(e.id)).length:0;
  msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")+(back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""),extra:back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""};importDraft=null;tab="dash";}

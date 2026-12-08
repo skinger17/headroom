@@ -1,18 +1,20 @@
 /* ---------- leadership ---------- */
+/* a team whose capacity another organisation plans: its work, velocity and health still count, its capacity doesn't */
+function noCap(T){T=T||activeT();return !!T&&T.noCap===true;}
 function liveSprint(){const t=today();return S.sprints.find(x=>x.start<=t&&x.end>=t)||sprint()||S.sprints.slice().sort((a,b)=>a.start<b.start?1:-1)[0]||null;}
 /* everything the Leadership tab shows for one team's current sprint, including its health and the reasons for it */
 function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp,people:activeTeam().length};if(!sp)return r;
  const st=sprintStatus(sp),t=today(),from=st==="active"?t:null,team=activeTeam(),live=liveStories(sp);
- r.status=st;r.wd=workingDays(sp);r.day=r.wd.filter(d=>d<=t).length;r.cap=sum(team,m=>capPts(sp,m));r.capH=sum(team,m=>capHours(sp,m));
+ r.status=st;r.wd=workingDays(sp);r.day=r.wd.filter(d=>d<=t).length;r.noCap=noCap(T);r.cap=r.noCap?0:sum(team,m=>capPts(sp,m));r.capH=r.noCap?0:sum(team,m=>capHours(sp,m));
  r.planned=sum(live,s=>s.points);r.done=donePts(sp);r.committed=committedPts(sp);r.sc=scope(sp);r.flags=flagsOf(sp).length;
- r.over=team.filter(m=>{const ss=personStories(sp,m.id),open=from?openWork(sp,m):sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
+ r.over=r.noCap?[]:team.filter(m=>{const ss=personStories(sp,m.id),open=from?openWork(sp,m):sum(ss.filter(s=>stState(s)==="open"),s=>s.points);return from?open-capPts(sp,m,from)>0.5:sum(ss,s=>s.points)-capPts(sp,m)>0.5;}).map(m=>m.name);
  const hist=history(sp,3);const sds=hist.map(sayDo).filter(v=>v!=null);r.sayDo=sds.length?sum(sds)/sds.length:null;
  /* projected shortfall: open work the remaining people-time can't cover, at the rate the team usually delivers.
     It doesn't assume stories close evenly through the sprint, so teams that finish late aren't flagged early. */
  r.absence=lostHours(sp,"P")+lostHours(sp,"HD")/2;r.age=dataAge(sp);r.unplanned=interruptHours(sp);r.reserved=reservedHours(sp);
  const openPts=sum(live.filter(s=>!doneBy(s,sp)),s=>s.points),eff=Math.min(1,Math.max(0.5,r.sayDo==null?0.85:r.sayDo));
  r.early=st==="active"&&r.day<Math.max(2,Math.round(r.wd.length*0.3));r.short=null;
- if(st==="active"&&r.planned)r.short=Math.max(0,openPts-sum(team,m=>capPts(sp,m,t))*eff)/r.planned;else if(st==="finished"&&r.planned)r.short=r.planned?openPts/r.planned:0;
+ if(st==="active"&&r.planned&&!r.noCap)r.short=Math.max(0,openPts-sum(team,m=>capPts(sp,m,t))*eff)/r.planned;else if(st==="finished"&&r.planned)r.short=r.planned?openPts/r.planned:0;
  const tB=blockersFor(T).filter(b=>b.status==="open");r.blockers=tB.length;r.lateBlockers=tB.filter(bLate);r.waiting=waitingOnUs(T).length;
  const sps=hist.map(spill).filter(Boolean);r.spill=sps.length?sum(sps,x=>x.rate)/sps.length:null;
  const why=[];let lvl=0;const up=(l,w)=>{lvl=Math.max(lvl,l);why.push(w);};
@@ -23,10 +25,11 @@ function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp
  if(r.age!=null&&r.age!==0&&staleTxt(r.age))up(1,staleTxt(r.age).toLowerCase());
  if(r.lateBlockers.length)up(1,r.lateBlockers.length+" blocker"+(r.lateBlockers.length>1?"s":"")+" overdue");
  if(r.reserved&&r.unplanned>r.reserved*1.2)up(1,"unplanned work above the reserve");
- else if(!r.reserved&&r.capH&&r.unplanned>r.capH*0.1)up(1,"unplanned work with no reserve set");
+ else if(!r.noCap&&!r.reserved&&r.capH&&r.unplanned>r.capH*0.1)up(1,"unplanned work with no reserve set");
  if(r.sc.unPts)up(1,fmt(r.sc.unPts)+" pts added without approval");
  if(r.cap&&Math.round(r.planned/r.cap*100)>RL().loadBad)up(1,"planned "+Math.round(r.planned/r.cap*100)+"% of capacity");
- if(r.planned>0&&r.cap<=0)up(2,"no capacity: nobody active or everyone away");
+ if(r.noCap)why.push("capacity planned elsewhere, so judged on delivery only");
+ else if(r.planned>0&&r.cap<=0)up(2,"no capacity: nobody active or everyone away");
  if(r.sayDo!=null&&Math.round(r.sayDo*100)<RL().sdBad)up(1,"say/do "+pctTxt(r.sayDo)+" over the last sprints");
  r.goals=goalStats(sortedSprints().filter(x=>x.start<=sp.start).slice(-6));const oa=(T.actions||[]).filter(a=>a.status!=="done");r.acts=oa.length;r.oldAct=oa.length?Math.max(...oa.map(actionAge)):0;r.oldActs=oa.filter(a=>actionAge(a)>=2);
  if(st==="finished"){why.length=0;why.push("sprint ended "+niceDate(sp.end)+": "+pctTxt(r.short||0)+" of planned work not finished. Create the next sprint to track it.");}

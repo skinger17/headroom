@@ -17,8 +17,9 @@ function blRead(text){const t=parseTable(text);if(!t)return {err:String(text||""
 /* the sprint after sp, as Plan next sprint reads it */
 function planNext(sp){return sp?sortedSprints().find(x=>x.start>sp.end)||(sprintStatus(sp)==="upcoming"?sp:null):null;}
 /* the recommended commit for a sprint: one rule for Plan next sprint and Backlog readiness */
-function planRec(next){const team=activeTeam(),cap=sum(team,m=>capPts(next,m)),v=velocity(),hist=history(next,3).map(sayDo).filter(x=>x!=null),ratio=hist.length?sum(hist)/hist.length:null;
+function planRec(next){const team=activeTeam(),cap=noCap()?0:sum(team,m=>capPts(next,m)),v=velocity(),hist=history(next,3).map(sayDo).filter(x=>x!=null),ratio=hist.length?sum(hist)/hist.length:null;
  const safe=ratio!=null?cap*Math.min(1,ratio):null,lo=v?Math.max(0,v.avg-v.sd):null,hi=v?v.avg+v.sd:null;
+ if(noCap())return {cap,v,hist,ratio,safe:null,lo,hi,rec:v?v.avg:null};
  return {cap,v,hist,ratio,safe,lo,hi,rec:safe!=null&&v?Math.min(safe,hi):safe!=null?safe:v?v.avg:cap*0.8};}
 /* the sprint the backlog is being readied for: the one after the selected sprint, else the running one */
 function blTarget(sp){sp=sp||sprint();const n=planNext(sp);if(n)return {sp:n,next:true};const t=today(),list=sortedSprints();const r=list.find(x=>x.start<=t&&x.end>=t)||list[list.length-1]||null;return {sp:r,next:false};}

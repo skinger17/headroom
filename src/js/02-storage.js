@@ -69,7 +69,8 @@ function cleanCals(a){const seen=new Set();return arr(a).filter(isObj).map(c=>{c
 function keepExtra(o,known){const k=new Set(known),out={};Object.keys(o).forEach(x=>{if(!k.has(x)&&okKey(x)&&/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(x))out[x]=o[x];});return out;}
 /* one team with its people, sprints, actions, blockers and cross-team answers validated */
 function cleanTeam(t){const mp=isObj(t.mapping)&&isObj(t.mapping.map)?{map:Object.fromEntries(FIELDS.map(([k])=>[k,Math.round(num(t.mapping.map[k],-1,-1,500))])),preset:str(t.mapping.preset,20),headers:arr(t.mapping.headers).map(h=>str(h,200))}:null;
- return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers","blockClose","backlog","backlogLog"]),id:sid(t.id),name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
+ return {...keepExtra(t,["id","name","archived","current","mapping","team","sprints","actions","blockers","reserve","moduleVal","ignore","answers","blockClose","backlog","backlogLog","idNames","noCap"]),id:sid(t.id),noCap:t.noCap===true,
+  idNames:isObj(t.idNames)?Object.fromEntries(Object.keys(t.idNames).filter(k=>k.length<=40&&okKey(k)&&typeof t.idNames[k]==="string"&&t.idNames[k].trim()).slice(-500).map(k=>[k,str(t.idNames[k],120)])):{},name:str(t.name,80)||"Team",archived:t.archived===true,current:typeof t.current==="string"?t.current:null,mapping:mp,
   team:arr(t.team).filter(isObj).map(m=>({id:sid(m.id),name:str(m.name,120)||"(no name)",role:str(m.role,80),pct:num(m.pct,100,0,100),aliases:arr(m.aliases).map(a=>str(a,120)).filter(Boolean),company:str(m.company,80),archived:!!m.archived,link:typeof m.link==="string"&&m.link.trim()?sid(m.link):"",leave:cleanLeave(m.leave),cal:typeof m.cal==="string"&&/^[\w.:-]{1,80}$/.test(m.cal)&&okKey(m.cal)?m.cal:"",...keepExtra(m,["id","name","role","pct","aliases","company","archived","link","leave","cal"])})),
   sprints:arr(t.sprints).filter(isObj).map(cleanSprint).filter(Boolean),
   actions:arr(t.actions).filter(isObj).map(a=>({id:sid(a.id),text:str(a.text,500),owner:str(a.owner,60),sprint:str(a.sprint,60),status:a.status==="done"?"done":"open",createdAt:isoOr(a.createdAt,""),doneAt:isoOr(a.doneAt,null),rule:str(a.rule,40),metric:["spill","scope","late","big","blockers","unplanned","sayDo","load"].includes(a.metric)?a.metric:"",baseline:a.baseline==null?null:num(a.baseline,null,-1e6,1e6)})),
@@ -169,7 +170,7 @@ function niceName(n){n=String(n).trim();if(/^[^,]+,[^,]+$/.test(n)){const [l,f]=
 function newNames(prev){return [...new Set(prev.filter(s=>s.assignee&&!s.pid).map(s=>s.assignee.trim()))].filter(Boolean);}
 /* whether a new name from an export is unticked (this paste's choice, else remembered from earlier pastes) */
 function ignHash(n){return "#"+hashId("ign|"+norm(niceName(n)));}
-function isSkipped(n){const T=activeT(),d=importDraft||{};if(d.skip&&Object.prototype.hasOwnProperty.call(d.skip,n))return d.skip[n];const ig=(T&&T.ignore)||[];return ig.includes(n)||ig.includes(ignHash(n));}
+function isSkipped(n){const T=activeT(),d=importDraft||{};if(d.skip&&Object.prototype.hasOwnProperty.call(d.skip,n))return d.skip[n];const ig=(T&&T.ignore)||[];return ig.includes(n)||ig.includes(ignHash(n))||ig.some(x=>x[0]!=="#"&&x!==n&&typeof splitId==="function"&&norm(splitId(x).name)===norm(n))||!!(d.rawOf&&d.rawOf[n]&&(ig.includes(d.rawOf[n])||ig.includes(ignHash(d.rawOf[n]))));}
 /* own teams followed by watched teams */
 function allTeams(){return S.teams.concat(extTeams());}
 /* archived teams keep all their history but drop out of Leadership, dependencies and the header */

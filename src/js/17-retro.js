@@ -15,6 +15,7 @@ function metricVal(sp,k){const live=liveStories(sp),planned=sum(live,s=>s.points
  if(k==="late")return lateShare(sp);
  if(k==="big"){const half=S.settings.sprintDays*S.settings.focusHours*pointsPerHour()/2;return live.filter(s=>s.points>half).length;}
  if(k==="blockers"){const bl=blockersFor(activeT()).filter(b=>b.kind==="impediment"&&b.raised>=sp.start&&b.raised<=sp.end);return bl.length?sum(bl,bAge)/bl.length:0;}
+ if((k==="unplanned"||k==="load")&&noCap())return null;
  if(k==="unplanned"){const g=sum(activeTeam(),m=>capHours(sp,m,null,true));return g?interruptHours(sp)/g:null;}
  if(k==="sayDo")return sayDo(sp);
  if(k==="load"){const c=sum(activeTeam(),m=>capPts(sp,m));return c?planned/c:null;}return null;}
@@ -24,10 +25,10 @@ function metricFmt(k,v){return v==null?"–":k==="big"?String(v):k==="blockers"?
 function suggestRetro(sp){const out=[],st=S.settings,T=activeT(),team=activeTeam(),live=liveStories(sp),planned=sum(live,s=>s.points),fin=sprintStatus(sp)==="finished";
  const dis=sp.dismissed||{},pl=(n,one,many)=>n+" "+(n===1?one:many);
  const add=(id,cat,sev,evidence,action,metric)=>out.push({id,cat,sev,evidence,action,metric:metric||"",value:metric?metricVal(sp,metric):null,dismissed:!!dis[id],adopted:(T.actions||[]).some(a=>a.rule===id&&a.status!=="done")});
- const cap=sum(team,m=>capPts(sp,m)),open=sum(live.filter(s=>!doneBy(s,sp)),s=>s.points);
+ const cap=noCap()?0:sum(team,m=>capPts(sp,m)),open=sum(live.filter(s=>!doneBy(s,sp)),s=>s.points);
  if(!live.length)return out;
  if(fin&&planned&&open/planned>0.15){const h3=history(sp,3).map(sayDo).filter(v=>v!=null),r=h3.length?sum(h3)/h3.length:sayDo(sp);
-  add("spill","Planning",open/planned>0.25?2:1,`${pctTxt(open/planned)} of planned work (${fmt(open)} pts) was left open at the end.`,r!=null?`Plan the next sprint to the safe commit (capacity × ${pctTxt(Math.min(1,r))} say/do, about ${fmt(cap*Math.min(1,r))} pts at this sprint's capacity) instead of ${fmt(planned)} pts.`:"Plan fewer points next sprint: start from capacity, not from the backlog.","spill");}
+  add("spill","Planning",open/planned>0.25?2:1,`${pctTxt(open/planned)} of planned work (${fmt(open)} pts) was left open at the end.`,r!=null&&!noCap()?`Plan the next sprint to the safe commit (capacity × ${pctTxt(Math.min(1,r))} say/do, about ${fmt(cap*Math.min(1,r))} pts at this sprint's capacity) instead of ${fmt(planned)} pts.`:noCap()?"Plan fewer points next sprint: start from the team's velocity, not from the backlog.":"Plan fewer points next sprint: start from capacity, not from the backlog.","spill");}
  if(cap&&planned>cap*1.05)add("over","Planning",planned>cap*1.25?2:1,`${fmt(planned)} pts were planned against ${fmt(cap)} pts of capacity (${pctTxt(planned/cap)}).`,"Start sprint planning from the capacity figure on the Dashboard and stop adding stories when it's reached.","load");
  const sc=sp.committed?scope(sp):null;
  if(sc&&(sc.pct>0.1||sc.unPts>0)){const by=Object.create(null);sc.a.forEach(s=>{const k=s.openedBy||"";if(k&&!maybeTeam(k))by[k]=(by[k]||0)+s.points;}); /* name a requester only when they can't be a team member */const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
@@ -46,11 +47,11 @@ function suggestRetro(sp){const out=[],st=S.settings,T=activeT(),team=activeTeam
  if(slow.length)add("imped","Blockers",slow.length>1?2:1,`${pl(slow.length,"impediment","impediments")} stayed open more than 2 working days (longest ${Math.max(...slow.map(bAge))}).`,"Escalate any impediment still open after 2 working days: the Scrum Master takes it to Scrum of Scrums or management that day.","blockers");
  const lateDeps=bl.filter(b=>b.kind!=="impediment"&&b.due&&(b.status==="open"?today():b.resolvedAt||today())>b.due);
  if(lateDeps.length){const who=[...new Set(lateDeps.map(bWho))].join(", ");add("deps","Dependencies",1,`${pl(lateDeps.length,"dependency","dependencies")} missed the needed-by date (${who}).`,`Agree needed-by dates with ${who} at Scrum of Scrums before sprint planning, and schedule the dependent stories later in the sprint.`,"");}
- const res=reservedHours(sp),used=interruptHours(sp),gross=sum(team,m=>capHours(sp,m,null,true));
+ const res=noCap()?0:reservedHours(sp),used=noCap()?0:interruptHours(sp),gross=noCap()?0:sum(team,m=>capHours(sp,m,null,true));
  if(res&&used>res*1.2)add("unpl-up","Unplanned work",1,`Unplanned work took ${fmt(used)} h against a reserve of ${fmt(res)} h.`,`Raise the reserve to about ${Math.round(used/gross*100)}% on the Team and leave page, and look at what's driving the incidents.`,"unplanned");
  else if(!res&&gross&&used>gross*0.1)add("unpl-none","Unplanned work",1,`Unplanned work took ${fmt(used)} h (${pctTxt(used/gross)} of focus hours) with no reserve set.`,`Set a reserve of about ${Math.round(used/gross*100)}% so planning allows for it.`,"unplanned");
  else if(res&&fin&&used<res*0.5)add("unpl-down","Unplanned work",1,`Only ${fmt(used)} h of the ${fmt(res)} h reserve was used.`,`Lower the reserve to about ${Math.max(5,Math.round(used/gross*20)*5)}% and plan more sprint work.`,"unplanned");
- const loads=team.map(m=>{const c=capPts(sp,m);return c?sum(personStories(sp,m.id),s=>s.points)/c:null;}).filter(v=>v!=null);
+ const loads=noCap()?[]:team.map(m=>{const c=capPts(sp,m);return c?sum(personStories(sp,m.id),s=>s.points)/c:null;}).filter(v=>v!=null);
  if(loads.some(v=>v>1.3)&&loads.some(v=>v<0.6))add("uneven","Planning",1,"Load was uneven: some people had more than 130% of their capacity while others had under 60%.","Check each person's load on the Dashboard before committing, and pair on the biggest stories.","");
  const two=sortedSprints().filter(x=>x.start<=sp.start).slice(-2);
  if(two.length===2&&two.every(x=>x.goalStatus==="missed"||x.goalStatus==="partly"))add("goal","Goals",2,"The sprint goal wasn't fully met in the last two sprints.","Agree one smaller sprint goal first, then pick only the stories it needs.","");

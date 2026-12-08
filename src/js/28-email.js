@@ -21,6 +21,12 @@ function emailData(sp,kind){const T=activeT(),team=activeTeam(),wd=workingDays(s
   const diff=committed-capT,blk=sprintStatus(sp)==="finished"?0:blockedOpen(T).filter(e=>e.since.end<sp.start).length,people=n=>n+(n===1?" person":" people");
   D.subject=`${name} started (${niceDate(sp.start)} to ${niceDate(sp.end)}): ${fmt(committed)} pts committed`;D.eyebrow="Sprint start";D.notesLabel="Watch";
   D.pill=!has?["No stories yet",""]:diff>0.5?["Over capacity","bad"]:safe!=null&&committed>safe+0.5?["Above safe commit","warn"]:["Within capacity","ok"];
+  if(noCap()){const v=velocity();D.pill=has?["Committed",""]:D.pill;
+   D.tiles=[["Committed",fmt(committed)+" pts",nStories(nCom),""],["Velocity",v?fmt(Math.round(v.avg))+" pts":"–",v?"last "+v.n+" sprint"+(v.n===1?"":"s"):"no history yet",""],
+    ["Spillover in",fmt(ci.pts)+" pts",ci.prev?nStories(ci.stories.length)+(committed?" · "+Math.round(ci.pts/committed*100)+"%":""):"first sprint",ci.pts&&committed&&ci.pts/committed>=0.2?"warn":""]];
+   if(has&&v&&committed>v.avg+v.sd+0.5)D.notes.push([`${fmt(committed-v.avg)} pts above average velocity.`,"warn"]);
+   if(blk)D.notes.push([`${nStories(blk)} still blocked from earlier sprints.`,"warn"]);
+   if(has&&!D.notes.length)D.notes.push(["Nothing to flag at the start.","ok"]);return D;}
   if(has){const inC=Math.min(ci.pts,committed),within=Math.min(committed,capT);
    D.bar={label:"Commitment against capacity",scale:Math.max(committed,capT,1),
     segs:[{pts:Math.min(inC,within),c:EMC.priDark},{pts:Math.max(0,within-Math.min(inC,within)),c:EMC.priLight},{pts:Math.max(0,diff),c:EMC.bad},{pts:Math.max(0,-diff),c:EMC.track}].filter(s=>s.pts>0.05),

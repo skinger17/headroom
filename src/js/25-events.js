@@ -221,6 +221,7 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "blClear":{const T=activeT();if(!T||!T.backlog)return;T.backlog=null;logChange("Cleared the backlog snapshot");save();msg={ok:"Backlog snapshot cleared. Readiness over time is kept."};render();break;}
  case "blMore":BLSHOW=1e4;render();break;
  case "toastX":{const e=b.closest(".toast");if(e)e.remove();break;}
+ case "doSplit":doSplit();render();break;
  case "cancelImport":importDraft=null;render();break;
  case "importSwitch":{const x=S.sprints.find(y=>y.id===b.dataset.id);if(!x)return;S.current=x.id;save();msg={ok:"Switched to "+x.name+". Check the preview, then import."};render();break;}
  case "addPlanned":{const m=member($("#plWho").value),from=$("#plFrom").value,to=$("#plTo").value||from,half=$("#plHalf").checked;
@@ -276,7 +277,8 @@ function deletePerson(id){const m=member(id);if(!m)return;const typed=prompt("Th
    Object.values(x.approvals||{}).forEach(a=>{if(is(a.by))a.by="";});
    (x.standups||[]).forEach(r=>{r.entries=r.entries.filter(e=>e.pid!==id);r.entries.forEach(e=>{if(is(e.by))e.by="";e.did=scrub(e.did);e.next=scrub(e.next);e.blk=scrub(e.blk);});});(x.interrupts||[]).forEach(i=>{if(is(i.by))i.by="";i.note=scrub(i.note);});(x.changes||[]).forEach(c=>{if(is(c.by))c.by="";});});
   (TT.blockers||[]).forEach(bk=>{["by","respondedBy"].forEach(k=>{if(is(bk[k]))bk[k]="";});bk.notes=scrub(bk.notes);bk.text=scrub(bk.text);bk.reply=scrub(bk.reply);});
-  Object.values(TT.answers||{}).forEach(a=>{if(is(a.respondedBy))a.respondedBy="";a.reply=scrub(a.reply);});(TT.actions||[]).forEach(a=>{a.text=scrub(a.text);});});
+  Object.values(TT.answers||{}).forEach(a=>{if(is(a.respondedBy))a.respondedBy="";a.reply=scrub(a.reply);});
+  if(TT.idNames)Object.keys(TT.idNames).forEach(k=>{if(is(TT.idNames[k])||is(k))delete TT.idNames[k];});(TT.actions||[]).forEach(a=>{a.text=scrub(a.text);});});
  /* names that came from the export stay unticked on later pastes */
  /* the name stays unticked on later pastes, remembered only as a one-way hash */
  T.ignore=(T.ignore||[]).filter(n=>!is(n));names.forEach(n=>{const h=ignHash(n);if(!T.ignore.includes(h))T.ignore.push(h);});
@@ -296,17 +298,21 @@ function deleteTeam(){const T=activeT();if(!T||isExt(T))return;const typed=promp
 function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find a header row and at least one data row."};render();return;}
  const preset=$("#preset")?$("#preset").value:"";let map=guessMap(t.headers,preset);
  if(S.mapping&&S.mapping.map&&!preset){const hm=S.mapping.headers;if(hm&&hm.join("|")===t.headers.join("|"))map=S.mapping.map;}
- importDraft={table:t,map,preset,sprintVal:"",moduleVal:""};
+ importDraft={table:t,map,preset,sprintVal:"",moduleVal:"",from:S.active,split:canSplit()&&(()=>{try{return localStorage.getItem(KEY+".split")==="1";}catch(e){return false;}})()};
  if(map.module>=0){const T=activeT(),vals=[...new Set(t.rows.map(r=>(r[map.module]||"").trim()))].filter(Boolean);
   const hit=vals.find(v=>T&&T.moduleVal&&v===T.moduleVal)||(T&&T.moduleVal==="*"?"*":"")||vals.find(v=>T&&norm(v)===norm(T.name));if(hit)importDraft.moduleVal=hit;}
  /* an Export date column, added by hand when the report is pulled, sets the "taken on" day */
  importDraft.fileDate=fileDateOf(importDraft);
- if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
+ if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1&&!importDraft.split){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
  render();}
 document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
+ if(a==="splitMode"&&importDraft){importDraft.split=el.value==="split"&&canSplit();if(importDraft.split)importDraft.sprintVal="";try{localStorage.setItem(KEY+".split",importDraft.split?"1":"0");}catch(e){}render();return;}
+ if(a==="splitTeam"&&importDraft){importDraft.off=importDraft.off||Object.create(null);importDraft.off[el.dataset.id]=!el.checked;render();return;}
+ if(a==="splitRoute"&&importDraft){importDraft.route=importDraft.route||Object.create(null);importDraft.route[el.dataset.n]=splitTeams().some(T=>T.id===el.value)?el.value:"";render();return;}
+ if(a==="splitUnTo"&&importDraft){importDraft.unTo=splitTeams().some(T=>T.id===el.value)?el.value:"";render();return;}
  if(a==="pickNew"&&importDraft){importDraft.skip=importDraft.skip||Object.create(null);importDraft.skip[el.dataset.n]=!el.checked;render();return;}
  if(el.id==="teamSel"){S.active=el.value;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";if(!ro())save();render();return;}
  if(a==="setMe"){const T=activeT();try{localStorage.setItem(KEY+".who."+T.id,el.value);}catch(e){}rerender();return;}
@@ -315,6 +321,7 @@ document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
  if(a==="feature"){const k=el.dataset.k;if(!FEATURES.some(([f])=>f===k))return;S.settings.features=cleanFeatures(S.settings.features);S.settings.features[k]=el.checked;logChange((el.checked?"Turned on ":"Turned off ")+FEATURES.find(([f])=>f===k)[1].toLowerCase());if(!el.checked&&tab==="lead"&&k==="multiTeam")tab="dash";save();rerender();return;}
  if(a==="privacy"){if(el.dataset.k!=="names")return;S.settings.privacy[el.dataset.k]=el.checked;logChange("Changed leadership privacy: "+el.dataset.k+" "+(el.checked?"on":"off"));save();rerender();return;}
  if(a==="estimation"){S.settings.estimation=el.value==="relative"?"relative":"hours";logChange("Sizing set to "+(el.value==="relative"?"relative points":"points tied to hours"));save();rerender();return;}
+ if(a==="noCap"){const T=activeT();if(!T||isExt(T))return;T.noCap=el.checked;MEMO=new WeakMap();logChange((el.checked?"Set ":"Cleared ")+"capacity planned elsewhere for "+T.name);save();rerender();return;}
  if(a==="reserve"){const T=activeT(),v=Math.round(num(el.value,-1,0,90));if(v<0){msg={err:"Enter a percentage from 0 to 90."};render();return;}T.reserve=v;logChange("Set the unplanned work reserve to "+v+"%");save();rerender();return;}
  if(a==="goalStatus"||a==="goalNote"){const sp=sprint();if(sp){if(a==="goalStatus"){sp.goalStatus=Object.prototype.hasOwnProperty.call(GOAL,el.value)?el.value:"";logChange(sp.name+" goal: "+GOAL[sp.goalStatus].toLowerCase());}else sp.goalNote=el.value.trim();save();rerender();}return;}
  if(a==="tname"){const T=activeT(),v=el.value.trim();if(T&&v){logChange("Renamed team "+T.name+" to "+v);T.name=v;save();rerender();}return;}
