@@ -4,6 +4,17 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.0
+
+- One export for several teams: after Check the columns, pick Split across my teams by who's on them. Each story goes to the team its assignee is on, into that team's selected sprint, and you see the count for each team before you import.
+- Someone on two teams counts for the team with most of their %, and a story already in one of their teams stays there. A story with no assignee stays where it was, and a new one goes to the team you pick. Names that aren't on any team are listed, so you can add them to a team or leave their stories out.
+- Capacity planning can be switched off for a team under Team and leave, for example a team another company plans. Its stories, velocity, say/do and blockers still count. The leave reminders, load and over-capacity warnings go, and Leadership leaves the team out of its capacity figures.
+- Capacity outlook, under Team and leave, looks one to three months ahead. It shows the sprints you have, the next ones sketched at your usual length, each month and each person. Leave you plan now counts in sprints you create later.
+- A story that comes back after being taken out shows when and why it left, wherever it appears again. There's a new reason, No capacity left, and Other now asks for a short note. Trends → Taken out lists every story taken out, with the reasons counted.
+- Trends → Lead time shows how many days stories take from Created to done: the median, and the time 85% of stories finish within. Add a Released on column to your export to measure time to production instead. Only release dates that have passed count.
+- Opened by shows names instead of user IDs when your export writes Assigned to as Name (ID). Headroom saves each ID as that person's other name.
+- If someone sharing your file still runs an older version, a removal reason of No capacity left shows as not recorded for them until they update.
+
 ## 2.19.0
 
 - Backlog readiness, under Dashboard → Sprint end: paste the top of your product backlog before planning and see which items are ready and why the others aren't.

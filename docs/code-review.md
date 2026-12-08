@@ -1,6 +1,6 @@
 # Code review
 
-Current to version 2.19.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.19.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
+Current to version 2.20.0. This document replaces the separate 2.5.0 review: everything found in 2.5.0 is kept below, alongside what 2.6.0 to 2.20.0 added. It covers a line-by-line review of `Headroom.html` for security, correctness and speed, and an independent second review after each round of changes (2.5.0, then 2.6.0). Every fix listed here has a test. The suite has 382 browser tests and 12 merge tests, and all of them pass. Slower release checks are in `tests/deep/`.
 
 ## Security
 
@@ -158,6 +158,19 @@ Measured in headless Chrome with 8 teams, 20 sprints each and 144 stories per sp
 - **Passphrase lock** (`src/js/02-lock.js`). Optional. Values that hold team data are sealed with AES-GCM under a 256-bit key from PBKDF2-SHA-256 (600,000 iterations, random salt). The key is non-extractable and kept per tab. Each write has a new IV, and each value is bound to its slot name. Sealed values live under their own names (`data.s` and so on), so older versions find nothing and can't overwrite them. After unlock, anything left readable is sealed, and a sealed copy it replaces is set aside rather than dropped. No readable copy stays in localStorage. Turning the lock off needs the passphrase.
 - **Independent review of the lock:** no crypto problems. One high finding (an older Headroom tab could keep writing readable data) and three medium ones (older versions could overwrite locked data, one damaged copy blocked every save, a double click could interleave two runs), all fixed with tests. Accepted and documented: the lock protects privacy, not against tampering.
 - **Build pipeline.** GitHub Actions are pinned to commit SHAs. A release workflow rebuilds `Headroom.html` at the tag, checks it matches the download byte for byte, and publishes a build-provenance attestation.
+
+## Teams from one export, capacity off, story history, lead time and outlook (2.20.0)
+
+Two independent reviews of 2.20.0 found 24 issues in all, every one fixed with a test in `tests/deep/split.py` or `tests/deep/history.py`:
+
+- **A story counted twice.** When a split export moved a story to a person on another team, the team it left kept its copy if it got no other rows. That team's sprint now drops the story and logs it as taken out. Test: "a moved story is in one team only".
+- **History loads reported as imports.** An export older than a team's last paste only fills in history, but the split still said it had imported. Those teams are now named as loaded as history.
+- **Name matching.** Stripping a bracketed ID first stopped "Priya (P2)" and older "Name (ID)" aliases from matching. The exact name and aliases are now tried first. Short tokens such as Jr., L2 and v2 aren't read as IDs, and an ID seen next to two names is ignored.
+- **People on two teams.** Their stories moved to the home team on every paste. A story now stays in a team the person is on.
+- **Privacy.** User IDs are kept only from rows imported into the team, and saving an ID as someone's other name is logged.
+- **Capacity outlook.** Month totals ignored leave marked in a sprint's grid and took a whole sprint's Scrum event hours off a few days. Months now add up slices of the sprints that cover them, and a running sprint counts from today.
+- **Lead time.** A planned release date counted as a release, and a done story pasted again in the next sprint counted in both. Only past release dates on or after done count, and a story counts in the sprint it finished in.
+- **Other fixes:** focus lands on the radio you picked; the import message counts only stories taken out by that paste; only the starting team keeps the split export's column mapping; an archived person picked for a team is restored; the split choice is kept in this browser, not the shared file.
 
 ## Backlog readiness (2.19.0)
 

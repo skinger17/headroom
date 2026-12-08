@@ -77,9 +77,27 @@ Dashboard → Stakeholder email makes a short card for the start and the end of 
 
 Dashboard → Backlog readiness checks the top of your product backlog before planning. Copy the backlog from your Scrum tool with its header row, in backlog order, and paste it in. Columns for backlog priority or stack rank, acceptance criteria, description, dependencies and last changed date make the check sharper; a check whose column is missing is switched off, and the page says so. An item is ready when it has an estimate no bigger than one person's sprint, acceptance criteria, a description, no block or dependency, isn't a draft, wasn't blocked at the end of an earlier sprint, and has been touched in the last 60 days. Items already in a current or upcoming sprint are skipped. A line shows where the ready items at the top fill the recommended commit from Plan next sprint. Paste again after refinement: Readiness over time keeps one entry per paste. Headroom keeps IDs, titles, points and yes/no flags, never the text of acceptance criteria or descriptions, and nothing changes in your Scrum tool.
 
+### Several teams in one export
+
+Set up each team and its people under Team and leave first. Then paste the whole program's export and, after Check the columns, pick Split across my teams by who's on them. Each story goes to the team its assignee is on, into that team's selected sprint. Someone on two teams counts for the team with most of their %, and a story already in one of their teams stays there. Stories with no assignee stay where they were; new ones go to the team you pick. Names that aren't on any team are listed, so you can add them to a team or leave their stories out. A story that moves to another team is taken out of the sprint it left.
+
+If your export writes Assigned to as Name (ID), Headroom shows the name in Opened by too, and saves the ID as that person's other name.
+
+### Capacity planning on or off
+
+Team and leave → Capacity planning. Turn it off for a team whose people and leave someone else manages, such as another company's team. Its stories, velocity, say/do, scope and blockers still count. Headroom stops asking about leave, drops the load and over-capacity warnings, and leaves the team out of Leadership's capacity figures. Plan next sprint recommends from velocity.
+
+### Capacity outlook
+
+Team and leave → Capacity outlook looks one, two or three months ahead. It lists the sprints you have and sketches the next ones at your default sprint length, then adds each month and each person. Leave entered under Planned leave shows straight away, and a sprint created later picks up the same leave and holidays.
+
+### Lead time
+
+Trends → Lead time needs the Created column. It shows how many calendar days stories take from Created to done, as a median and the time 85% of stories finish within, per sprint and over the last three. If your tool has no deploy date, add a column called Released on in Excel and fill it in for stories you've released. Headroom then measures time to production. A release date in the future is ignored.
+
 ### Stories taken out mid-sprint
 
-When a paste no longer has a story the sprint had, Headroom lists it under Dashboard → Product Owner and scope → Taken out mid-sprint. Record why it left (sprint goal changed, blocked, split or replaced, too big for the time left, priority changed by the PO, duplicate, or other), tick whether the Product Owner was told, and add a note if it helps. The export can't say who took a story out, so Headroom records the decision rather than a name. Each row shows where the story went next, from later pastes: back in this sprint, moved to a later sprint, or not in any sprint since. A story taken out a second time needs its own reason. Until a reason is recorded, Today lists it as a to-do, Leadership asks about it, and the retro suggests agreeing as a team that a story leaves the sprint only after a word with the Product Owner.
+When a paste no longer has a story the sprint had, Headroom lists it under Dashboard → Product Owner and scope → Taken out mid-sprint. Record why it left (sprint goal changed, blocked, no capacity left, split or replaced, too big for the time left, priority changed by the PO, duplicate, or other with a short note), tick whether the Product Owner was told, and add a note if it helps. The export can't say who took a story out, so Headroom records the decision rather than a name. Each row shows where the story went next, from later pastes: back in this sprint, moved to a later sprint, or not in any sprint since. A story taken out a second time needs its own reason. Until a reason is recorded, Today lists it as a to-do, Leadership asks about it, and the retro suggests agreeing as a team that a story leaves the sprint only after a word with the Product Owner. If the story comes back, in this sprint or a later one, it shows when and why it was taken out wherever it appears. Trends → Taken out lists every story taken out across sprints, with the reasons counted.
 
 ### Blocked stories from earlier sprints
 
