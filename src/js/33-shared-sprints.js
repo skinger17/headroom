@@ -38,7 +38,7 @@ function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;con
    if(!om||!om.archived||(only&&key(om)!==only))return;const tm=mine(om);
    if(tm&&!(ts.stories||[]).some(y=>y.id===s.id))moving.push({s,tm});});
   if(!moving.length)return;if(dry){n+=moving.length;return;}const ids=new Set(moving.map(x=>x.s.id));ts.stories=ts.stories||[];ts.movedIn=ts.movedIn||{};xs.movedOut=xs.movedOut||{};
-  moving.forEach(({s,tm})=>{const c=!!(xs.committed&&xs.committed.includes(s.id));ts.stories.push(Object.assign({},s,{pid:tm.id}));
+  moving.forEach(({s,tm})=>{const c=!!(xs.committed&&xs.committed.includes(s.id));ts.stories.push(Object.assign({},s,{pid:tm.id,module:""}));
    if(c&&Array.isArray(ts.committed)&&!ts.committed.includes(s.id))ts.committed.push(s.id);
    if(xs.approvals&&xs.approvals[s.id]){ts.approvals=ts.approvals||{};ts.approvals[s.id]=xs.approvals[s.id];delete xs.approvals[s.id];}
    ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c};if(ts.movedOut)delete ts.movedOut[s.id];});

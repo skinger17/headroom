@@ -751,7 +751,7 @@ async def main():
         await PD.click("[data-act=sub][data-g=lead][data-k=pods]")
         txt = await PD.inner_text("#main")
         names = await PD.evaluate("S.teams.flatMap(t=>t.team.map(m=>m.name))")
-        check("the PODs tab shows how PODs are made up and who helps whom", "How the PODs are made up" in txt and "Who gives time to whom" in txt)
+        check("the PODs tab shows how PODs are made up and who helps whom", "How the teams are made up" in txt and "Who gives time to whom" in txt)
         flat = txt.replace("\n", " ")
         check("with names hidden, help across PODs shows counts only", "1 person from Platform gave 12 h to Mobile" in flat and "1 person from Payments helped Mobile" in flat and not any(n in txt for n in names))
         res = await PD.evaluate("(()=>{const L=podLinks();return [podModel().people.length, L.filter(x=>x.planned).length, L.filter(x=>!x.planned&&(x.doneNow||x.done3)).length];})()")

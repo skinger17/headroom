@@ -82,7 +82,7 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
  return rows.map(r=>{const v=k=>g(k)?(r[m[k]]||"").trim():"";const raw=v("points"),pts=readPoints(raw);
   const who=splitId(v("assignee"),B.known).name;if(who!==v("assignee")){d.rawOf=d.rawOf||Object.create(null);d.rawOf[who]=v("assignee");}
   return {id:storyId(v("id")),title:v("title"),assignee:who,pid:matchPerson(who),points:isNaN(pts)?0:Math.min(1000,Math.max(0,pts)),unpointed:isNaN(pts)||pts===0,rawPoints:isNaN(pts)&&raw?raw.slice(0,40):"",blocked:truthy(v("blocked")),
-   state:v("state"),openedBy:whoOpened(v("openedBy"),B),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created")),released:parseDate(v("released"))};})
+   state:v("state"),openedBy:whoOpened(v("openedBy"),B),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created")),released:parseDate(v("released")),module:v("module").slice(0,80)};})
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */

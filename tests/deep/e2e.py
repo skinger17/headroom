@@ -126,7 +126,7 @@ async def journey(b):
     rp = await ctx.new_page(); rerrs = []; rp.on("pageerror", lambda e: rerrs.append(str(e)))
     rp.on("console", lambda m: rerrs.append(m.text) if m.type == "error" else None)
     await rp.goto(rpath.as_uri()); rtxt = await rp.inner_text("body")
-    miss = [x for x in ["Decisions and help needed", "Drill-down", "PODs", "How the numbers work"] if x.lower() not in rtxt.lower()]
+    miss = [x for x in ["Decisions and help needed", "Drill-down", "People across teams", "How the numbers work"] if x.lower() not in rtxt.lower()]
     check("report opens cleanly with every section", not rerrs and not miss, str(rerrs[:2]) + " missing " + str(miss))
     await rp.close()
     # 12. persistence: reload keeps everything

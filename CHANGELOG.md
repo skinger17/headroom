@@ -74,7 +74,7 @@ Downloads and checksums are on the [releases page](https://github.com/skinger17/
 - Download Excel, on the Dashboard and Leadership, saves a spreadsheet of the sprint and of every team. It follows your privacy setting: with names hidden, it has no names and no row describes fewer than three people.
 - When a developer's story moves to testing, only 15% of it still counts against them, for fixes that come back. If that frees a working day or more, What needs you today and the Product Owner tab say so. You can change the share in Settings.
 - Stale now means a story has been in the same state for 3 or more working days of this sprint. Before, the count ran from the last edit in your export, so a story pulled in from an old backlog could show as stale for months.
-- Leadership → PODs opens with a map: one box per POD and arrows for the time each gives another POD, solid when it was planned and dashed when it wasn't.
+- Leadership → People across teams opens with a map: one box per POD and arrows for the time each gives another POD, solid when it was planned and dashed when it wasn't.
 - A quieter look: no coloured bars on tiles, team cards or the header. Status shows as a small dot.
 - Security review fixes: trimming old sprints now always removes day-level leave, a badly formed shared file can no longer freeze the page, and a watched file can no longer change your team's capacity.
 
