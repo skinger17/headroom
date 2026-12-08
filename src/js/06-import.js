@@ -86,7 +86,9 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;let fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+ /* stories that moved between teams with their people stay where they went */
+ fresh=dropMovedOut(sp,fresh);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -96,6 +98,7 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
   const day=t<sp.start?sp.start:t;fresh.forEach(f=>{const o=old(f.id);if(o&&(!o.firstSeen||day<o.firstSeen))o.firstSeen=day;});
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
+ keepMovedIn(sp,fresh,oldM);
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
  fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
@@ -115,6 +118,8 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  /* first import fixes the commitment: everything, unless the sprint already started and Created dates show later additions */
  if(sp.committed&&!fresh.some(s=>sp.committed.includes(s.id)))sp.committed=null; /* a completely different export: start the commitment again */
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
+ /* a story that came with its person counts as committed here if it was committed where it came from */
+ Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(v.c&&sp.committed&&!sp.committed.includes(id)&&fresh.some(f=>f.id===id))sp.committed.push(id);});
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();

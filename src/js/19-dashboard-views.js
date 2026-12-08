@@ -188,6 +188,7 @@ function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b
   <label>Length in working days<br><input id="sl" type="number" min="1" max="40" value="${esc(S.settings.sprintDays)}"></label>
   <label>Sprint goal (optional)<br><input id="sg" style="width:100%" placeholder="Customers can pay by UPI"></label>
   <p class="muted small-t" id="sEnd"></p>
+  ${liveOwnTeams().length>1?`<label><input type="checkbox" id="sAll" checked> Also create it in my other teams (${esc(liveOwnTeams().filter(x=>x!==activeT()).map(x=>x.name).join(", "))}), unless they already have a sprint starting that day</label>`:""}
   <div class="row"><button class="primary" data-act="createSprint">Create sprint</button><button data-act="go" data-tab="dash">Cancel</button></div></div></div>`
  +(sprint()?`<div class="card" style="max-width:560px"><h2>Edit ${esc(sprint().name)}</h2>
   <div class="grid" style="grid-template-columns:1fr"><label>Name<br><input id="en" value="${esc(sprint().name)}" style="width:100%"></label>

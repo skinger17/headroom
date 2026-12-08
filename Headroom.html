@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Tq6u/l8Y1UAcC/XGjh90qTgPAA08fketOE/awWskDL8='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N4RPdzNq/pkYw4DIydNHghTriBIUb73C66J4O2g2h1Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -533,7 +533,9 @@ function cleanSprint(x){const start=isoOr(x.start,null),end=isoOr(x.end,null);if
   attSum:isObj(x.attSum)?Object.fromEntries(Object.keys(x.attSum).filter(okKey).filter(k=>isObj(x.attSum[k])).map(k=>[k,{P:Math.round(num(x.attSum[k].P,0,0,400)),HD:Math.round(num(x.attSum[k].HD,0,0,400)),ev:num(x.attSum[k].ev,0,0,5000)}])):{},
   standups:arr(x.standups).filter(r=>isObj(r)&&isoOr(r.date,null)).slice(-200).map(r=>({id:sid(r.id),date:r.date,start:typeof r.start==="string"&&!isNaN(Date.parse(r.start))?r.start:new Date(0).toISOString(),end:typeof r.end==="string"&&!isNaN(Date.parse(r.end))?r.end:"",mode:r.mode==="story"?"story":"person",
    entries:arr(r.entries).filter(isObj).slice(0,400).map(e=>({id:sid(e.id),pid:typeof e.pid==="string"&&okKey(e.pid)?e.pid:"",story:storyId(e.story),did:str(e.did,300),next:str(e.next,300),status:["ok","help","blocker"].includes(e.status)?e.status:"ok",blocker:typeof e.blocker==="string"&&okKey(e.blocker)?e.blocker:"",blk:str(e.blk,300),same:e.same===true,tag:["ok","same","test","done","help","blocked"].includes(e.tag)?e.tag:"",...keepExtra(e,["id","pid","story","did","next","status","blocker","blk","same","tag","at","by"]),at:typeof e.at==="string"&&!isNaN(Date.parse(e.at))?e.at:"",by:str(e.by,80)}))})),
-  pruned:!!x.pruned,...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","remWhy","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned"])};}
+  pruned:!!x.pruned,movedIn:cleanMoved(x.movedIn),movedOut:cleanMoved(x.movedOut),...keepExtra(x,["id","name","start","end","goal","goalStatus","goalNote","att","pct","events","stories","committed","approvals","remWhy","changes","snaps","confirm","dismissed","interrupts","importedAt","standups","attSum","pruned","movedIn","movedOut"])};}
+/* stories moved between teams with their people: story id -> {t: the other team's id, c: committed where it came from} */
+function cleanMoved(m){if(!isObj(m))return {};return Object.fromEntries(Object.keys(m).filter(k=>k.length<=100&&okKey(k)&&isObj(m[k])&&typeof m[k].t==="string").slice(0,2000).map(k=>[k,{t:sid(m[k].t),c:m[k].c===true}]));}
 /* fields a newer version added are carried through untouched, so an older copy never erases them when it syncs */
 /* planned leave on a person: whole days off from–to, or one half day; no reason is ever recorded. Entries without an id get one from their dates, so loading twice gives the same data */
 function cleanLeave(a){const seen=new Set();return arr(a).filter(isObj).map(x=>{const from=isoOr(x.from,null),to=isoOr(x.to,null)||from;
@@ -978,7 +980,9 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;let fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+ /* stories that moved between teams with their people stay where they went */
+ fresh=dropMovedOut(sp,fresh);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -988,6 +992,7 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
   const day=t<sp.start?sp.start:t;fresh.forEach(f=>{const o=old(f.id);if(o&&(!o.firstSeen||day<o.firstSeen))o.firstSeen=day;});
   IMPORT_ASOF="";logChange("Loaded the "+niceDate(t)+" export of "+sp.name+" as history");save();
   msg={ok:"Loaded the "+niceDate(t)+" export as history"+(snap?": it fills in that day on the burndown":"")+". The sprint's current stories, from the newer export, stay as they are."};importDraft=null;tab="dash";return;}
+ keepMovedIn(sp,fresh,oldM);
  const seenDay=t<sp.start?sp.start:t>sp.end?sp.end:t;
  fresh.forEach(s=>{const o=old(s.id);s.firstSeen=o?o.firstSeen:seenDay;const isDone=stState(s)==="done";s.doneSeen=isDone?(o&&o.doneSeen?o.doneSeen:seenDay):null;
   /* when the story's state last changed, as seen by this sprint's exports: kept while the state stays the same.
@@ -1007,6 +1012,8 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0
  /* first import fixes the commitment: everything, unless the sprint already started and Created dates show later additions */
  if(sp.committed&&!fresh.some(s=>sp.committed.includes(s.id)))sp.committed=null; /* a completely different export: start the commitment again */
  if(!sp.committed){const late=t>sp.start&&d.map.created>=0;sp.committed=fresh.filter(s=>stState(s)!=="cancel"&&(!late||!s.created||s.created<=sp.start)).map(s=>s.id);}
+ /* a story that came with its person counts as committed here if it was committed where it came from */
+ Object.entries(sp.movedIn||{}).forEach(([id,v])=>{if(v.c&&sp.committed&&!sp.committed.includes(id)&&fresh.some(f=>f.id===id))sp.committed.push(id);});
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
@@ -2087,7 +2094,7 @@ function viewWelcome(){return `<div class="card empty"><div style="display:flex;
 
 /* Dashboard tab and its sub-tabs */
 function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)return viewWelcome();
- if(!sp)return `<div class="card empty"><h2>Create your first sprint</h2><p>Pick the start date and length. Headroom skips weekends and the holidays in Settings.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ if(!sp){const off=ro()?"":copyOffer(activeT());return `<div class="card empty"><h2>${off?"This team has no sprints yet":"Create your first sprint"}</h2>${off?`<p class="row" style="justify-content:center">${off}</p><p class="small-t">Or make one just for this team:</p>`:"<p>Pick the start date and length. Headroom skips weekends and the holidays in Settings.</p>"}<button ${off?"":'class="primary"'} data-act="go" data-tab="sprint">New sprint</button></div>`;}
  const st=sprintStatus(sp),t=today(),from=st==="active"?t:null,team=activeTeam(),live=liveStories(sp);
  const capT=sum(team,m=>capPts(sp,m)),capH=sum(team,m=>capHours(sp,m));
  const planned=sum(live.filter(s=>s.pid),s=>s.points),unassigned=live.filter(s=>!s.pid),allPts=sum(live,s=>s.points);
@@ -2100,6 +2107,7 @@ function viewDash(){const sp=sprint();if(!S.team.length&&!S.sprints.length)retur
   <div class="muted small-t">${ro()?"":`<button class="linkish noprint" data-act="editSprint">Edit sprint</button> · `}${niceDate(sp.start)} – ${niceDate(sp.end)} · ${st==="active"?"working day "+dayN+" of "+wd.length:st==="upcoming"?"starts in "+workDaysBetween(t,sp.start)+" working days":"finished"}${sp.goal?" · Goal: "+esc(sp.goal):""}${sp.goalStatus?` <span class="chip ${GOALC[sp.goalStatus]||""}">Goal ${(GOAL[sp.goalStatus]||"").toLowerCase()}</span>`:""}</div></div>
   <div class="row noprint">${ro()?"":`<button class="primary" data-act="go" data-tab="stories">Paste export</button>`}<span class="btngrp" role="group" aria-label="Share this sprint"><button data-act="summary" aria-expanded="${SUMMARY}">Sprint summary</button><button data-act="excel" title="A spreadsheet of this sprint. It follows your privacy settings">Excel</button><button data-act="print">Print</button></span></div></div>`;
  if(SUMMARY)h+=`<div class="card noprint"><h2>Sprint summary</h2><p class="muted small-t">Plain text to paste into an email or chat.${withTeam(activeT(),()=>S.settings.privacy.names)?"":" People's names are left out, following Settings → What leadership sees."}</p><label class="sr" for="sumTxt">Sprint summary text</label><textarea id="sumTxt" readonly rows="14" style="font-family:inherit;font-size:13px">${esc(sprintSummary(sp))}</textarea><div class="row" style="margin-top:8px"><button class="primary" data-act="sumCopy">Copy</button><button data-act="sumClose">Close</button></div></div>`;
+ if(!ro()){const k=rehome(activeT(),true);if(k)h+=`<div class="note">${k} ${k===1?"story is":"stories are"} assigned to people who moved to ${esc(activeT().name)} but still sit in another team's sprint. <button class="small" data-act="rehome">Bring ${k===1?"it":"them"} here</button></div>`;}
  const age=dataAge(sp);if(staleTxt(age))h+=`<div class="err" role="status"><b>${esc(staleTxt(age))}.</b> The numbers below may be out of date. <button class="small" data-act="go" data-tab="stories">Paste a fresh export</button></div>`;
  const h0=h.length;
 if(noCap()){const v=velocity();h+=`<div class="grid metrics">
@@ -2598,6 +2606,7 @@ function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b
   <label>Length in working days<br><input id="sl" type="number" min="1" max="40" value="${esc(S.settings.sprintDays)}"></label>
   <label>Sprint goal (optional)<br><input id="sg" style="width:100%" placeholder="Customers can pay by UPI"></label>
   <p class="muted small-t" id="sEnd"></p>
+  ${liveOwnTeams().length>1?`<label><input type="checkbox" id="sAll" checked> Also create it in my other teams (${esc(liveOwnTeams().filter(x=>x!==activeT()).map(x=>x.name).join(", "))}), unless they already have a sprint starting that day</label>`:""}
   <div class="row"><button class="primary" data-act="createSprint">Create sprint</button><button data-act="go" data-tab="dash">Cancel</button></div></div></div>`
  +(sprint()?`<div class="card" style="max-width:560px"><h2>Edit ${esc(sprint().name)}</h2>
   <div class="grid" style="grid-template-columns:1fr"><label>Name<br><input id="en" value="${esc(sprint().name)}" style="width:100%"></label>
@@ -3088,7 +3097,9 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "pickTeam":S.active=b.dataset.id;if(!sprint())fixCurrent(activeT());importDraft=null;PPLFIND="";IMPORT_ASOF="";save();render();break;
  case "addTeam":{const n=$("#newTeam").value.trim();if(!n){msg={err:"Enter a team name first."};render();$("#newTeam").focus();return;}
    if(S.teams.some(x=>norm(x.name)===norm(n))){msg={err:"There's already a team called "+n+"."};render();return;}
-   const T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
+   const was=activeT(),T=newTeam(n);S.teams.push(T);S.active=T.id;logChange("Added team "+n);let lead="";
+   /* most programs run every team on the same sprint dates */
+   {const src=sprintSource(T,was&&was.id),got=copySprints(T,src);if(got.length){logChange("Copied "+got.join(", ")+" from "+src.name);rehome(T);lead=" It has the same sprints as "+src.name+": "+got.join(", ")+"."+lead;}}if(!on("multiTeam")&&S.teams.filter(x=>!x.archived).length>1){S.settings.features=cleanFeatures(S.settings.features);S.settings.features.multiTeam=true;logChange("Turned on several teams");lead+=" Leadership is now on, so you can compare teams.";}save();msg={ok:n+" added. Now add its people."+lead};render();$("#nm")&&$("#nm").focus();break;}
  case "archiveTeam":{const T=activeT();if(!T||isExt(T))return;T.archived=!T.archived;logChange((T.archived?"Archived team ":"Restored team ")+T.name);if(T.archived){const nx=S.teams.find(x=>!x.archived);if(nx)S.active=nx.id;}
    msg={ok:T.archived?T.name+" is archived. Everything is kept; find it under Team and leave → Scrum teams to look back or restore it.":T.name+" is back in the header and on Leadership."};save();render();break;}
  case "shareCreate":shareCreate();break;
@@ -3153,8 +3164,10 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
    else to.team.push({id:uid(),name:m.name,role:m.role||"",company:m.company||"",pct:m.pct==null?100:m.pct,aliases:(m.aliases||[]).slice(),archived:false,link:m.link||m.id,cal:m.cal||""});
    /* planned leave travels through the link: keep it on the archived copy and point it at the same person */
    if(!m.link)m.link=m.id;
-   m.archived=true;PPLFIND="";logChange("Moved "+m.name+" from "+from.name+" to "+to.name);save();
-   msg={ok:m.name+" moved to "+to.name+". Stories assigned to them in "+from.name+"'s current sprint stay there; paste "+to.name+"'s own export into its sprint to pick them up."};render();break;}
+   m.archived=true;PPLFIND="";logChange("Moved "+m.name+" from "+from.name+" to "+to.name);
+   /* the new team gets the same sprints if it has none for these dates, and the person's open stories go with them */
+   const got=copySprints(to,from);const mv=rehome(to,false,m.link||m.id);save();
+   msg={ok:m.name+" moved to "+to.name+"."+(got.length?" "+to.name+" now has "+got.join(", ")+".":"")+(mv?" "+mv+(mv===1?" story":" stories")+" assigned to them moved with them, with their commitment.":"")};render();break;}
  case "trackBlk":{const s0=sp&&liveStories(sp).find(x=>x.id===b.dataset.id);if(!s0)return;const T=activeT();T.blockers=T.blockers||[];
    if(T.blockers.some(x=>x.status==="open"&&x.story===s0.id)){msg={ok:s0.id+" is already tracked as a blocker."};render();return;}
    T.blockers.push({id:uid(),kind:"impediment",text:("Blocked in the Scrum tool: "+s0.title).slice(0,400),story:s0.id,onTeam:"",onText:"",owner:s0.pid||"",raised:today(),due:"",status:"open",resolvedAt:"",by:me()});
@@ -3252,12 +3265,17 @@ function onClick(b){const a=b.dataset.act,sp=sprint();
  case "addEvent":{const d=$("#evd").value,l=$("#evl").value.trim(),hh=parseFloat($("#evh").value);if(!d||!l||!(hh>0)){msg={err:"Enter a date inside the sprint, a name and the hours."};render();return;}
    if(d<sp.start||d>sp.end){msg={err:"That date is outside "+sp.name+"."};render();return;}sp.events=sp.events||[];sp.events.push({date:d,label:l,hours:hh});logChange("Added team event "+l+" on "+niceDate(d));save();render();break;}
  case "delEvent":sp.events.splice(+b.dataset.i,1);logChange("Removed a team event");save();render();break;
- case "createSprint":{if(!activeT()){const T=newTeam("My team");S.teams.push(T);S.active=T.id;}const n=$("#sn").value.trim(),s=$("#ss").value,l=parseInt($("#sl").value,10);if(!n||!s||!(l>0)){msg={err:"Enter a name, a start date and a length."};render();return;}
+ case "createSprint":{let msgAll="";if(!activeT()){const T=newTeam("My team");S.teams.push(T);S.active=T.id;}const n=$("#sn").value.trim(),s=$("#ss").value,l=parseInt($("#sl").value,10);if(!n||!s||!(l>0)){msg={err:"Enter a name, a start date and a length."};render();return;}
    const ns={id:uid(),name:n,start:s,end:endFromLength(s,l),goal:$("#sg").value.trim(),att:{},events:[],stories:[],pct:{},committed:null};
    const prev=S.sprints.filter(x=>x.start<s).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)ns.pct=Object.assign({},prev.pct);
    S.sprints.push(ns);const run=S.sprints.find(x=>x!==ns&&sprintStatus(x)==="active");logChange("Created "+n);
-   if(run&&ns.start>today()){S.current=run.id;save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
-   S.current=ns.id;save();msg={ok:n+" created. Mark any known leave, then paste the stories export."};tab="team";render();break;}
+   {const all=$("#sAll");if(all&&all.checked){const to=sprintToAll(ns,activeT());if(to.length){logChange("Also created "+n+" in "+to.join(", "));msgAll=" Also created in "+to.join(", ")+".";}}}
+   if(run&&ns.start>today()){S.current=run.id;save();msg={ok:n+" created. "+run.name+" is still running, so it stays selected. Leave you mark under Planned leave counts in "+n+" too."+msgAll};if(!(tab==="dash"&&sub.dash==="plan"))tab="team";render();break;}
+   S.current=ns.id;save();msg={ok:n+" created. Mark any known leave, then paste the stories export."+msgAll};tab="team";render();break;}
+ case "copySprintsTo":{const T=S.teams.find(x=>x.id===b.dataset.to),src=S.teams.find(x=>x.id===b.dataset.from);if(!T||!src)return;const got=copySprints(T,src);if(got.length){withTeam(T,()=>logChange("Copied "+got.join(", ")+" from "+src.name));rehome(T);save();}else msg={err:T.name+" already has sprints on those dates."};render();break;}
+ case "rehome":{const T=activeT();if(!T||isExt(T))return;const mv=rehome(T);if(mv){logChange("Brought "+mv+" stories over with people who moved here");save();}msg={ok:mv?mv+(mv===1?" story":" stories")+" moved to "+T.name+" with their commitment.":"Nothing to move."};render();break;}
+ case "copySprints":{const T=activeT(),src=S.teams.find(x=>x.id===b.dataset.from);if(!T||isExt(T)||!src)return;const got=copySprints(T,src);
+   if(!got.length){msg={err:T.name+" already has those sprints."};render();return;}logChange("Copied "+got.join(", ")+" from "+src.name);const mv=rehome(T);save();msg={ok:"Added "+got.join(", ")+" to "+T.name+", with the same dates as "+src.name+"."+(mv?" "+mv+(mv===1?" story":" stories")+" moved here with people who left "+src.name+".":"")};render();break;}
  case "saveSprint":{const n=$("#en").value.trim(),e2=$("#ee").value;if(!n||!e2||e2<sp.start){msg={err:"Name and an end date after the start are needed."};render();return;}sp.name=n;sp.goal=$("#eg").value.trim();sp.end=e2;logChange("Edited "+sp.name);save();msg={ok:"Saved."};render();break;}
  case "relock":sp.committed=liveStories(sp).map(s=>s.id);logChange("Reset the commitment of "+sp.name);save();msg={ok:"Commitment reset to the "+sp.committed.length+" stories now in the sprint."};render();break;
  case "delSprint":if(!confirm("Delete "+sp.name+" and its stories and leave records?"))return;tomb(sp.id);S.sprints=S.sprints.filter(x=>x!==sp);S.current=null;fixCurrent(activeT());logChange("Deleted "+sp.name);save();tab="dash";render();break;
@@ -3723,7 +3741,7 @@ function viewSplit(d){const P=splitPlan(d),ts=splitTeams(),opt=(v,cur,l)=>`<opti
  const go=P.teams.filter(x=>x.on&&x.sp&&x.stories.length);
  let h=`<h3>Where the stories go</h3><div class="scroll"><table><thead><tr><th>Import</th><th>Team</th><th>Into sprint</th><th>Stories</th><th>Points</th></tr></thead><tbody>`;
  P.teams.forEach(x=>{h+=`<tr><td><input type="checkbox" data-act="splitTeam" data-id="${esc(x.T.id)}" aria-label="Import into ${esc(x.T.name)}" ${x.on?"checked":""}></td><td>${esc(x.T.name)}${x.T.noCap?' <span class="chip">capacity off</span>':""}</td>
-  <td>${x.sp?esc(x.sp.name):'<span class="chip c-warn">no sprint yet</span>'}</td><td>${x.stories.length}</td><td>${fmt(x.pts)}</td></tr>`;
+  <td>${x.sp?esc(x.sp.name):'<span class="chip c-warn">no sprint yet</span>'+((s=>s?` <button class="small" data-act="copySprintsTo" data-to="${esc(x.T.id)}" data-from="${esc(s.id)}">Use ${esc(s.name)}'s sprints</button>`:"")(sprintSource(x.T)))}</td><td>${x.stories.length}</td><td>${fmt(x.pts)}</td></tr>`;
   if(x.moveOut.length)h+=`<tr><td></td><td colspan="4" class="small-t">${x.moveOut.length} ${x.moveOut.length===1?"story moves":"stories move"} from ${esc(x.T.name)} to ${esc([...new Set(x.moveOut.map(y=>y.to.name))].join(", "))}, and ${x.moveOut.length===1?"is":"are"} taken out of ${esc(x.sp.name)}.</td></tr>`;
   if(x.on&&x.warn.length)h+=`<tr><td></td><td colspan="4"><ul class="small-t" style="margin:0">${x.warn.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></td></tr>`;});
  h+=`</tbody></table></div>`;
@@ -3853,6 +3871,57 @@ function viewOutlook(){const T=activeT();if(!T||noCap()||!activeTeam().length)re
   ${activeTeam().map((m,i)=>`<tr><td>${esc(m.name)}</td>${rows.map(r=>{const p=r.c.per[i];return `<td>${fmt(p.pts)} pts${p.off?`<div class="small-t" style="color:var(--warn)">${days(p.off)} off</div>`:""}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>
   ${v?`<p class="muted small-t" style="margin-bottom:0">Against velocity compares each sprint's capacity with the team's average of ${fmt(Math.round(v.avg))} pts done per sprint. A shortfall is a sprint to plan lighter.</p>`:""}</div>`;
  return h;}
+/* ---------- Teams that share a sprint calendar ---------- */
+/* Each team keeps its own sprints (stories, leave marks and commitments differ), but most programs run every team on
+   the same dates. A new team takes the running and upcoming sprints of the team you were on, a team with no sprints
+   can copy another team's, and a new sprint can be created in every team at once. Only name and dates are copied. */
+function liveOwnTeams(){return S.teams.filter(T=>!T.archived);}
+/* the sprints of a team that haven't finished yet, earliest first */
+function openSprintsOf(T){const t=today();return (T.sprints||[]).filter(x=>x.end>=t).sort((a,b)=>a.start<b.start?-1:1);}
+/* the team to copy from: the given one if it has open sprints, else the first team that has any */
+function sprintSource(not,prefer){const c=liveOwnTeams().filter(T=>T!==not&&openSprintsOf(T).length);return c.find(T=>T.id===prefer)||c[0]||null;}
+function blankSprint(x){return {id:uid(),name:x.name,start:x.start,end:x.end,goal:"",att:{},events:[],stories:[],pct:{},committed:null};}
+/* true when T already has a sprint that overlaps these dates */
+function overlaps(T,a,b){return (T.sprints||[]).some(y=>y.start<=b&&y.end>=a);}
+/* adds the source's open sprints to T, skipping any that overlap a sprint T already has; returns their names */
+function copySprints(T,src){if(!T||!src||T===src)return [];T.sprints=T.sprints||[];const added=[];
+ openSprintsOf(src).forEach(x=>{if(overlaps(T,x.start,x.end))return;const ns=blankSprint(x);T.sprints.push(ns);added.push(ns);});
+ if(added.length)fixCurrent(T);return added.map(x=>x.name);}
+/* a new sprint, created in the other teams too, unless they have a sprint on those dates; returns the teams it went to */
+function sprintToAll(ns,from){const out=[];liveOwnTeams().forEach(T=>{if(T===from)return;T.sprints=T.sprints||[];if(overlaps(T,ns.start,ns.end))return;
+ const x=blankSprint(ns);const prev=T.sprints.filter(y=>y.start<x.start).sort((a,b)=>a.start<b.start?1:-1)[0];if(prev&&prev.pct)x.pct=Object.assign({},prev.pct);
+ T.sprints.push(x);fixCurrent(T);out.push(T.name);});
+ return out;}
+/* the offer shown where a team has no sprint yet */
+function copyOffer(T){const src=sprintSource(T);if(!src)return "";const ns=openSprintsOf(src);
+ return `<button class="primary" data-act="copySprints" data-from="${esc(src.id)}">Use ${esc(src.name)}'s sprints</button> <span class="muted small-t">${esc(ns.map(x=>x.name+" ("+niceDate(x.start)+" – "+niceDate(x.end)+")").join(", "))}. Same names and dates; this team's stories and leave stay its own.</span>`;}
+/* stories that follow their people: when someone has left a team (moved, so archived there) and is active in T, their open
+   stories in the other team's running or upcoming sprint move to T's sprint with the same start. The move is remembered
+   on both sprints (movedIn, movedOut), so a later paste of either team's own export keeps it, and T's commitment counts
+   the story if it was committed where it came from. It's a move, not a scope change: neither team logs it as taken out
+   or added. Done stories stay where they were delivered. `only` limits the move to one person (by link). */
+function rehome(T,dry,only){if(!T||isExt(T))return 0;const t=today();let n=0;const act=(T.team||[]).filter(m=>!m.archived);if(!act.length)return 0;
+ const key=m=>m.link||m.id;
+ /* the active person in T who is the archived person om: by link, or by name when neither copy has a link */
+ const mine=om=>act.find(m=>key(m)===key(om))||((!om.link)&&act.find(m=>!m.link&&norm(m.name)===norm(om.name)))||null;
+ liveOwnTeams().forEach(X=>{if(X===T||!(X.team||[]).some(m=>m.archived))return;(X.sprints||[]).filter(xs=>xs.end>=t).forEach(xs=>{const ts=(T.sprints||[]).find(y=>y.start===xs.start);if(!ts)return;
+  const moving=[];(xs.stories||[]).forEach(s=>{const st=stState(s);if(st==="done"||st==="cancel")return;let om=null;
+   if(s.pid)om=(X.team||[]).find(m=>m.id===s.pid)||null;
+   else if(s.assignee){const p=withTeam(X,()=>matchPerson(s.assignee));om=p?(X.team||[]).find(m=>m.id===p)||null:null;}
+   if(!om||!om.archived||(only&&key(om)!==only))return;const tm=mine(om);
+   if(tm&&!(ts.stories||[]).some(y=>y.id===s.id))moving.push({s,tm});});
+  if(!moving.length)return;if(dry){n+=moving.length;return;}const ids=new Set(moving.map(x=>x.s.id));ts.stories=ts.stories||[];ts.movedIn=ts.movedIn||{};xs.movedOut=xs.movedOut||{};
+  moving.forEach(({s,tm})=>{const c=!!(xs.committed&&xs.committed.includes(s.id));ts.stories.push(Object.assign({},s,{pid:tm.id}));
+   if(c&&Array.isArray(ts.committed)&&!ts.committed.includes(s.id))ts.committed.push(s.id);
+   if(xs.approvals&&xs.approvals[s.id]){ts.approvals=ts.approvals||{};ts.approvals[s.id]=xs.approvals[s.id];delete xs.approvals[s.id];}
+   ts.movedIn[s.id]={t:X.id,c};xs.movedOut[s.id]={t:T.id,c};if(ts.movedOut)delete ts.movedOut[s.id];});
+  xs.stories=xs.stories.filter(s=>!ids.has(s.id));if(xs.committed)xs.committed=xs.committed.filter(id=>!ids.has(id));n+=ids.size;
+  withTeam(X,()=>logChange("Moved "+ids.size+" "+(ids.size===1?"story":"stories")+" from "+xs.name+" to "+T.name+" with their people"));});});
+ if(n&&!dry)MEMO=new WeakMap();return n;}
+/* stories moved here with their people that a paste of this team's own export doesn't have: kept, so they don't vanish */
+function keepMovedIn(sp,fresh,old){const mi=sp.movedIn||{},have=new Set(fresh.map(s=>s.id));Object.keys(mi).forEach(id=>{if(have.has(id))return;const o=old.get(id);if(o)fresh.push(o);else delete mi[id];});}
+/* rows in this team's export for stories that moved to another team with their person: left out, unless the person is back here */
+function dropMovedOut(sp,fresh){const mo=sp.movedOut||{};return fresh.filter(s=>{if(!mo[s.id])return true;const m=s.pid&&S.team.find(x=>x.id===s.pid&&!x.archived);if(m){delete mo[s.id];return true;}return false;});}
 </script>
 </body>
 </html>
