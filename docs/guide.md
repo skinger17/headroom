@@ -83,6 +83,12 @@ Set up each team and its people under Team and leave first. Then paste the whole
 
 If your export writes Assigned to as Name (ID), Headroom shows the name in Opened by too, and saves the ID as that person's other name.
 
+### Teams on the same sprints
+
+A new team gets the running and upcoming sprints of the team you were on. A team with no sprints is offered another team's on its dashboard, and New sprint can create the sprint in all your teams at once (a team that already has a sprint on those dates is skipped). Each team keeps its own stories, leave and commitment.
+
+When you move someone to another team under Team and leave, their unfinished stories in the current sprint move with them, together with their commitment. Done stories stay with the team that delivered them. A later paste of either team's export keeps the move.
+
 ### Capacity planning on or off
 
 Team and leave → Capacity planning. Turn it off for a team whose people and leave someone else manages, such as another company's team. Its stories, velocity, say/do, scope and blockers still count. Headroom stops asking about leave, drops the load and over-capacity warnings, and leaves the team out of Leadership's capacity figures. Plan next sprint recommends from velocity.

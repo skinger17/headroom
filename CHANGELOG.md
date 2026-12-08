@@ -4,6 +4,12 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.1
+
+- Teams share one sprint calendar. A new team gets the running and upcoming sprints of the team you were on, so it no longer asks you to create a sprint the program already has. A team with no sprints is offered another team's, and New sprint can create the sprint in all your teams at once.
+- When you move someone to another team, their unfinished stories in the current sprint go with them, with their commitment, so Leadership shows each team's own committed points. Done stories stay with the team that delivered them. A later paste of either team's export keeps the move.
+- People moved before this version: the new team's dashboard offers to bring their stories over.
+
 ## 2.20.0
 
 - One export for several teams: after Check the columns, pick Split across my teams by who's on them. Each story goes to the team its assignee is on, into that team's selected sprint, and you see the count for each team before you import.
