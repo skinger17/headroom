@@ -200,9 +200,9 @@ function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b
   <p class="muted small-t">"Reset commitment" treats every story now in the sprint as committed. Use it if you imported before planning was final.</p></div></div>`:"");}
 
 /* Stories: paste or pick an export, map columns, preview, import */
-function viewStories(){const sp=sprint();let h=banner();
- if(!sp)return h+`<div class="card"><p>Create a sprint first.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
- h+=`<div class="card"><h2>Paste your stories export into ${esc(sp.name)}</h2>
+function viewStories(){const sp=sprint(),ALL=combinedOn()&&canSplit();let h=banner();
+ if(!sp&&!ALL)return h+`<div class="card"><p>Create a sprint first.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ h+=`<div class="card"><h2>${ALL?"Paste the program's stories export: it's split across your teams":`Paste your stories export into ${esc(sp.name)}`}</h2>${ALL?`<p class="small-t">Each story goes to the team its assignee is on, into that team's current sprint. You see the count for each team before anything is imported.</p>`:""}
   <p class="small-t muted">In ServiceNow, open the story list for this sprint, show these columns: Number, Short description, Assigned to, Points, State, Sprint, Closed, Updated. Then right-click a column header → Export → CSV, or select the rows in Excel and copy. Jira and Azure DevOps exports work too.</p>
   <p class="small-t"><b>Export date:</b> after you pull the report, add a column called <i>Export date</i> with the day you pulled it (the same date on every row). Headroom reads it and treats the stories as that day's data, so an export from the sprint's first day counts as day one. Without the column, set the date below.</p>
   <p class="small-t"><b>Several teams in one export:</b> set up each team and its people under Team and leave, then pick <i>Split across my teams</i> in the next step. Each story goes to the team its assignee is on. Or, if the export has a module or team column (for example ITSM, ITOM), paste it into each team's sprint and pick its module.</p>
@@ -239,6 +239,7 @@ function viewStories(){const sp=sprint();let h=banner();
    <div class="row" style="margin-top:10px"><button class="primary" data-act="doImport">Import ${prev.length} stories${(()=>{const k=un.filter(n=>!isSkipped(n)).length;return k?" and add "+k+" "+(k===1?"person":"people"):"";})()}</button><button data-act="cancelImport">Cancel</button></div>
    <p class="muted small-t">Importing replaces this sprint's stories with the new export and keeps the history the charts need.</p>`;}
   h+=`</div>`;}
+ if(ALL)return h+viewAllStories();
  const live=sp.stories||[];
  if(live.length){h+=`<div class="card"><h2>Stories in ${esc(sp.name)} <span class="muted small-t">(${live.length}, last import ${sp.importedAt?new Date(sp.importedAt).toLocaleString():""})</span></h2><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Owner</th><th>Points</th><th>State</th><th>Closed</th></tr></thead><tbody>`;
   live.forEach(s=>{const m=member(s.pid);const st=stState(s),pl=pastLine(sp,s.id);h+=`<tr><td>${esc(s.id)}</td><td>${esc(s.title)}${pl?`<div class="muted small-t">${esc(pl)}</div>`:""}</td><td>${esc(m?m.name:s.assignee||"–")}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${st==="done"?' <span class="chip c-ok">done</span>':st==="cancel"?' <span class="chip">not counted</span>':""}</td><td>${esc(doneDate(s)||"")}</td></tr>`;});

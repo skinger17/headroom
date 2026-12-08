@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eNgnKtk8qeNd5/X8Co+zAze73Jsxy4w6akaSt1grw0Q='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZI/pXPMbCIlHE4khk+oxGNr8vPLWVYCHd8vVNlW7ej4='; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%236367FF%22/%3E%3Crect x=%228%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Crect x=%2220%22 y=%228.5%22 width=%224%22 height=%2216%22 rx=%221.6%22 fill=%22%23fff%22/%3E%3Cpath d=%22M12 19l4-4.2 4 4.2%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%2216%22 cy=%229%22 r=%221.6%22 fill=%22%23fff%22/%3E%3C/svg%3E">
 <meta name="description" content="Headroom: see your Scrum team's real capacity, who is overloaded, who has spare time, and how the sprint is trending. One file, works offline, your data stays in your browser.">
@@ -2655,9 +2655,9 @@ function viewSprintForm(){const t=today();const last=S.sprints.slice().sort((a,b
   <p class="muted small-t">"Reset commitment" treats every story now in the sprint as committed. Use it if you imported before planning was final.</p></div></div>`:"");}
 
 /* Stories: paste or pick an export, map columns, preview, import */
-function viewStories(){const sp=sprint();let h=banner();
- if(!sp)return h+`<div class="card"><p>Create a sprint first.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
- h+=`<div class="card"><h2>Paste your stories export into ${esc(sp.name)}</h2>
+function viewStories(){const sp=sprint(),ALL=combinedOn()&&canSplit();let h=banner();
+ if(!sp&&!ALL)return h+`<div class="card"><p>Create a sprint first.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
+ h+=`<div class="card"><h2>${ALL?"Paste the program's stories export: it's split across your teams":`Paste your stories export into ${esc(sp.name)}`}</h2>${ALL?`<p class="small-t">Each story goes to the team its assignee is on, into that team's current sprint. You see the count for each team before anything is imported.</p>`:""}
   <p class="small-t muted">In ServiceNow, open the story list for this sprint, show these columns: Number, Short description, Assigned to, Points, State, Sprint, Closed, Updated. Then right-click a column header → Export → CSV, or select the rows in Excel and copy. Jira and Azure DevOps exports work too.</p>
   <p class="small-t"><b>Export date:</b> after you pull the report, add a column called <i>Export date</i> with the day you pulled it (the same date on every row). Headroom reads it and treats the stories as that day's data, so an export from the sprint's first day counts as day one. Without the column, set the date below.</p>
   <p class="small-t"><b>Several teams in one export:</b> set up each team and its people under Team and leave, then pick <i>Split across my teams</i> in the next step. Each story goes to the team its assignee is on. Or, if the export has a module or team column (for example ITSM, ITOM), paste it into each team's sprint and pick its module.</p>
@@ -2694,6 +2694,7 @@ function viewStories(){const sp=sprint();let h=banner();
    <div class="row" style="margin-top:10px"><button class="primary" data-act="doImport">Import ${prev.length} stories${(()=>{const k=un.filter(n=>!isSkipped(n)).length;return k?" and add "+k+" "+(k===1?"person":"people"):"";})()}</button><button data-act="cancelImport">Cancel</button></div>
    <p class="muted small-t">Importing replaces this sprint's stories with the new export and keeps the history the charts need.</p>`;}
   h+=`</div>`;}
+ if(ALL)return h+viewAllStories();
  const live=sp.stories||[];
  if(live.length){h+=`<div class="card"><h2>Stories in ${esc(sp.name)} <span class="muted small-t">(${live.length}, last import ${sp.importedAt?new Date(sp.importedAt).toLocaleString():""})</span></h2><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Owner</th><th>Points</th><th>State</th><th>Closed</th></tr></thead><tbody>`;
   live.forEach(s=>{const m=member(s.pid);const st=stState(s),pl=pastLine(sp,s.id);h+=`<tr><td>${esc(s.id)}</td><td>${esc(s.title)}${pl?`<div class="muted small-t">${esc(pl)}</div>`:""}</td><td>${esc(m?m.name:s.assignee||"–")}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${st==="done"?' <span class="chip c-ok">done</span>':st==="cancel"?' <span class="chip">not counted</span>':""}</td><td>${esc(doneDate(s)||"")}</td></tr>`;});
@@ -3428,7 +3429,7 @@ function deleteTeam(){const T=activeT();if(!T||isExt(T))return;const typed=promp
 function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find a header row and at least one data row."};render();return;}
  const preset=$("#preset")?$("#preset").value:"";let map=guessMap(t.headers,preset);
  if(S.mapping&&S.mapping.map&&!preset){const hm=S.mapping.headers;if(hm&&hm.join("|")===t.headers.join("|"))map=S.mapping.map;}
- importDraft={table:t,map,preset,sprintVal:"",moduleVal:"",from:S.active,split:canSplit()&&(()=>{try{return localStorage.getItem(KEY+".split")==="1";}catch(e){return false;}})()};
+ importDraft={table:t,map,preset,sprintVal:"",moduleVal:"",from:S.active,split:canSplit()&&(combinedOn()||(()=>{try{return localStorage.getItem(KEY+".split")==="1";}catch(e){return false;}})())};
  if(map.module>=0){const T=activeT(),vals=[...new Set(t.rows.map(r=>(r[map.module]||"").trim()))].filter(Boolean);
   const hit=vals.find(v=>T&&T.moduleVal&&v===T.moduleVal)||(T&&T.moduleVal==="*"?"*":"")||vals.find(v=>T&&norm(v)===norm(T.name));if(hit)importDraft.moduleVal=hit;}
  /* an Export date column, added by hand when the report is pulled, sets the "taken on" day */
@@ -3436,9 +3437,10 @@ function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find 
  if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1&&!importDraft.split){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
  render();}
 document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
- if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName","outlook"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
+ if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName","outlook","allTeamF"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
+ if(a==="allTeamF"){try{localStorage.setItem(KEY+".allTeamF",el.value);}catch(e){}render();return;}
  if(a==="outlook"){const v=Number(el.value);if([1,2,3].includes(v)){try{localStorage.setItem(KEY+".outlook",String(v));}catch(e){}}render();return;}
  if(a==="splitMode"&&importDraft){importDraft.split=el.value==="split"&&canSplit();if(importDraft.split)importDraft.sprintVal="";try{localStorage.setItem(KEY+".split",importDraft.split?"1":"0");}catch(e){}render();return;}
  if(a==="splitTeam"&&importDraft){importDraft.off=importDraft.off||Object.create(null);importDraft.off[el.dataset.id]=!el.checked;render();return;}
@@ -4079,7 +4081,7 @@ function podLine(T,sp){const R=withTeam(T,()=>podStats(sp,T));if(!R.length)retur
 function combinedOn(){if(liveTeams().length<2){try{if(localStorage.getItem(KEY+".all")==="1")localStorage.setItem(KEY+".all","0");}catch(e){}return false;}try{return localStorage.getItem(KEY+".all")==="1";}catch(e){return false;}}
 function setCombined(v){try{localStorage.setItem(KEY+".all",v?"1":"0");}catch(e){}}
 /* the tabs that only make sense for one team */
-function combinedTeamOnly(t){return ["stories","team","sprint","me","trends","settings","wizard"].includes(t);}
+function combinedTeamOnly(t){return ["team","sprint","me","trends","settings","wizard"].includes(t);}
 /* say/do across teams, weighted by points: committed work finished over the last three finished sprints of each team */
 function combinedSayDo(R){let c=0,d=0;R.forEach(r=>{if(!r.sp)return;withTeam(r.T,()=>history(r.sp,3).forEach(x=>{const k=committedPts(x),v=sayDo(x);if(k&&v!=null){c+=k;d+=v*k;}}));});return c?d/c:null;}
 /* teams on the same sprint dates share one burndown */
@@ -4131,6 +4133,18 @@ function viewCombined(){const R=liveTeams().map(T=>teamStats(T)),W=R.filter(r=>r
 /* a team-only tab while All teams is picked */
 function viewCombinedPick(){return `<div class="card empty"><h2>Pick a team</h2><p>This page shows one team at a time. All teams combined is on the Dashboard; Leadership compares teams side by side.</p>
  <div class="row" style="justify-content:center;flex-wrap:wrap">${liveTeams().map(T=>`<button data-act="pickTeam" data-id="${esc(T.id)}">${esc(T.name)}</button>`).join("")}</div></div>`;}
+/* Stories with All teams picked: every team's current sprint in one list, with its team and POD */
+function viewAllStories(){const rows=[];let TF="";try{TF=localStorage.getItem(KEY+".allTeamF")||"";}catch(e){}
+ liveTeams().forEach(T=>{const sp=withTeam(T,()=>liveSprint());if(!sp)return;if(TF&&TF!==T.id)return;withTeam(T,()=>liveStories(sp).forEach(s=>{const m=member(s.pid),pd=storyPod(s,T);
+  rows.push({T,sp,s,owner:m?m.name:s.assignee||"",pod:pd?pd.name:"",added:!!(sp.committed&&!sp.committed.includes(s.id)),st:stState(s)});}));});
+ const ts=liveTeams();
+ let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">Stories in every team <span class="muted small-t">(${rows.length})</span></h2>
+  <label>Team <select data-act="allTeamF"><option value="">All teams</option>${ts.map(T=>`<option value="${esc(T.id)}" ${TF===T.id?"selected":""}>${esc(T.name)}</option>`).join("")}</select></label></div>`;
+ if(!rows.length)return h+`<p class="muted" style="margin:8px 0 0">No stories yet. Paste the export above.</p></div>`;
+ h+=`<div class="scroll"><table><thead><tr><th scope="col">Team</th><th scope="col">ID</th><th scope="col">Title</th><th scope="col">Owner</th><th scope="col">POD</th><th scope="col">Points</th><th scope="col">State</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.T.name)}</td><td>${esc(r.s.id)}</td><td>${esc(r.s.title)}${r.added?' <span class="chip c-warn" style="margin:0">added mid-sprint</span>':""}</td><td>${esc(r.owner||"–")}</td><td>${esc(r.pod||"–")}</td><td>${fmt(r.s.points)}</td><td>${esc(r.s.state)}${r.st==="done"?' <span class="chip c-ok" style="margin:0">done</span>':""}</td></tr>`).join("")}</tbody></table></div>
+  <p class="muted small-t" style="margin-bottom:0">Each team's current sprint. To change a team's stories by hand, pick that team in the team picker.</p></div>`;
+ return h;}
 </script>
 </body>
 </html>

@@ -315,7 +315,7 @@ function deleteTeam(){const T=activeT();if(!T||isExt(T))return;const typed=promp
 function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find a header row and at least one data row."};render();return;}
  const preset=$("#preset")?$("#preset").value:"";let map=guessMap(t.headers,preset);
  if(S.mapping&&S.mapping.map&&!preset){const hm=S.mapping.headers;if(hm&&hm.join("|")===t.headers.join("|"))map=S.mapping.map;}
- importDraft={table:t,map,preset,sprintVal:"",moduleVal:"",from:S.active,split:canSplit()&&(()=>{try{return localStorage.getItem(KEY+".split")==="1";}catch(e){return false;}})()};
+ importDraft={table:t,map,preset,sprintVal:"",moduleVal:"",from:S.active,split:canSplit()&&(combinedOn()||(()=>{try{return localStorage.getItem(KEY+".split")==="1";}catch(e){return false;}})())};
  if(map.module>=0){const T=activeT(),vals=[...new Set(t.rows.map(r=>(r[map.module]||"").trim()))].filter(Boolean);
   const hit=vals.find(v=>T&&T.moduleVal&&v===T.moduleVal)||(T&&T.moduleVal==="*"?"*":"")||vals.find(v=>T&&norm(v)===norm(T.name));if(hit)importDraft.moduleVal=hit;}
  /* an Export date column, added by hand when the report is pulled, sets the "taken on" day */
@@ -323,9 +323,10 @@ function startDraft(txt){const t=parseTable(txt);if(!t){msg={err:"Couldn't find 
  if(map.sprint>=0){const sp=sprint(),vals=[...new Set(t.rows.map(r=>(r[map.sprint]||"").trim()))].filter(Boolean);if(vals.length>1&&!importDraft.split){const hit=vals.find(v=>sprintMatch(v,sp.name));if(hit)importDraft.sprintVal=hit;}}
  render();}
 document.addEventListener("change",e=>{const el=e.target,a=el.dataset.act;
- if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName","outlook"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
+ if(ro()&&!["teamSel","sprintSel"].includes(el.id)&&!["setMe","myName","outlook","allTeamF"].includes(a)&&!(tab==="lead"&&S.teams.some(t=>t.id===el.dataset.team))&&!["settings","help"].includes(tab)&&el.id!=="helpQ"){msg={err:"View only. "+ownerAsk()+" to change this."};render();return;}
  if(a==="retention"){const v=Number(el.value);if(![0,6,12,24].includes(v))return;if(v&&!confirm("Remove day-by-day availability from finished sprints older than "+v+" months? Only each person's totals are kept. This can't be undone."))return rerender();S.settings.retention=v;applyRetention(S);logChange("Set availability detail to be kept for "+(v?v+" months":"as long as the sprint exists"));save();rerender();return;}
  if(a==="bkPromise"){const T=activeT(),x=blockersFor(T).find(y=>y.id===el.dataset.id&&y.kind==="outside");if(!x)return;x.promised=isoOr(el.value,"");logChange("Promised date set for: "+x.text);save();rerender();return;}
+ if(a==="allTeamF"){try{localStorage.setItem(KEY+".allTeamF",el.value);}catch(e){}render();return;}
  if(a==="outlook"){const v=Number(el.value);if([1,2,3].includes(v)){try{localStorage.setItem(KEY+".outlook",String(v));}catch(e){}}render();return;}
  if(a==="splitMode"&&importDraft){importDraft.split=el.value==="split"&&canSplit();if(importDraft.split)importDraft.sprintVal="";try{localStorage.setItem(KEY+".split",importDraft.split?"1":"0");}catch(e){}render();return;}
  if(a==="splitTeam"&&importDraft){importDraft.off=importDraft.off||Object.create(null);importDraft.off[el.dataset.id]=!el.checked;render();return;}
