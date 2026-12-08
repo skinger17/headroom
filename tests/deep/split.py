@@ -1,4 +1,4 @@
-"""Split one export across teams by who's on them, capacity planned elsewhere, and names for user IDs in Opened by.
+"""Split one export across teams by who's on them, capacity planning off, and names for user IDs in Opened by.
 
     python3 tests/deep/split.py
 """
@@ -91,21 +91,21 @@ async def main():
         sh = await pg.evaluate("""S.teams.find(t=>t.name==='Team B').sprints[0].stories.some(s=>s.id==='S1')&&!S.teams.find(t=>t.name==='Team A').sprints[0].stories.some(s=>s.id==='S1')""")
         check("a person on two teams keeps a story in the team it's in", sh)
 
-        # capacity planned elsewhere
+        # capacity planning off
         await pg.evaluate(f"S.active={ids[1]!r};tab='team';render()")
-        await pg.check("input[data-act=noCap]")
+        await pg.check("input[data-act=noCap][value=off]")
         nc = await pg.evaluate("activeT().noCap===true")
         check("switch sets the team flag", nc)
         await pg.evaluate("tab='dash';sub.dash='today';render()")
         body = await pg.inner_text("body")
-        check("dashboard says capacity is planned elsewhere", "planned elsewhere" in body)
+        check("dashboard says capacity planning is off", "capacity planning is off" in body)
         check("no Capacity sub-tab", await pg.locator("[data-act=sub][data-k=cap], button:has-text('Capacity')").count() == 0 or "Over capacity" not in body)
         lead = await pg.evaluate("(()=>{const r=teamStats(S.teams.find(t=>t.name==='Team B'));return {cap:r.cap,over:r.over.length,why:r.why.join('|'),short:r.short}})()")
-        check("Leadership skips its capacity", lead["cap"] == 0 and lead["over"] == 0 and "planned elsewhere" in lead["why"] and lead["short"] is None, str(lead))
+        check("Leadership skips its capacity", lead["cap"] == 0 and lead["over"] == 0 and "capacity planning off" in lead["why"] and lead["short"] is None, str(lead))
         await pg.evaluate("tab='lead';sub.lead='overview';render()")
-        check("Leadership card shows planned elsewhere", "Capacity planned elsewhere" in await pg.inner_text("body"))
+        check("Leadership card shows capacity planning off", "Capacity planning off" in await pg.inner_text("body"))
         await pg.evaluate("sub.lead='compare';render()")
-        check("Compare shows planned elsewhere", "Planned elsewhere" in await pg.inner_text("body"))
+        check("Compare shows capacity planning off", "Capacity off" in await pg.inner_text("body"))
         await pg.evaluate(f"S.active={ids[1]!r};tab='dash';sub.dash='plan';render()")
         await pg.evaluate(f"S.active={ids[1]!r};tab='dash';sub.dash='email';render()")
         # survives a reload (storage keeps the flag and the ID map)

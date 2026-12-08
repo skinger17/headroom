@@ -82,11 +82,11 @@ function buildStories(d){const m=d.map,g=k=>m[k]>=0,B=idBook(d);const rows=d.tab
  return rows.map(r=>{const v=k=>g(k)?(r[m[k]]||"").trim():"";const raw=v("points"),pts=readPoints(raw);
   const who=splitId(v("assignee"),B.known).name;if(who!==v("assignee")){d.rawOf=d.rawOf||Object.create(null);d.rawOf[who]=v("assignee");}
   return {id:storyId(v("id")),title:v("title"),assignee:who,pid:matchPerson(who),points:isNaN(pts)?0:Math.min(1000,Math.max(0,pts)),unpointed:isNaN(pts)||pts===0,rawPoints:isNaN(pts)&&raw?raw.slice(0,40):"",blocked:truthy(v("blocked")),
-   state:v("state"),openedBy:whoOpened(v("openedBy"),B),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created"))};})
+   state:v("state"),openedBy:whoOpened(v("openedBy"),B),epic:v("epic"),closed:parseDate(v("closed")),updated:parseDate(v("updated")),created:parseDate(v("created")),released:parseDate(v("released"))};})
   /* rows without an ID are skipped; a repeated ID keeps its first row */
   .filter((seen=>s=>s.id&&!seen.has(s.id)&&seen.add(s.id))(new Set()));}
 /* replaces the sprint's stories with the new paste, keeping first-seen and done-seen days, logging removals and re-estimates, fixing the commitment on the first paste and recording today's numbers */
-function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
+function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const ch0=new Set((sp.changes||[]).filter(c=>c.type==="removed").map(remKey));const blk0=new Set(blockedOpen().map(e=>e.id));const d=importDraft;const fresh=buildStories(d);const oldM=new Map((sp.stories||[]).map(s=>[s.id,s])),old=id=>oldM.get(id);
  /* the day the export was taken: today, or an earlier day the person picked (an export from the sprint's first day counts as day one) */
  const now=today(),pick=IMPORT_ASOF||d.fileDate||"",t=ISO.test(pick)&&pick<=now?pick:now;
  /* an export older than the last one only fills in that day's history: the newer stories stay as they are */
@@ -118,9 +118,9 @@ function doImport(){const sp=sprint();if(!sp)return;MEMO=new WeakMap();const blk
  logChange("Pasted "+fresh.length+" stories into "+sp.name+(t!==now?", as of "+niceDate(t):""));
  sp.snaps=sp.snaps||{};if(t>=sp.start&&t<=sp.end&&workingDays(sp).includes(t))sp.snaps[t]=snapNow(sp);
  {const at=t===now?new Date().toISOString():t+"T12:00:00";/* loading an older export after a newer one doesn't make the data look older */if(!sp.importedAt||Date.parse(at)>Date.parse(sp.importedAt)||t===now)sp.importedAt=at;}IMPORT_ASOF="";if(!d.splitPart||d.from===(activeT()||{}).id)S.mapping={map:d.map,preset:d.preset,headers:d.table.headers};save();
- const un=fresh.filter(s=>s.assignee&&!s.pid).length;
+ const un=fresh.filter(s=>s.assignee&&!s.pid).length,outNow=(sp.changes||[]).filter(c=>c.type==="removed"&&!ch0.has(remKey(c))).length;
  MEMO=new WeakMap();const back=blk0.size?blk0.size-blockedOpen().filter(e=>blk0.has(e.id)).length:0;
- msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")+(back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""),extra:back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""};importDraft=null;tab="dash";}
+ msg={ok:"Imported "+fresh.length+" stories into "+sp.name+(t!==now?" as of "+niceDate(t):"")+"."+(un?" "+un+" have an assignee that isn't on your team yet.":"")+(outNow?" "+outNow+(outNow===1?" story was":" stories were")+" taken out: record why under Dashboard → Product Owner and scope.":"")+(back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""),extra:back>0?" "+back+(back===1?" story":" stories")+" from the blocked list came back unblocked.":""};importDraft=null;tab="dash";}
 
 
 /* an export's Sprint value names this sprint: "Proj\\Team\\Sprint 24" and "PAY Sprint 24" both match "Sprint 24" */

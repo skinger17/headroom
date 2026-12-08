@@ -42,7 +42,7 @@ function splitPlan(d){const m=d.map,cache=new Map(),B=idBook(d),where=splitWhere
 function viewSplit(d){const P=splitPlan(d),ts=splitTeams(),opt=(v,cur,l)=>`<option value="${esc(v)}" ${cur===v?"selected":""}>${esc(l)}</option>`;
  const go=P.teams.filter(x=>x.on&&x.sp&&x.stories.length);
  let h=`<h3>Where the stories go</h3><div class="scroll"><table><thead><tr><th>Import</th><th>Team</th><th>Into sprint</th><th>Stories</th><th>Points</th></tr></thead><tbody>`;
- P.teams.forEach(x=>{h+=`<tr><td><input type="checkbox" data-act="splitTeam" data-id="${esc(x.T.id)}" aria-label="Import into ${esc(x.T.name)}" ${x.on?"checked":""}></td><td>${esc(x.T.name)}${x.T.noCap?' <span class="chip">capacity planned elsewhere</span>':""}</td>
+ P.teams.forEach(x=>{h+=`<tr><td><input type="checkbox" data-act="splitTeam" data-id="${esc(x.T.id)}" aria-label="Import into ${esc(x.T.name)}" ${x.on?"checked":""}></td><td>${esc(x.T.name)}${x.T.noCap?' <span class="chip">capacity off</span>':""}</td>
   <td>${x.sp?esc(x.sp.name):'<span class="chip c-warn">no sprint yet</span>'}</td><td>${x.stories.length}</td><td>${fmt(x.pts)}</td></tr>`;
   if(x.moveOut.length)h+=`<tr><td></td><td colspan="4" class="small-t">${x.moveOut.length} ${x.moveOut.length===1?"story moves":"stories move"} from ${esc(x.T.name)} to ${esc([...new Set(x.moveOut.map(y=>y.to.name))].join(", "))}, and ${x.moveOut.length===1?"is":"are"} taken out of ${esc(x.sp.name)}.</td></tr>`;
   if(x.on&&x.warn.length)h+=`<tr><td></td><td colspan="4"><ul class="small-t" style="margin:0">${x.warn.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></td></tr>`;});

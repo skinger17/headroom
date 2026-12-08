@@ -28,7 +28,7 @@ function teamStats(T){return withTeam(T,()=>{const sp=liveSprint();const r={T,sp
  else if(!r.noCap&&!r.reserved&&r.capH&&r.unplanned>r.capH*0.1)up(1,"unplanned work with no reserve set");
  if(r.sc.unPts)up(1,fmt(r.sc.unPts)+" pts added without approval");
  if(r.cap&&Math.round(r.planned/r.cap*100)>RL().loadBad)up(1,"planned "+Math.round(r.planned/r.cap*100)+"% of capacity");
- if(r.noCap)why.push("capacity planned elsewhere, so judged on delivery only");
+ if(r.noCap)why.push("capacity planning off, so judged on delivery only");
  else if(r.planned>0&&r.cap<=0)up(2,"no capacity: nobody active or everyone away");
  if(r.sayDo!=null&&Math.round(r.sayDo*100)<RL().sdBad)up(1,"say/do "+pctTxt(r.sayDo)+" over the last sprints");
  r.goals=goalStats(sortedSprints().filter(x=>x.start<=sp.start).slice(-6));const oa=(T.actions||[]).filter(a=>a.status!=="done");r.acts=oa.length;r.oldAct=oa.length?Math.max(...oa.map(actionAge)):0;r.oldActs=oa.filter(a=>actionAge(a)>=2);

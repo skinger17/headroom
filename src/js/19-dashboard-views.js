@@ -45,17 +45,17 @@ function viewPlan(sp){const t=today(),next=sortedSprints().find(x=>x.start>sp.en
  const openActs=(activeT().actions||[]).filter(a=>a.status!=="done");
  let h=`<div class="card"><h2>Plan ${esc(next.name)} <span class="muted small-t">${niceDate(next.start)} – ${niceDate(next.end)}</span></h2>${blPlanLine(sp)}
   <div class="grid metrics" style="margin-bottom:8px">
-  ${noCap()?`<div class="metric"><div class="l">Capacity</div><div class="v">–</div><div class="s">planned elsewhere</div></div>`:`<div class="metric"><div class="l">Capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capH)} focus hours, leave marked so far</div></div>`}
+  ${noCap()?`<div class="metric"><div class="l">Capacity</div><div class="v">–</div><div class="s">capacity planning is off</div></div>`:`<div class="metric"><div class="l">Capacity</div><div class="v">${fmt(cap)} pts</div><div class="s">${fmt(capH)} focus hours, leave marked so far</div></div>`}
   <div class="metric"><div class="l">Recommended commit</div><div class="v">${rec==null?"–":fmt(rec)+" pts"}</div><div class="s">${rec==null?"needs a finished sprint":safe!=null?"capacity × "+pctTxt(ratio)+" recent say/do":v?"average velocity":"80% of capacity until there's history"}${v&&safe!=null&&hi<safe?", capped at the forecast high":""}</div></div>
   <div class="metric"><div class="l">Forecast from velocity</div><div class="v">${v?fmt(lo)+"–"+fmt(hi):"–"}</div><div class="s">${v?"last "+v.n+" finished sprints":"needs a finished sprint"}</div></div>
   <div class="metric"><div class="l">Likely carry-over</div><div class="v">${fmt(carryPts)} pts</div><div class="s">${carry.length} stories still open in ${esc(from?from.name:sp.name)}</div></div>
   ${planned?`<div class="metric"><div class="l">Already planned</div><div class="v" ${rec!=null&&planned>rec+0.5?'style="color:var(--bad)"':""}>${fmt(planned)} pts</div><div class="s">${pctTxt(rec?planned/rec:0)} of the recommended commit</div></div>`:""}</div>
   ${carryPts&&rec?`<p class="small-t">If all ${fmt(carryPts)} pts carry over, that leaves about <b>${fmt(Math.max(0,rec-carryPts))} pts</b> for new work.</p>`:""}
   ${hols.length?`<p class="small-t">Holidays in this sprint: ${hols.map(d=>esc(niceDate(d.date)+" "+d.holiday)).join(", ")}.</p>`:""}</div>`;
- h+=`<div class="grid two">${noCap()?`<div class="card"><h2>Capacity</h2><p>${esc(activeT().name)}'s capacity is planned elsewhere, so the recommended commit comes from velocity alone. Change this under Team and leave.</p></div>`:`<div class="card"><h2>Capacity by person</h2>${team.map(m=>{const c=capPts(next,m),full=capPts(Object.assign({},next,{att:{}}),m),ch=leaveSummary(next,m).map(([x,c2])=>`<span class="chip ${c2}">${esc(x)}</span>`).join(""),pl=sum(personStories(next,m.id),s=>s.points);
+ h+=`<div class="grid two">${noCap()?`<div class="card"><h2>Capacity</h2><p>${esc(activeT().name)}'s capacity planning is off, so the recommended commit comes from velocity alone. Turn it on under Team and leave.</p></div>`:`<div class="card"><h2>Capacity by person</h2>${team.map(m=>{const c=capPts(next,m),full=capPts(Object.assign({},next,{att:{}}),m),ch=leaveSummary(next,m).map(([x,c2])=>`<span class="chip ${c2}">${esc(x)}</span>`).join(""),pl=sum(personStories(next,m.id),s=>s.points);
    return `<div class="person"><div class="top"><span>${esc(m.name)}${ch}</span><span class="muted">${pl?fmt(pl)+" / ":""}${fmt(c)} pts${c<full-0.5?" (of "+fmt(full)+")":""}</span></div></div>`;}).join("")}
   <div class="row" style="margin-top:10px"><button class="small" data-act="planLeave" data-id="${esc(next.id)}">Mark leave for ${esc(next.name)}</button></div></div>`}
-  <div class="card"><h2>Before planning</h2>${carry.length?`<h3 style="margin-top:0">Likely to carry over</h3>${carry.sort((a,b)=>b.points-a.points).slice(0,10).map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts · ${esc((member(s.pid)||{}).name||s.assignee||"unassigned")}</div>`).join("")}`:""}
+  <div class="card"><h2>Before planning</h2>${carry.length?`<h3 style="margin-top:0">Likely to carry over</h3>${carry.sort((a,b)=>b.points-a.points).slice(0,10).map(s=>`<div class="flag"><b>${esc(s.id)}</b> ${esc(s.title)} · ${fmt(s.points)} pts · ${esc((member(s.pid)||{}).name||s.assignee||"unassigned")}${(pl=>pl?`<div class="muted small-t">${esc(pl)}</div>`:"")(pastLine(from,s.id))}</div>`).join("")}`:""}
   ${openActs.length?`<h3>Open retro actions to plan in</h3>${openActs.map(a=>`<div class="flag">${esc(a.text)}</div>`).join("")}`:""}
   ${!carry.length&&!openActs.length?`<p class="muted">Nothing carrying over and no open retro actions.</p>`:""}
   <p class="muted small-t" style="margin-bottom:0">When the sprint is planned in your Scrum tool, switch to ${esc(next.name)} and paste its export to check each person's load.</p></div></div>`;
@@ -67,7 +67,7 @@ function viewScope(sp){if(!sp.committed)return "";const x=scope(sp);
  <p class="small-t">${fmt(x.aPts)} pts added (${pctTxt(x.pct)} of the ${fmt(x.c)} committed)${x.unPts?` · <span style="color:var(--bad)">${fmt(x.unPts)} pts without a recorded approval</span>`:""}${x.remPts?" · "+fmt(x.remPts)+" pts removed":""}${x.reDelta?" · re-estimates "+(x.reDelta>0?"+":"")+fmt(x.reDelta)+" pts":""}</p>`;
  if(!x.a.length&&!x.rem.length&&!x.re.length)return h+`<p class="muted" style="margin:0">No changes. The sprint is running on what was committed.</p></div>`;
  if(x.a.length){h+=`<div class="scroll"><table><thead><tr><th>Story</th><th>Pts</th><th>Added</th><th>Opened by</th><th>Owner</th><th>Approval</th><th>Note</th></tr></thead><tbody>`;
-  x.a.forEach(s=>{const ap=appr(sp,s.id),m=member(s.pid);h+=`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}</td><td>${fmt(s.points)}</td><td>${niceDate(addedFrom(sp,s))}</td><td>${esc(s.openedBy||"–")}</td><td>${esc(m?m.name:s.assignee||"–")}</td>
+  x.a.forEach(s=>{const ap=appr(sp,s.id),m=member(s.pid),pl=pastLine(sp,s.id);h+=`<tr><td><b>${esc(s.id)}</b> ${esc(s.title)}${pl?`<div class="small-t" style="color:var(--warn)">${esc(pl)}</div>`:""}</td><td>${fmt(s.points)}</td><td>${niceDate(addedFrom(sp,s))}</td><td>${esc(s.openedBy||"–")}</td><td>${esc(m?m.name:s.assignee||"–")}</td>
    <td>${ap.status?esc(APPR[ap.status]||ap.status)+(ap.status==="approved"?`<div class="muted small-t">${ap.trade?esc(tradeTxt(sp,ap)):"no trade-off recorded"}</div>`:"")+`<button class="small" data-act="apprReopen" data-id="${esc(s.id)}" aria-label="Decide ${esc(s.id)} again">Change</button>`:`<span class="muted">Waiting: decide above</span>`}</td>
    <td><input aria-label="Approval note for ${esc(s.id)}" data-act="apprNote" data-id="${esc(s.id)}" value="${esc(ap.note||"")}" placeholder="Who approved, why" style="width:170px">${ap.status&&(ap.by||ap.at)?`<div class="muted small-t">set by ${esc(ap.by||"someone")}${ap.at?", "+esc(new Date(ap.at).toLocaleString([], {day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):""}</div>`:""}</td></tr>`;});
   h+=`</tbody></table></div>`;}
@@ -85,7 +85,7 @@ function flagsOf(sp){const live=liveStories(sp),st=S.settings,t=today();const ha
  live.filter(s=>s.points>half).forEach(s=>flags.push(["c-warn","Too big",s,fmt(s.points)+" pts is more than half a person's sprint. Split it."]));
  if(sprintStatus(sp)!=="upcoming")open.filter(s=>!isBlocked(s)&&stateAge(s,sp,t)>=st.staleDays).forEach(s=>flags.push(["c-bad","Stale",s,"In "+esc(s.state||"the same state")+" for "+stateAge(s,sp,t)+" working days this sprint."]));
  const prev=S.sprints.filter(x=>x.start<sp.start);open.forEach(s=>{const n=prev.filter(p=>(p.stories||[]).some(o=>o.id===s.id)).length;if(n)flags.push(["c-bad","Carried over",s,"In "+n+" earlier sprint"+(n>1?"s":"")+"."]);});
- if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-ok":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."]);});}
+ if(sp.committed){const c=new Set(sp.committed);live.filter(s=>!c.has(s.id)).forEach(s=>{const ap=appr(sp,s.id).status;flags.push([ap==="approved"?"c-ok":"c-bad",ap==="approved"?"Added, approved":"Added, no approval",s,"Added "+niceDate(addedFrom(sp,s))+(s.openedBy?" · opened by "+esc(s.openedBy):"")+"."+((pl=>pl?" "+esc(pl)+".":"")(pastLine(sp,s.id,true)))]);});}
  live.filter(s=>!s.pid).forEach(s=>flags.push(["c-warn",s.assignee?"Not on team":"Unassigned",s,s.assignee?esc(s.assignee)+" isn't in your team list. Add them or a name alias.":"Nobody owns this yet."]));
  return flags;}
 /* Dashboard → Flags */
@@ -103,8 +103,10 @@ function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=a
   ${S.teams.some(x=>x.archived&&x.id!==S.active)?`<p class="small-t" style="margin-bottom:0">Archived teams: ${S.teams.filter(x=>x.archived&&x.id!==S.active).map(x=>`<button class="small" data-act="pickTeam" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join(" ")} <span class="muted">Open one to see its history or restore it.</span></p>`:""}`:`<p class="muted small-t">Start by naming your first team, such as Payments.</p>`}
   <div class="row" style="margin-top:10px"><label class="sr" for="newTeam">New team name</label><input id="newTeam" placeholder="Platform" style="width:180px"><button data-act="addTeam" ${S.teams.length?"":'class="primary"'}>Add team</button></div></div>`;
  if(!AT)return top+h;
- h+=`<div class="card"><h2>Capacity for ${esc(AT.name)}</h2><label><input type="checkbox" data-act="noCap" ${AT.noCap?"checked":""} ${ro()?"disabled":""}> Planned elsewhere, for example by another company</label>
-  <p class="muted small-t" style="margin-bottom:0">${AT.noCap?"Headroom tracks this team's stories, velocity, say/do, scope and blockers, and leaves its capacity out: no leave reminders, no load or over-capacity warnings, and Leadership's capacity figures skip it. Plan next sprint recommends from velocity.":"Tick this for a team whose people and leave someone else manages. Its work and delivery still count; its capacity doesn't."}</p></div>`;
+ h+=`<div class="card"><h2>Capacity planning for ${esc(AT.name)}</h2><div class="row" role="radiogroup" aria-label="Capacity planning for ${esc(AT.name)}" aria-describedby="capPlanHint">
+  <label><input type="radio" name="capPlan" data-act="noCap" data-k="on" value="on" ${AT.noCap?"":"checked"} ${ro()?"disabled":""}> On</label>
+  <label><input type="radio" name="capPlan" data-act="noCap" data-k="off" value="off" ${AT.noCap?"checked":""} ${ro()?"disabled":""}> Off, someone else plans it</label></div>
+  <p class="muted small-t" id="capPlanHint" style="margin-bottom:0">${AT.noCap?"Off: Headroom tracks this team's stories, velocity, say/do, scope and blockers, and leaves its capacity out. No leave reminders, no load or over-capacity warnings, and Leadership's capacity figures skip it. Plan next sprint recommends from velocity.":"On: leave, holidays and % on the team set this team's capacity. Turn it off for a team whose people and leave someone else manages, such as another company's team. Its work and delivery still count."}</p></div>`;
  if(!AT.noCap)h+=`<div class="card"><h2>Unplanned work reserve for ${esc(AT.name)}</h2><div class="row"><label>Set aside <input type="number" min="0" max="90" step="5" data-act="reserve" value="${esc(AT.reserve||0)}" style="width:80px"> % of focus hours for incidents and support work</label></div><p class="muted small-t" style="margin-bottom:0">For teams that also run support or operations. The reserve comes off capacity before planning. Log what actually came in under Dashboard → Unplanned work; Headroom suggests a better figure after a few sprints.</p></div>`;
  h+=`<div class="card"><h2>People in ${esc(AT.name)}</h2><div class="row" style="margin-bottom:10px"><label for="nm" class="sr">Name</label><input id="nm" placeholder="Full name, as in your Scrum tool" style="min-width:240px">
   <label for="rl" class="sr">Role</label><input id="rl" placeholder="Role, e.g. Developer or QA" list="roles" style="width:200px"><button class="primary" data-act="addPerson">Add person</button></div>`;
@@ -124,7 +126,7 @@ function viewTeam(){const sp=sprint(),t=today(),top=banner();let h="";const AT=a
  h+=`</div>`;
  if(!sp)return top+h+`<div class="card"><p>Create a sprint to record leave.</p><button class="primary" data-act="go" data-tab="sprint">New sprint</button></div>`;
  /* leave is the everyday job here, so it comes first; team setup follows */
- const adm=h;h=viewPlanned();
+ const adm=h;h=viewPlanned()+viewOutlook();
  h+=leaveGrid(sp,true);
  h+=`<div class="card"><h2>Team events this sprint</h2><p class="muted small-t">Workshops, offsites or town halls that take time from everyone.</p>
   <div class="row"><label class="sr" for="evd">Date</label><input type="date" id="evd" min="${esc(sp.start)}" max="${esc(sp.end)}"><label class="sr" for="evl">What</label><input id="evl" placeholder="Quarterly town hall"><label class="sr" for="evh">Hours</label><input id="evh" type="number" min="0.5" step="0.5" value="2" aria-label="Hours"><span class="small-t muted">hours</span><button data-act="addEvent">Add event</button></div>`;
@@ -236,7 +238,7 @@ function viewStories(){const sp=sprint();let h=banner();
   h+=`</div>`;}
  const live=sp.stories||[];
  if(live.length){h+=`<div class="card"><h2>Stories in ${esc(sp.name)} <span class="muted small-t">(${live.length}, last import ${sp.importedAt?new Date(sp.importedAt).toLocaleString():""})</span></h2><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Owner</th><th>Points</th><th>State</th><th>Closed</th></tr></thead><tbody>`;
-  live.forEach(s=>{const m=member(s.pid);const st=stState(s);h+=`<tr><td>${esc(s.id)}</td><td>${esc(s.title)}</td><td>${esc(m?m.name:s.assignee||"–")}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${st==="done"?' <span class="chip c-ok">done</span>':st==="cancel"?' <span class="chip">not counted</span>':""}</td><td>${esc(doneDate(s)||"")}</td></tr>`;});
+  live.forEach(s=>{const m=member(s.pid);const st=stState(s),pl=pastLine(sp,s.id);h+=`<tr><td>${esc(s.id)}</td><td>${esc(s.title)}${pl?`<div class="muted small-t">${esc(pl)}</div>`:""}</td><td>${esc(m?m.name:s.assignee||"–")}</td><td>${fmt(s.points)}</td><td>${esc(s.state)}${st==="done"?' <span class="chip c-ok">done</span>':st==="cancel"?' <span class="chip">not counted</span>':""}</td><td>${esc(doneDate(s)||"")}</td></tr>`;});
   h+=`</tbody></table></div></div>`;}
  return h;}
 
@@ -295,7 +297,8 @@ function viewTrends(){let h=banner();const sps=S.sprints.filter(s=>(s.stories||[
   <p>Removed and re-estimated: found by comparing each paste with the one before, so they need at least two pastes during the sprint.</p>
   <p>Focus factor: points done × hours per point ÷ capacity hours. Under 100% means estimates ran over or capacity was lost to unplanned work.</p>
   <p>Hours off: days off × focus hours × % on team, plus half of that for half days.</p><p>Red values: say/do under 80%, spillover over 15%, scope added over 10% of the commitment, or any unapproved additions. These are starting points; agree your own with the team.</p></div></details>`;
- h+=subnav("trends",[["overview","Overview"],["sources","Where work comes from"],["people","People"],["spill","Spillover"],["table","Sprint table and formulas"]]);
+ h+=subnav("trends",[["overview","Overview"],["sources","Where work comes from"],["people","People"],["spill","Spillover"],["lead","Lead time"],["removed","Taken out"],["table","Sprint table and formulas"]]);
+ if(sub.trends==="lead")P.lead=viewLeadTime();if(sub.trends==="removed")P.removed=viewRemovedLog();
  h+=P[sub.trends]||P.overview;
  return h;}
 
