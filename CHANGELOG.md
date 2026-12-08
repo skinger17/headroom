@@ -4,6 +4,11 @@ What changed in each release of Headroom. The same notes show inside the app aft
 This file is written by `tools/build.py` from `src/js/01-core.js`; edit the notes there.
 Downloads and checksums are on the [releases page](https://github.com/skinger17/headroom/releases).
 
+## 2.20.5
+
+- Stories works with All teams picked. Paste the program's export once and it goes straight to the split across your teams. Below it, every team's current stories are in one list with their team, POD and an added mid-sprint mark, and you can filter it to one team.
+- With All teams picked, only Team and leave, Sprint, My sprint, Trends and Settings ask you to pick a team.
+
 ## 2.20.4
 
 - All teams, combined: pick it first in the team picker and the Dashboard adds up every team's current sprint. You see capacity, committed, done and open points, say/do, blocked stories, a burndown for teams on the same sprint days, a row per team, PODs of the same name added up, and what needs attention anywhere.
